@@ -4,6 +4,7 @@
  * GPL v3 or later, same as NanoVNA-D.
  */
 #pragma once
+#include "dt_lang.h"
 #include "dt_gfx.h"
 
 typedef struct {

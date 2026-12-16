@@ -14,6 +14,7 @@
  * any later version.
  */
 #ifdef __DT_ANALYZER__
+#include "dt_lang.h"
 
 //------------------------------------------------------------------------------
 // Band presets (ITU Region 2 / US base edges). Menu groups: see DT_BAND_* in
@@ -41,9 +42,9 @@ const dt_band_t dt_bands[DT_BAND_COUNT] = {
   {863000000, 870000000, "LoRa 868"},
   {902000000, 928000000, "LoRa 915"},
   // Other services (antenna checks)
-  {118000000, 137000000, "Airband"},
+  {118000000, 137000000, TR("Airband", "Flugfunk")},
   {151820000, 154600000, "MURS"},
-  {156000000, 162025000, "Marine"},
+  {156000000, 162025000, TR("Marine", "Seefunk")},
   {462550000, 467725000, "GMRS/FRS"},
   { 26965000,  27405000, "CB"},
 #ifdef DT_V2

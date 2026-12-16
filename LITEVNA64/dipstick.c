@@ -25,6 +25,7 @@
 #include <stdlib.h>
 #include "board.h"
 #include "dt_gfx.h"
+#include "dt_lang.h"
 
 //------------------------------------------------------------------------------
 // The NanoVNA-D names DipStick is written against
@@ -514,10 +515,10 @@ static void ui_touch_cal_exec(void) {
   static const int16_t tx[3] = {40, 280, 40}, ty[3] = {60, 60, 420};
   int raw[3][2];
   lv_fill(0, 0, LV_W, LV_H, C_BG);
-  centred(200, "Touch calibration", C_ACCENT, 2);
-  centred(236, "Touch the centre of each yellow cross", C_TEXT, 1);
-  centred(252, "with a fingernail or a stylus.", C_TEXT, 1);
-  centred(284, "Jog left or right: leave it as it was", C_MUTED, 1);
+  centred(200, TR("Touch calibration", "Touch-Kalibrierung"), C_ACCENT, 2);
+  centred(236, TR("Touch the centre of each yellow cross", "Jedes gelbe Kreuz in der Mitte antippen,"), C_TEXT, 1);
+  centred(252, TR("with a fingernail or a stylus.", "mit Fingernagel oder Stift."), C_TEXT, 1);
+  centred(284, TR("Jog left or right: leave it as it was", "Taster links/rechts: unver\205ndert lassen"), C_MUTED, 1);
   while (lv_keys()) lv_sleep_ms(10);
   {
     // Opened by a tap on its Settings row: wait for that finger to lift, or the
@@ -571,10 +572,10 @@ out:
 // Settings > Firmware update, pressed twice
 static void ui_enter_dfu(void) {
   lv_fill(0, 0, LV_W, LV_H, C_BG);
-  centred(200, "Firmware update", C_ACCENT, 2);
-  centred(240, "Let go of the jog. The unit restarts in", C_TEXT, 1);
-  centred(256, "its bootloader, ready for a firmware file.", C_TEXT, 1);
-  centred(288, "Switch off and on to cancel.", C_MUTED, 1);
+  centred(200, TR("Firmware update", "Firmware-Update"), C_ACCENT, 2);
+  centred(240, TR("Let go of the jog. The unit restarts in", "Taster loslassen. Das Ger\205t startet"), C_TEXT, 1);
+  centred(256, TR("its bootloader, ready for a firmware file.", "den Bootloader f\207r die Firmwaredatei."), C_TEXT, 1);
+  centred(288, TR("Switch off and on to cancel.", "Aus- und einschalten bricht ab."), C_MUTED, 1);
   // A restart with the jog pressed in would start the chip's own ROM loader instead (AetherVNA's NOTES.md)
   for (uint32_t t0 = lv_ms(); lv_ms() - t0 < 1500 || lv_keys();) lv_sleep_ms(10);
   lv_bootloader();
@@ -605,15 +606,15 @@ static void stop(const char *a, const char *b) {
   lv_fill(0, 0, LV_W, LV_H, C_BG);
   centred(190, a, C_BAD, 2);
   centred(226, b, C_TEXT, 1);
-  centred(270, "To go back to the stock firmware: switch on", C_MUTED, 1);
-  centred(286, "with the jog pressed in, then send the stock", C_MUTED, 1);
-  centred(302, "file with the usual update program.", C_MUTED, 1);
+  centred(270, TR("To go back to the stock firmware: switch on", "Zur\207ck zur Original-Firmware: mit gedr\207cktem"), C_MUTED, 1);
+  centred(286, TR("with the jog pressed in, then send the stock", "Taster einschalten, dann die Originaldatei"), C_MUTED, 1);
+  centred(302, TR("file with the usual update program.", "mit dem \207blichen Update-Programm senden."), C_MUTED, 1);
   state = 2;                                // the USB console goes on working
 }
 
 static void start(void) {
   int hw = lv_init();
-  if (hw & LV_NO_CLOCK) { stop("No reference clock", "DipStick cannot measure without it."); return; }
+  if (hw & LV_NO_CLOCK) { stop(TR("No reference clock", "Kein Referenztakt"), TR("DipStick cannot measure without it.", "DipStick kann ohne ihn nicht messen.")); return; }
 #ifdef LV_INFO_ONLY
   // The "info" file (sh compile.sh info): writes nothing to flash. It is linked with its stack at the
   // top of 224 KB of RAM, as the stock firmware is, so if this screen shows at all, the bootloader
@@ -622,7 +623,7 @@ static void start(void) {
   static const char hex[] = "0123456789ABCDEF";
   char line[56]; int n, y = 8;
   #define HEX8(v) for (int k = 28; k >= 0; k -= 4) line[n++] = hex[((v) >> k) & 15]
-  centred(y, "Unit info 2 (nothing is written)", C_ACCENT, 1); y += 18;
+  centred(y, TR("Unit info 2 (nothing is written)", "Ger\205teinfo 2 (nichts wird geschrieben)"), C_ACCENT, 1); y += 18;
   for (int i = 0; i < 5; i++) {
     uint32_t v = *(volatile uint32_t *)(0x1FFFF800u + 4u * (uint32_t)i);
     n = 0; line[n++] = 'O'; line[n++] = 'B'; line[n++] = (char)('0' + i); line[n++] = ' '; HEX8(v); line[n] = 0;
@@ -635,7 +636,7 @@ static void start(void) {
   uint32_t sp_now; __asm volatile ("mov %0, sp" : "=r"(sp_now));
   n = 0; line[n++] = 'S'; line[n++] = 'P'; line[n++] = ' '; HEX8(sp_now); line[n] = 0;
   lv_text(8, y, line, C_TEXT, C_BG, 1);
-  lv_text(150, y, ram_ok ? "high RAM OK" : "high RAM BAD", ram_ok ? C_ACCENT : C_BAD, C_BG, 1); y += 14;
+  lv_text(150, y, ram_ok ? TR("high RAM OK", "oberes RAM OK") : TR("high RAM BAD", "oberes RAM FEHLER"), ram_ok ? C_ACCENT : C_BAD, C_BG, 1); y += 14;
   const uint8_t *bl = (const uint8_t *)0x08000000u;
   uint32_t crc = 0xFFFFFFFFu; int used = 0;
   for (int i = 0; i < 0x4000; i++) {
@@ -670,20 +671,20 @@ static void start(void) {
   // The "eraser" file (sh compile.sh eraser): clears the whole saved-data area, 0x08050000 to 0x0807FFFF,
   // and stops. For going back to the stock firmware, which did not start on one unit with DipStick's
   // data left there. It does the same as the console's `erase`, without needing the console.
-  centred(190, "Erasing saved data...", C_ACCENT, 2);
+  centred(190, TR("Erasing saved data...", "L\206sche Daten..."), C_ACCENT, 2);
   int erased = lv_flash_erase(LV_FLASH_BASE, LV_FLASH_END - LV_FLASH_BASE);
   lv_fill(0, 0, LV_W, LV_H, C_BG);
-  centred(190, erased ? "Saved data erased" : "ERASE FAILED", erased ? C_ACCENT : C_BAD, 2);
-  centred(226, erased ? "Now send the stock firmware file." : "Nothing more was done.", C_TEXT, 1);
-  centred(270, "Switch off, then on with the jog pressed in,", C_MUTED, 1);
-  centred(286, "and send the file with lv_flash.py.", C_MUTED, 1);
+  centred(190, erased ? TR("Saved data erased", "Daten gel\206scht") : TR("ERASE FAILED", "L\211SCHEN FEHLER"), erased ? C_ACCENT : C_BAD, 2);
+  centred(226, erased ? TR("Now send the stock firmware file.", "Jetzt die Original-Firmware senden.") : TR("Nothing more was done.", "Nichts weiter ge\205ndert."), C_TEXT, 1);
+  centred(270, TR("Switch off, then on with the jog pressed in,", "Ausschalten, mit gedr\207cktem Taster einschalten"), C_MUTED, 1);
+  centred(286, TR("and send the file with lv_flash.py.", "und die Datei mit lv_flash.py senden."), C_MUTED, 1);
   state = 2;
   return;
 #endif
   centred(220, "DipStick", C_ACCENT, 3);
   centred(260, "LiteVNA 64", C_MUTED, 1);
   if (hw & LV_NO_SYNTH) {                   // carry on: the screens can still be tried
-    centred(300, "Signal source does not answer", C_BAD, 1);
+    centred(300, TR("Signal source does not answer", "Signalquelle antwortet nicht"), C_BAD, 1);
     lv_sleep_ms(3000);
   }
   config_load();

@@ -155,7 +155,18 @@ void lcd_init(void)
 }
 
 /* ---------- text: 5x7 font, any scale, rendered into adc_buf ---------- */
-static int glyph_w(char c) { if (c < FONT_FIRST || c > FONT_LAST) c = '?'; return 8 - (x5x7_bits[(c - FONT_FIRST) * 7] & 7); }
+#ifdef DT_LANG_DE
+/* 0x85..0x8B = ae oe ue Ae Oe Ue ss (8 rows per glyph, MSB left, 5 px wide) */
+static const uint8_t de_bits[7][8] = {
+    {0x50,0x00,0x60,0x10,0x70,0x90,0x70,0}, {0x50,0x00,0x60,0x90,0x90,0x90,0x60,0},
+    {0x50,0x00,0x90,0x90,0x90,0x90,0x70,0}, {0x90,0x00,0x60,0x90,0xF0,0x90,0x90,0},
+    {0x90,0x00,0x60,0x90,0x90,0x90,0x60,0}, {0x90,0x00,0x90,0x90,0x90,0x90,0x60,0},
+    {0x60,0x90,0x90,0xA0,0x90,0x90,0xA0,0x80} };
+#define IS_DE(c) ((uint8_t)(c) >= 0x85 && (uint8_t)(c) <= 0x8B)
+#else
+#define IS_DE(c) 0
+#endif
+static int glyph_w(char c) { if (IS_DE(c)) return 4; if (c < FONT_FIRST || c > FONT_LAST) c = '?'; return 8 - (x5x7_bits[(c - FONT_FIRST) * 7] & 7); }
 int text_w(const char *s, int sc) { int w = 0; for (; *s; s++) w += (glyph_w(*s) + 1) * sc; return w; }
 /* Draws s at (x, y) on its background; returns the x after it. */
 int text(int x, int y, const char *s, uint16_t fg, uint16_t bg, int sc)
@@ -168,11 +179,15 @@ int text(int x, int y, const char *s, uint16_t fg, uint16_t bg, int sc)
         int hh = 8 * sc, cx = 0;
         for (int i = 0; i < w * hh; i++) BUF[i] = bg;
         for (int k = 0; k < n; k++) {
-            char c = s[k]; if (c < FONT_FIRST || c > FONT_LAST) c = '?';
-            const uint8_t *g = &x5x7_bits[(c - FONT_FIRST) * 7];
+            char c = s[k]; if (!IS_DE(c) && (c < FONT_FIRST || c > FONT_LAST)) c = '?';
+            const uint8_t *g = IS_DE(c) ? 0 : &x5x7_bits[(c - FONT_FIRST) * 7];
             int gw = glyph_w(c);
-            for (int r = 0; r < 7; r++) {
-                uint8_t bits = r ? g[r] : (gw == 8 ? g[0] : (g[0] & ~7));
+            for (int r = 0; r < (IS_DE(c) ? 8 : 7); r++) {
+                uint8_t bits;
+#ifdef DT_LANG_DE
+                if (!g) bits = de_bits[(uint8_t)c - 0x85][r]; else
+#endif
+                bits = r ? g[r] : (gw == 8 ? g[0] : (g[0] & ~7));
                 for (int col = 0; col < gw; col++) if (bits & (0x80 >> col))
                     for (int dy = 0; dy < sc; dy++) for (int dx = 0; dx < sc; dx++) {
                         int px = cx + col * sc + dx, py = r * sc + dy;
