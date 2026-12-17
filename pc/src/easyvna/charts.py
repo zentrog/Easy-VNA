@@ -1,0 +1,279 @@
+"""Diagramme: Linien (auch logarithmisch), Smith- und Polardiagramm, Marker, Fadenkreuz."""
+
+import numpy as np
+from PySide6 import QtCore, QtGui, QtWidgets
+from PySide6.QtCore import Qt
+
+from .core import fmt_freq, num
+from .theme import T
+
+P = QtCore.QPointF
+R = QtCore.QRectF
+
+
+def nice_step(span, count):
+    raw = max(span, 1e-12) / max(count, 1)
+    mag = 10 ** np.floor(np.log10(raw))
+    for m in (1, 2, 5, 10):
+        if raw <= m * mag:
+            return m * mag
+    return 10 * mag
+
+
+def fmt_val(v):
+    if v == 0:
+        return "0"
+    a = abs(v)
+    if a >= 1e5 or a < 1e-3:
+        return f"{v:.2e}".replace(".", ",")
+    return f"{v:.4g}".replace(".", ",")
+
+
+class Chart(QtWidgets.QWidget):
+    """Kurven: (Name, Werte, Farbrolle). Bei Smith/Polar sind die Werte komplex."""
+
+    clicked = QtCore.Signal(float)  # Wert auf der x-Achse bzw. Frequenz
+
+    def __init__(self, min_height=280):
+        super().__init__()
+        self.setMouseTracking(True)
+        self.setMinimumHeight(min_height)
+        self.hover = self.cursor = None
+        self.empty = "Noch keine Messung. Unten auf „Messen“ drücken."
+        self.clear()
+
+    def set(self, x, curves, ylim=None, unit="", band=None, limit=None, xfmt=fmt_freq, kind="xy",
+            markers=(), logx=False):
+        self.x, self.curves, self.unit, self.band, self.limit = x, curves, unit, band, limit
+        self.xfmt, self.kind, self.markers = xfmt, kind, list(markers)
+        self.logx = logx and x is not None and x[0] > 0
+        if ylim is None and kind == "xy" and curves:
+            v = np.concatenate([np.asarray(c[1], float) for c in curves])
+            v = v[np.isfinite(v)]
+            lo, hi = (np.percentile(v, [1, 99]) if len(v) else (0, 1))
+            pad = (hi - lo) * 0.1 or abs(hi) * 0.1 or 1
+            ylim = (float(lo - pad), float(hi + pad))
+        self.ylim = ylim
+        self.update()
+
+    def clear(self):
+        self.x, self.curves, self.markers, self.kind = None, [], [], "xy"
+        self.update()
+
+    def plot_rect(self):
+        return R(78, 46, self.width() - 98, self.height() - 86)
+
+    def circle(self):
+        d = min(self.width() - 20, self.height() - 58)
+        return R((self.width() - d) / 2, 46, d, d)
+
+    def _xpos(self, v, r):
+        x0, x1 = float(self.x[0]), float(self.x[-1])
+        if self.logx:
+            return r.left() + np.log(v / x0) / np.log(x1 / x0) * r.width()
+        return r.left() + (v - x0) / (x1 - x0) * r.width()
+
+    def _xval(self, px, r):
+        x0, x1 = float(self.x[0]), float(self.x[-1])
+        k = (px - r.left()) / r.width()
+        return x0 * (x1 / x0) ** k if self.logx else x0 + k * (x1 - x0)
+
+    def _index_at(self, pos):
+        """Messpunkt unter der Maus, sonst None."""
+        if self.x is None or pos is None:
+            return None
+        if self.kind == "xy":
+            r = self.plot_rect()
+            if not r.contains(pos):
+                return None
+            return int(np.argmin(np.abs(self.x - self._xval(pos.x(), r))))
+        c = self.circle()
+        z = complex((pos.x() - c.center().x()) / (c.width() / 2), (c.center().y() - pos.y()) / (c.width() / 2))
+        if abs(z) > 1.1 or not self.curves:
+            return None
+        return int(np.argmin(np.abs(np.asarray(self.curves[-1][1]) - z)))
+
+    def mouseMoveEvent(self, e):
+        self.hover = e.position()
+        self.update()
+
+    def mousePressEvent(self, e):
+        i = self._index_at(e.position())
+        if i is not None:
+            self.clicked.emit(float(self.x[i]))
+
+    def leaveEvent(self, _):
+        self.hover = None
+        self.update()
+
+    def paintEvent(self, _):
+        p = QtGui.QPainter(self)
+        p.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
+        p.fillRect(self.rect(), QtGui.QColor(T.panel))
+        if self.x is None:
+            p.setPen(QtGui.QColor(T.dim))
+            p.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap, self.empty)
+            return
+        p.setPen(QtGui.QColor(T.dim))
+        p.drawText(P(8, 18), self.unit)
+        lx, ly = self.width() - 16, 36
+        for name, _v, role in reversed(self.curves):
+            w = p.fontMetrics().horizontalAdvance(name)
+            if lx - w < 40 and lx < self.width() - 16:  # Zeile voll
+                lx, ly = self.width() - 16, ly - p.fontMetrics().height()
+            lx -= w
+            p.setPen(QtGui.QColor(getattr(T, role)))
+            p.drawText(P(lx, ly), name)
+            lx -= 24
+        if self.kind == "xy":
+            self._paint_xy(p)
+        else:
+            self._paint_round(p)
+
+    def _box(self, p, at, lines):
+        fm = p.fontMetrics()
+        w = max(fm.horizontalAdvance(t) for t in lines) + 20
+        h = fm.height() * len(lines) + 12
+        x = at.x() + 14
+        if x + w > self.width() - 4:
+            x = at.x() - w - 14
+        y = min(max(at.y() - h / 2, 46), self.height() - h - 4)
+        p.setPen(QtGui.QPen(QtGui.QColor(T.line), 1))
+        p.setBrush(QtGui.QColor(T.bg))
+        p.drawRoundedRect(R(x, y, w, h), 6, 6)
+        p.setPen(QtGui.QColor(T.text))
+        for k, t in enumerate(lines):
+            p.drawText(P(x + 10, y + 6 + fm.ascent() + k * fm.height()), t)
+
+    def _paint_xy(self, p):
+        r = self.plot_rect()
+        x0, x1 = float(self.x[0]), float(self.x[-1])
+        y0, y1 = self.ylim
+
+        def py(v):
+            return r.bottom() - (v - y0) / (y1 - y0) * r.height()
+
+        if self.band:
+            a, b = max(self.band[0], x0), min(self.band[1], x1)
+            if b > a:
+                c = QtGui.QColor(T.accent)
+                c.setAlpha(35)
+                p.fillRect(R(self._xpos(a, r), r.top(), self._xpos(b, r) - self._xpos(a, r), r.height()), c)
+        step = nice_step(y1 - y0, 6)
+        v = np.ceil(y0 / step) * step
+        while v <= y1 + step / 100:
+            p.setPen(QtGui.QColor(T.line))
+            p.drawLine(P(r.left(), py(v)), P(r.right(), py(v)))
+            p.setPen(QtGui.QColor(T.dim))
+            p.drawText(R(0, py(v) - 10, r.left() - 8, 20), Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter,
+                       fmt_val(0.0 if abs(v) < step / 1000 else float(v)))
+            v += step
+        ticks = max(1, min(4, int(r.width() // 130)))
+        for k in range(ticks + 1):
+            px = r.left() + r.width() * k / ticks
+            p.setPen(QtGui.QColor(T.line))
+            p.drawLine(P(px, r.top()), P(px, r.bottom()))
+            p.setPen(QtGui.QColor(T.dim))
+            left = min(max(px - 60, 0), self.width() - 120)
+            p.drawText(R(left, r.bottom() + 8, 120, 22), Qt.AlignmentFlag.AlignCenter, self.xfmt(self._xval(px, r)))
+        if self.limit is not None and y0 <= self.limit <= y1:
+            p.setPen(QtGui.QPen(QtGui.QColor(T.warn), 1.5, Qt.PenStyle.DashLine))
+            p.drawLine(P(r.left(), py(self.limit)), P(r.right(), py(self.limit)))
+        p.save()
+        p.setClipRect(r)
+        xs = self._xpos(np.asarray(self.x, float), r)
+        if self.cursor is not None and x0 <= self.cursor <= x1:
+            p.setPen(QtGui.QPen(QtGui.QColor(T.text), 1.5))
+            px = self._xpos(self.cursor, r)
+            p.drawLine(P(px, r.top()), P(px, r.bottom()))
+        for _name, ys, role in self.curves:
+            ys = np.asarray(ys, float)
+            have = ~np.isnan(ys)
+            yy = py(np.clip(np.nan_to_num(ys, posinf=y1 * 10, neginf=y0 * 10),
+                            y0 - (y1 - y0), y1 + (y1 - y0)))
+            p.setPen(QtGui.QPen(QtGui.QColor(getattr(T, role)), 2.2))
+            p.drawPolyline(QtGui.QPolygonF([P(a, b) for a, b in zip(xs[have], yy[have])]))
+        p.restore()
+        for n, fx, role in self.markers:
+            if x0 <= fx <= x1:
+                i = int(np.argmin(np.abs(self.x - fx)))
+                px = self._xpos(self.x[i], r)
+                p.setPen(QtGui.QPen(QtGui.QColor(getattr(T, role)), 1, Qt.PenStyle.DotLine))
+                p.drawLine(P(px, r.top()), P(px, r.bottom()))
+                p.drawText(P(px + 3, r.top() + 14), str(n))
+        i = self._index_at(self.hover)
+        if i is not None:
+            px = self._xpos(self.x[i], r)
+            p.setPen(QtGui.QPen(QtGui.QColor(T.dim), 1))
+            p.drawLine(P(px, r.top()), P(px, r.bottom()))
+            for _n, ys, role in self.curves:
+                if np.isfinite(ys[i]) and y0 <= ys[i] <= y1:
+                    p.setPen(Qt.PenStyle.NoPen)
+                    p.setBrush(QtGui.QColor(getattr(T, role)))
+                    p.drawEllipse(P(px, py(ys[i])), 4, 4)
+            self._box(p, P(px, self.hover.y()),
+                      [self.xfmt(self.x[i])] + [f"{n}: {fmt_val(float(ys[i]))}" for n, ys, _ in self.curves])
+
+    def _paint_round(self, p):
+        c = self.circle()
+        m, rad = c.center(), c.width() / 2
+
+        def pt(z):
+            z = complex(z)
+            if abs(z) > 1.5:
+                z *= 1.5 / abs(z)
+            return P(m.x() + z.real * rad, m.y() - z.imag * rad)
+
+        p.setBrush(Qt.BrushStyle.NoBrush)
+        p.setPen(QtGui.QPen(QtGui.QColor(T.line), 1))
+        p.drawEllipse(c)
+        p.drawLine(P(c.left(), m.y()), P(c.right(), m.y()))
+        if self.kind == "smith":
+            p.save()
+            clip = QtGui.QPainterPath()
+            clip.addEllipse(c)
+            p.setClipPath(clip)
+            for r in (0.2, 0.5, 1, 2, 5):  # Kreise gleichen Wirkwiderstands
+                cx, rr = r / (1 + r), 1 / (1 + r)
+                p.drawEllipse(pt(cx), rr * rad, rr * rad)
+            for x in (0.2, 0.5, 1, 2, 5):  # Boegen gleichen Blindwiderstands
+                for s in (1, -1):
+                    p.drawEllipse(pt(complex(1, s / x)), rad / x, rad / x)
+            p.restore()
+            p.setPen(QtGui.QColor(T.dim))
+            for r, text in ((0, "0 Ω"), (0.2, "10"), (0.5, "25"), (1, "50 Ω"), (2, "100"), (5, "250")):
+                p.drawText(pt((r - 1) / (r + 1)) + P(2, -3), text)
+            p.drawText(P(c.left(), c.top() + 30), "oben: induktiv (+)")
+            p.drawText(P(c.left(), c.bottom() - 20), "unten: kapazitiv (−)")
+        else:
+            for k in (0.25, 0.5, 0.75):
+                p.drawEllipse(m, k * rad, k * rad)
+            for a in range(0, 180, 45):
+                d = np.exp(1j * np.radians(a))
+                p.drawLine(pt(d), pt(-d))
+        for _name, zs, role in self.curves:
+            p.setPen(QtGui.QPen(QtGui.QColor(getattr(T, role)), 2))
+            p.drawPolyline(QtGui.QPolygonF([pt(z) for z in zs]))
+        main = np.asarray(self.curves[-1][1])
+        for n, fx, role in self.markers:
+            if self.x[0] <= fx <= self.x[-1]:
+                q = pt(main[int(np.argmin(np.abs(self.x - fx)))])
+                p.setPen(QtGui.QPen(QtGui.QColor(getattr(T, role)), 2))
+                p.drawEllipse(q, 5, 5)
+                p.drawText(q + P(7, -5), str(n))
+        i = self._index_at(self.hover)
+        if i is not None:
+            z = complex(main[i])
+            p.setPen(Qt.PenStyle.NoPen)
+            p.setBrush(QtGui.QColor(T.text))
+            p.drawEllipse(pt(z), 4, 4)
+            lines = [self.xfmt(self.x[i])]
+            if self.kind == "smith":
+                d = 1 - z if abs(1 - z) > 1e-9 else 1e-9
+                imp = 50 * (1 + z) / d
+                lines.append(f"{num(imp.real)} {'+' if imp.imag >= 0 else '−'} j{num(abs(imp.imag))} Ω")
+                lines.append(f"SWR {num((1 + min(abs(z), .999)) / (1 - min(abs(z), .999)), 2)}")
+            else:
+                lines.append(f"Betrag {num(abs(z), 3)}")
+                lines.append(f"Winkel {num(float(np.degrees(np.angle(z))))}°")
+            self._box(p, self.hover, lines)

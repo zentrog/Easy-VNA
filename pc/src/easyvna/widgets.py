@@ -1,0 +1,71 @@
+"""Kleine Bausteine."""
+
+from PySide6 import QtWidgets
+from PySide6.QtCore import Qt
+
+
+def label(text="", name="", wrap=False):
+    w = QtWidgets.QLabel(text)
+    if name:
+        w.setObjectName(name)
+    w.setWordWrap(wrap)
+    return w
+
+
+def button(text, slot=None, name="", checkable=False):
+    b = QtWidgets.QPushButton(text)
+    if name:
+        b.setObjectName(name)
+    b.setCheckable(checkable)
+    b.setCursor(Qt.CursorShape.PointingHandCursor)
+    if slot:
+        b.clicked.connect(lambda _=False: slot())
+    return b
+
+
+def spin(lo, hi, value, suffix="", decimals=0, tip=""):
+    s = QtWidgets.QDoubleSpinBox()
+    s.setRange(lo, hi)
+    s.setDecimals(decimals)
+    s.setSuffix(suffix)
+    s.setValue(value)
+    s.setButtonSymbols(QtWidgets.QAbstractSpinBox.ButtonSymbols.NoButtons)
+    s.setMinimumWidth(80)
+    s.setToolTip(tip)
+    return s
+
+
+class Para(QtWidgets.QLabel):
+    """Umbrochener Absatz, der immer seine volle Hoehe bekommt."""
+
+    def __init__(self, text):
+        super().__init__(text)
+        self.setWordWrap(True)
+
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        self.setMinimumHeight(self.heightForWidth(self.width()))
+
+
+def card(title):
+    frame = QtWidgets.QFrame()
+    frame.setObjectName("card")
+    frame.setMaximumWidth(1000)
+    box = QtWidgets.QVBoxLayout(frame)
+    box.setContentsMargins(20, 14, 20, 16)
+    box.addWidget(label(title, "section"))
+    return frame, box
+
+
+def text_window(parent, title, text):
+    """Lange Erklaerung in einem eigenen, rollbaren Fenster."""
+    d = QtWidgets.QDialog(parent)
+    d.setWindowTitle(title)
+    d.resize(720, 560)
+    box = QtWidgets.QVBoxLayout(d)
+    view = QtWidgets.QPlainTextEdit(text)
+    view.setReadOnly(True)
+    box.addWidget(view)
+    box.addWidget(button("Schließen", d.accept), 0, Qt.AlignmentFlag.AlignRight)
+    d.show()
+    return d

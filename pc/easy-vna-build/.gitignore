@@ -1,0 +1,6 @@
+dist/
+build/
+stage/
+ausgabe/
+firmware/
+*.spec
