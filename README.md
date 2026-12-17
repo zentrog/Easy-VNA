@@ -1,8 +1,19 @@
 # Easy-VNA
 
-**Antennen, Kabel und Filter messen und verstehen, auch ohne VNA-Vorwissen.**
-Deutsches Windows-Programm und deutsche Firmware für den **Zeenko LiteVNA 64**, ausgerichtet auf
-Amateurfunk und CB-Funk.
+## Messen. Verstehen. Fertig.
+
+Da liegt so ein VNA auf dem Tisch, kann unglaublich viel, und am Ende schaut man doch nur aufs SWR. Kennst du?
+
+Easy-VNA dreht den Spieß um. Du klickst, was du wissen willst, und bekommst eine Antwort statt nur einer Kurve:
+
+- **Passt meine Antenne?** Und wenn nicht: länger oder kürzer?
+- **Ist das Kabel noch heil?** Und wenn nicht: wo sitzt der Fehler ungefähr?
+- **Abstimmen, ohne hinzuschauen:** Je höher der Piepton, desto besser.
+- **Selber bauen:** Assistenten führen dich durch Dipol, Balun, Mantelwellensperre und mehr.
+
+Ob Funkamateur, CB-Funker, Bastler oder einfach neugierig: Vorwissen brauchst du nicht. Und wer welches hat, findet den Expertenmodus.
+
+**Läuft heute mit dem LiteVNA 64.** Weitere VNAs sollen folgen, soweit es technisch geht.
 
 ![Antenne abgleichen](docs/bilder/antenne.png)
 *Die Bilder zeigen Beispieldaten.*
