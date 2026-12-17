@@ -1,56 +1,46 @@
-# Easy-VNA – Lizenzen und Quelltext
+# Easy-VNA 1.1 – Lizenzen und Quelltext
 
-Stand 17.12.2026 · Easy-VNA 1.0, ergänzte Lizenzdokumentation
+Stand 17.12.2026. Bearbeitet von Andreas Bodyn, DO1ANB, andreas.bodyn@gmx.de.
+Die Rechte an übernommenen Teilen bleiben bei ihren Urhebern. Woher was stammt, steht in
+`HERKUNFT-UND-LIZENZEN.md`.
 
-Easy-VNA ist eine bearbeitete Fassung freier Software. Bearbeitung und Weiterentwicklung von Andreas Bodyn, DO1ANB, andreas.bodyn@gmx.de. Die Rechte an übernommenen Bestandteilen verbleiben bei den jeweiligen Urhebern. Die Software wird ohne Gewährleistung im Umfang der jeweiligen Lizenz bereitgestellt.
+Die Programme stehen unter der GPL Version 3 oder neuer. Keine Gewährleistung, soweit das Gesetz das zulässt.
+Der Quelltext der Firmware und des PC-Programms liegt im Ordner `quelltext`.
 
-## Eigene Bearbeitung und Grundlagen
+## Bibliotheken im Windows-Programm
 
-Die Firmware beruht auf LiteVNA64-DipStick von Erik Salo, NanoVNA-DipStick von HamRadioDude, NanoVNA-D von DiSlord und NanoVNA von edy555. Die Hardware-Schicht enthält AetherVNA, Copyright © 2026 the AetherSDR project. Die PC-Geräteansteuerung beruht auf NanoVNA-Saver, Copyright © 2019, 2020 Rune B. Broberg und © 2020 ff. NanoVNA-Saver Authors.
+| Teil | Version | Lizenz | Quelltext |
+|---|---|---|---|
+| Qt (Core, Gui, Widgets, Network, OpenGL, SVG) | 6.12.1 | LGPLv3 | `Easy-VNA-1.1-Bibliotheksquellen.zip` |
+| Qt-Übersetzung `qtbase_de.qm` | 6.12.1 | LGPLv3 / GPL | https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/ (qttranslations) |
+| PySide6 und shiboken6 | 6.12.1 | LGPLv3 | `Easy-VNA-1.1-Bibliotheksquellen.zip` |
+| NumPy | 2.5.5 | BSD und weitere | https://github.com/numpy/numpy/tree/v2.5.5 |
+| SciPy | 1.18.1 | BSD und weitere | https://github.com/scipy/scipy/tree/v1.18.1 |
+| pyserial | 3.5 | BSD | https://pypi.org/project/pyserial/3.5/ |
+| Python | 3.12.10 | PSF und weitere | https://www.python.org/downloads/release/python-31210/ |
+| PyInstaller (Startprogramm) | 6.22.3 | GPL mit Ausnahme für erzeugte Programme | https://pyinstaller.org/en/stable/license.html |
+| Microsoft-Laufzeitdateien | 14.x | Microsoft-Bedingungen | siehe unten |
 
-- https://github.com/eriksalo/LiteVNA64-DipStick
-- https://github.com/HamRadioDude/NanoVNA-DipStick
-- https://github.com/NanoVNA-Saver/nanovna-saver
+Die Qt- und PySide-Dateien liegen als einzelne DLL-Dateien vor. Du darfst sie durch eigene, geänderte
+Fassungen ersetzen und das Programm dafür untersuchen (LGPLv3).
 
-Eigene Änderungen umfassen die deutsche Oberfläche, Anpassungen der Geräteoberfläche und Schnittstelle sowie die Easy-VNA-PC-Oberfläche und deren Auswertungen. Die Historie der Entwicklung liegt in den Quelltextprojekten. Die Quelltextarchive im Ordner `quelltext` enthalten die jeweiligen Projektstände.
+Die Bibliotheksquellen sind ein zweiter Download. Wer Easy-VNA weitergibt oder hochlädt, bietet ihn an
+derselben Stelle mit an.
 
-Die bearbeiteten Programme stehen unter GPLv3 oder neuer, soweit die jeweiligen Ausgangslizenzen dies erlauben. Vermerke und Lizenzbedingungen der einzelnen Komponenten bleiben maßgeblich. Bei Weitergabe sind die Bedingungen der jeweiligen Lizenz einzuhalten. Bei GPLv3-Binärdateien ist der zugehörige Quelltext nach einer zulässigen Methode bereitzustellen. Bei Online-Downloads erlaubt GPLv3 §6(d) unter Bedingungen gleichwertigen Zugang über einen anderen Server mit klaren Hinweisen. Für Änderungen sind Datum und Bearbeitung zu kennzeichnen.
+Nicht enthalten, weil nicht gebraucht: Qt Virtual Keyboard, Qt PDF, Qt Quick und QML.
 
-## Windows-Bibliotheken
+## Microsoft-Laufzeitdateien
 
-| Bestandteil | Version im Build-Umfeld | Lizenz / Quelle |
-|---|---|---|
-| Qt, etwa Core, Gui, Widgets, Network, OpenGL, SVG, QML und Quick | 6.12.1 | Je Modul LGPLv3/GPLv3; Drittanbieterbedingungen beachten. https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/ |
-| Qt Virtual Keyboard | 6.12.1 | GPLv3 bei Open-Source-Nutzung. https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/qtvirtualkeyboard-everywhere-src-6.12.1.tar.xz |
-| PySide6 und shiboken6 | 6.12.1 | LGPLv3/GPLv3, weitere Komponenten gesondert. https://code.qt.io/cgit/pyside/pyside-setup.git/tree/?h=v6.12.1 |
-| NumPy | 2.5.5 | BSD-3-Clause und Drittanbieter. https://github.com/numpy/numpy/tree/v2.5.5 |
-| SciPy | 1.18.1 | BSD-3-Clause und Drittanbieter. https://github.com/scipy/scipy/tree/v1.18.1 |
-| pyserial | 3.5 | BSD-3-Clause. https://pypi.org/project/pyserial/3.5/ |
-| Python | 3.12.10 | PSF und enthaltene Drittanbieter. https://www.python.org/downloads/release/python-31210/ |
-| PyInstaller | 6.22.3 | GPL mit Ausnahme für erzeugte Programme. https://pyinstaller.org/en/stable/license.html |
-| Microsoft Visual C++ v14 x64 Runtime | Zielrechner | Separat von Microsoft beziehen. https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist |
-
-Die Qt-Quellarchive für Qt Base, Qt Declarative, Qt SVG, Qt Shader Tools und Qt Virtual Keyboard liegen unter `quelltext/Drittanbieter/Qt-6.12.1` mit SHA256-Prüfsummen. Das PySide6-Quellarchiv liegt unter `quelltext/Drittanbieter/PySide6-6.12.1`. Qt PDF und das PDF-Bildformat-Plugin werden in diesem Windows-Paket nicht ausgeliefert. Die Microsoft-Laufzeitdateien werden ebenfalls nicht ausgeliefert. Vor dem Start ist die aktuelle Microsoft Visual C++ v14 Redistributable x64 zu installieren. Das Paketierungsskript passt zwei NumPy-Importnamen an den Systemnamen MSVCP140.dll an. Änderungen und Prüfsummen stehen in windows/Easy-VNA/Paket-Abhaengigkeiten.txt.
-
-Die mitgelieferten SBOM-Dateien aus der Build-Umgebung stehen unter `lizenzen/Qt-SBOM`. Weitere Qt-Drittanbieterhinweise stehen unter https://doc.qt.io/qt-6/licenses-used-in-qt.html
-
-Die Bibliotheken liegen im Windows-Paket als einzelne Dateien vor. Die Bedingungen der LGPL zur Änderung und Neukombination sowie zum Reverse Engineering für die Fehlersuche an Änderungen bleiben unberührt. Die tatsächliche Austauschbarkeit ist bei Änderungen des Pakets zu prüfen.
+`VCRUNTIME140*.dll` und `MSVCP140*.dll` kommen unverändert aus den Paketen von Python, PySide6 und NumPy.
+Die Bedingungen für die Windows-Fassung von Python stehen am Ende von `lizenzen/bibliotheken/Python-LICENSE.txt`.
+Diese Dateien gehören Microsoft, fallen nicht unter die GPL und dürfen nicht verändert werden.
 
 ## Firmware und Schriften
 
-Die Firmware verwendet laut Linker-Map `libc_nano`, `libm` und `libgcc` aus der ARM-GCC-Toolchain 14.2 rel1. Die installierten newlib-Header melden 4.4.0. newlib enthält dateispezifische Lizenzen. Für GCC-Laufzeitcode gelten gegebenenfalls die Bedingungen der GCC Runtime Library Exception. Lizenztexte liegen unter `lizenzen/Laufzeitbibliotheken`. Der offizielle Quelltext-Snapshot der Toolchain 14.2.rel1 liegt unter `quelltext/Drittanbieter/Arm-GNU-14.2-rel1`. Ein bitidentischer Nachbau ist nicht nachgewiesen. https://sourceware.org/newlib/ und https://gcc.gnu.org/onlinedocs/libstdc++/manual/license.html
+Die Firmware enthält Laufzeitcode aus der ARM-GCC-Toolchain 14.2 rel1 (`libgcc`, newlib 4.4.0). Die Texte
+liegen unter `lizenzen/Laufzeitbibliotheken`. Die Schriftbilder beruhen auf Atkinson Hyperlegible
+(SIL OFL 1.1) und DejaVu/Bitstream Vera, siehe `lizenzen/Schriften.md`.
 
-Die Schrift-Bitmaps beruhen auf Atkinson Hyperlegible (Copyright 2020 Braille Institute of America, SIL OFL 1.1) und DejaVu Sans / Bitstream Vera für das Ohm-Zeichen. Die Hinweise stehen in `lizenzen/Schriften.md`. Reservierte Schriftbezeichnungen und Copyright-Vermerke sind zu beachten. ChibiOS liegt im Firmware-Quellbaum mit eigenen Lizenzvermerken und wird für den LiteVNA-64-Build nicht eingebunden.
+## Offen
 
-## Lizenztexte und Quellen
-
-GPLv3 und LGPLv3 sowie vorhandene Hinweise zu Bibliotheken und Schriften liegen im Ordner `lizenzen`. Die vollständigen Lizenztexte der Originalprojekte bleiben maßgeblich. Qt-Quellen für die konkrete Ausgabe stehen im oben verlinkten Versionsverzeichnis. Für Drittanbieterkomponenten sind auch die Qt-SBOM und die Lizenzdateien der jeweiligen Quellpakete heranzuziehen.
-
-- https://www.gnu.org/licenses/gpl-3.0.html
-- https://www.gnu.org/licenses/lgpl-3.0.html
-- https://doc.qt.io/qt-6.12/licensing.html
-- https://openfontlicense.org/
-
-## Austausch der Qt-Bibliotheken
-
-Die Qt-DLLs liegen unter windows/Easy-VNA/_internal/PySide6. Kompatible geänderte Qt-DLLs können bei geschlossenem Programm ausgetauscht werden. Die einschlägigen Lizenzbedingungen erlauben Reverse Engineering zur Fehlersuche an Änderungen. Qt6Core wurde in einer separaten Testkopie durch eine Änderung am Dateiende ersetzt. Der Pakettest lief damit erfolgreich. Das prüft das Laden einer geänderten Datei, keine beliebige inkompatible Qt-Version.
+Dies ist eine sorgfältig zusammengestellte Übersicht, keine Rechtsberatung. Nicht von einem Anwalt geprüft.

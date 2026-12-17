@@ -172,16 +172,20 @@ void pc_run(void)
         int avg = sweep_cfg.avg;
         sweep_cfg.avg = 1;
         int e = measure_point(0, f);
+        /* as on the unit's own screen: try again before a reading is called bad or doubtful */
+        for (int retry = 0; retry < 2 && (e < 0 || (pts[0].flags & (PF_LOWREF | PF_MISSED))); retry++)
+            e = measure_point(0, f);
         sweep_cfg.avg = (uint8_t)avg;
         service();
         if (!todo) return;                   /* started over meanwhile */
         uint8_t r[32] = { 0 };
-        put32(r, FWD);
-        if (e >= 0) {
+        if (e >= 0) {                        /* no reading: reference 0, never a made-up match */
+            put32(r, FWD);
             put32(r + 8, scaled(pts[0].s11.re)); put32(r + 12, scaled(pts[0].s11.im));
             put32(r + 16, scaled(pts[0].s21.re)); put32(r + 20, scaled(pts[0].s21.im));
         }
         r[24] = (uint8_t)idx; r[25] = (uint8_t)(idx >> 8);
+        r[26] = e < 0 ? 0 : (uint8_t)(pts[0].flags & (PF_CLIP | PF_LOWREF | PF_MISSED));
         con_write((const char *)r, 32);
         idx++; todo--;
         t_use = ms_ticks;
