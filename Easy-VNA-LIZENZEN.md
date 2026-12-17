@@ -1,4 +1,4 @@
-# Easy-VNA 1.1 – Lizenzen und Quelltext
+# Easy-VNA 1.2 – Lizenzen und Quelltext
 
 Stand 17.12.2026. Bearbeitet von Andreas Bodyn, DO1ANB, andreas.bodyn@gmx.de.
 Die Rechte an übernommenen Teilen bleiben bei ihren Urhebern. Woher was stammt, steht in
@@ -11,9 +11,9 @@ Der Quelltext der Firmware und des PC-Programms liegt im Ordner `quelltext`.
 
 | Teil | Version | Lizenz | Quelltext |
 |---|---|---|---|
-| Qt (Core, Gui, Widgets, Network, OpenGL, SVG) | 6.12.1 | LGPLv3 | `Easy-VNA-1.1-Bibliotheksquellen.zip` |
+| Qt (Core, Gui, Widgets, Network, OpenGL, SVG) | 6.12.1 | LGPLv3 | `Easy-VNA-1.2-Bibliotheksquellen.zip` |
 | Qt-Übersetzung `qtbase_de.qm` | 6.12.1 | LGPLv3 / GPL | https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/ (qttranslations) |
-| PySide6 und shiboken6 | 6.12.1 | LGPLv3 | `Easy-VNA-1.1-Bibliotheksquellen.zip` |
+| PySide6 und shiboken6 | 6.12.1 | LGPLv3 | `Easy-VNA-1.2-Bibliotheksquellen.zip` |
 | NumPy | 2.5.5 | BSD und weitere | https://github.com/numpy/numpy/tree/v2.5.5 |
 | SciPy | 1.18.1 | BSD und weitere | https://github.com/scipy/scipy/tree/v1.18.1 |
 | pyserial | 3.5 | BSD | https://pypi.org/project/pyserial/3.5/ |
