@@ -1,4 +1,4 @@
-# Baut die PC-Pakete fuer Linux (x86_64 und ARM64, also Raspberry Pi 4/5 mit 64 Bit) und macOS.
+﻿# Baut die PC-Pakete fuer Linux (x86_64 und ARM64, also Raspberry Pi 4/5 mit 64 Bit) und macOS.
 # Das Windows-Paket und die Firmware entstehen weiter auf dem Entwicklungsrechner (bauen.py).
 # Es wird nichts veroeffentlicht: die Pakete liegen danach als "Artifacts" am Lauf, zum Pruefen und Herunterladen.
 name: Pakete bauen
@@ -26,7 +26,7 @@ jobs:
         include:
           - {name: linux-x86_64, os: ubuntu-24.04, script: paket_linux.py}
           - {name: linux-aarch64, os: ubuntu-24.04-arm, script: paket_linux.py}
-          - {name: macos-arm64, os: macos-14, script: paket_mac.py}
+          - {name: macos-arm64, os: macos-latest, script: paket_mac.py}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
