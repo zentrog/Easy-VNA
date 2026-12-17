@@ -10,6 +10,8 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from . import cables
+
 C0 = 299_792_458.0
 
 
@@ -146,7 +148,9 @@ def antenna_result(f, s11, target, length, hints, cut="", at_antenna=False, cali
                 f"wahrscheinlich {word}.")
         if cut and length > 0:
             delta = abs(length * (1 - fr / target)) * 100
-            if cut == "moxon":
+            if cut == "t2lt":
+                text += f" Rechnerisch NUR den oberen Strahler um {num(delta, 0)} cm {verb} (umklappen statt abschneiden)."
+            elif cut == "moxon":
                 text += f" Rechnerisch den Strahler an JEDEM seiner zwei Enden um {num(delta / 2, 1)} cm {verb}."
             else:
                 text += f" Rechnerisch {cut} um {num(delta, 0)} cm {verb} (neue Länge {num(length * fr / target, 2)} m)."
@@ -219,6 +223,13 @@ def _hints_moxon(r, s, real):
     return out
 
 
+def _hints_t2lt(r, s, real):
+    return ["Fass die Luftspule und das Kabel darunter an und miss dabei erneut. Ändert sich das SWR deutlich, "
+            "sperrt die Spule nicht richtig: Durchmesser und Windungszahl prüfen, Windungen eng nebeneinander.",
+            "Die Antenne senkrecht und frei aufhängen (Glasfiber-Mast, kein Metall oder Carbon), die Spule "
+            "möglichst hoch über dem Boden."]
+
+
 def _hints_mobile(r, s, real):
     return ["Am Fahrzeug messen, mit allem wie im Betrieb: Türen zu, Antenne an ihrem Platz, weg von Wänden.",
             "Der Antennenfuß braucht eine gute Verbindung zur Karosserie. Bei Magnetfüßen ändert der Platz "
@@ -289,6 +300,11 @@ GUIDES = [
              "dahinter ein Reflektor. Die Maße rechnet dir der Assistent „Moxon-Maße berechnen“.",
              ANT_NEED, ANT_STEPS, ("VNA PORT 1", "Kabel", "1:1-Sperre", "Strahler | Reflektor"), 28.4, 0.0,
              _hints_moxon, "Länge des Strahlers (mit Enden)", "moxon", 0.15),
+    _antenna("t2lt", "T2LT (Koax-Dipol mit Luftspule)", "Ein senkrechter Halbwellendipol aus Koaxkabel: oben "
+             "ein Draht bzw. der freigelegte Innenleiter, darunter ein Stück Kabel, dessen Außenseite strahlt, "
+             "darunter die Luftspule als Sperre. Die Maße rechnet dir „T2LT berechnen“.",
+             ANT_NEED, ANT_STEPS, ("VNA PORT 1", "Zuleitung", "Luftspule", "Koax-Teil", "oberer Strahler"), 27.205,
+             0.0, _hints_t2lt, "Länge oberer + unterer Teil zusammen", "t2lt", 0.2),
     _antenna("mobil", "CB- und Mobilantenne", "Verkürzte Antenne am Fahrzeug oder auf dem Balkon. Abgeglichen "
              "wird meist über die Länge des Strahlers oder eine Stellschraube.", ANT_NEED, ANT_STEPS,
              ("VNA PORT 1", "Kabel", "Fuß + Karosserie", "Strahler"), 27.205, 0.0, _hints_mobile,
@@ -492,25 +508,8 @@ GUIDES.append(Guide(
 
 # ---------------------------------------------------------------- Kabel
 
-# typische Daempfung in dB je 100 m bei MHz (Herstellerangaben, 20 Grad)
-CABLE_LOSS = {
-    "RG-58": ((10, 5.0), (100, 17.0), (500, 39.0), (1000, 54.6)),
-    "RG-213": ((10, 2.0), (100, 7.0), (500, 17.0), (1000, 22.5)),
-    "Aircell 7": ((10, 2.09), (50, 4.29), (144, 7.22), (432, 12.92), (1000, 20.44)),
-    "Ecoflex 7": ((10, 1.88), (50, 3.33), (144, 6.08), (432, 11.4), (1000, 18.43)),
-    "Ecoflex 10": ((10, 1.2), (50, 2.8), (144, 4.9), (432, 8.9), (1000, 14.2)),
-}
-
-
 def datasheet_loss(cable, f_mhz, length):
-    pts = np.array(CABLE_LOSS[cable], float)
-    lf, la = np.log(pts[:, 0]), np.log(pts[:, 1])
-    x = np.log(f_mhz)
-    if x < lf[0]:       # nach unten: Daempfung faellt etwa mit der Wurzel der Frequenz
-        val = np.exp(la[0] + 0.5 * (x - lf[0]))
-    else:
-        val = np.exp(np.interp(x, lf, la))
-    return float(val * length / 100)
+    return cables.loss(cables.CABLES[cable].loss, f_mhz, length)
 
 
 def cable_fit(f, s11):
@@ -563,7 +562,7 @@ GUIDES.append(Guide(
      "„Messen“."),
     ("VNA PORT 1", "Kabel", "Ende offen"),
     (Param("use", "Deine Funkfrequenz", 145.0, 1, 899, " MHz", 3),
-     Param("cable", "Kabeltyp", "-", choices=(("unbekannt", "-"),) + tuple((k, k) for k in CABLE_LOSS)),
+     Param("cable", "Kabeltyp", "-", choices=(("unbekannt", "-"),) + tuple((k, k) for k in cables.with_loss())),
      Param("length", "Länge", 0.0, 0, 500, " m", 1)),
     lambda v: (1e6, min(899e6, max(60e6, v["use"] * 1.5e6)), 601), _cable_eval))
 

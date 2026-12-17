@@ -10,12 +10,13 @@ import numpy as np
 from PySide6 import QtCore, QtGui, QtWidgets
 from PySide6.QtCore import Qt
 
-from . import core, guides, meta
+from . import cables, core, guides, meta, t2lt
 from .charts import Chart
 from .theme import T
 from .widgets import Para, button, label, spin
 
 MOXON = ("moxon_rechner", "Antennen", "Moxon-Maße berechnen")
+T2LT = ("t2lt_rechner", "Antennen", "T2LT berechnen (Koax-Dipol)")
 
 
 class Wiring(QtWidgets.QWidget):
@@ -86,6 +87,7 @@ class GuidePage(QtWidgets.QWidget):
         self.views.addWidget(self._overview())
         self.views.addWidget(self._topic())
         self.views.addWidget(self._calculator())
+        self.views.addWidget(self._t2lt())
 
     # --- Uebersicht -----------------------------------------------------
     def _overview(self):
@@ -95,7 +97,7 @@ class GuidePage(QtWidgets.QWidget):
         box.addWidget(label("Assistenten", "title"))
         box.addWidget(Para("Was möchtest du prüfen? Jeder Assistent erklärt, was du brauchst, wie du anschließt, "
                            "und sagt dir am Ende in klaren Worten, was das Ergebnis bedeutet."))
-        entries = [(g.key, g.group, g.title) for g in guides.GUIDES] + [MOXON]
+        entries = [(g.key, g.group, g.title) for g in guides.GUIDES] + [MOXON, T2LT]
         for group in ("Antennen", "Sperren und Übertrager", "Kabel", "Bauteile"):
             box.addSpacing(10)
             box.addWidget(label(group, "section"))
@@ -175,6 +177,10 @@ class GuidePage(QtWidgets.QWidget):
         if key == MOXON[0]:
             self.views.setCurrentIndex(2)
             self.calculate()
+            return
+        if key == T2LT[0]:
+            self.views.setCurrentIndex(3)
+            self.calculate_t2lt()
             return
         g = self.guide = guides.GUIDE[key]
         self.data = self.result = self.old = None
@@ -472,6 +478,160 @@ class GuidePage(QtWidgets.QWidget):
         if not 1e-5 <= ratio <= 1e-2:
             self.mox_out.setText("⚠ Diese Drahtstärke passt nicht zu dieser Frequenz; die Formel gilt hier nicht. "
                                  "Die Maße NICHT verwenden.")
+
+
+    # --- T2LT-Rechner ----------------------------------------------------
+    def _t2lt(self):
+        w = QtWidgets.QWidget()
+        box = QtWidgets.QVBoxLayout(w)
+        box.setContentsMargins(0, 0, 0, 0)
+        head = QtWidgets.QHBoxLayout()
+        head.addWidget(button("‹ Alle Assistenten", self.back))
+        head.addWidget(label(T2LT[2], "title"), 1)
+        box.addLayout(head)
+        box.addWidget(Para(
+            "Eine T2LT ist ein senkrechter Halbwellendipol, der fast nur aus Koaxkabel besteht. Oben strahlt ein "
+            "Draht, darunter die AUSSENSEITE eines Kabelstücks. Eine Spule aus demselben Kabel wirkt als Sperre: "
+            "Dort ist die Antenne zu Ende, darunter läuft die normale Zuleitung zum Funkgerät. Du brauchst keine "
+            "Radials. Beliebt für CB und 10 m."))
+        warn = Para("⚠  STROMLEITUNGEN: nur dort aufhängen, wo Antenne und Mast auch beim Umfallen niemals eine "
+                    "Leitung erreichen. Bei Gewitter abklemmen. Beim Senden führt die Spitze hohe Spannung.")
+        warn.setStyleSheet(f"color:{T.warn}; font-weight:600;")
+        box.addWidget(warn)
+        form = QtWidgets.QFormLayout()
+        self.t_f = spin(3.5, 450, 27.205, " MHz", 3)
+        self.t_cable = QtWidgets.QComboBox()
+        for name in cables.with_loss():
+            if cables.CABLES[name].z == 50:
+                self.t_cable.addItem(f"{name}  ({guides.num(cables.CABLES[name].od, 1)} mm)", name)
+        self.t_cable.addItem("Eigenes Kabel (Werte aus dem Datenblatt eintragen)", "")
+        self.t_cable.setCurrentIndex(self.t_cable.findData("RG-58"))
+        self.t_od = spin(2, 16, 5.0, " mm", 1, "Außendurchmesser mit Mantel")
+        self.t_loss = spin(0.1, 100, 8.0, " dB je 100 m", 2, "Dämpfung nahe deiner Frequenz, laut Datenblatt")
+        self.t_former = spin(20, 200, 110, " mm", 0, "Außendurchmesser des Rohrs, auf das du wickelst")
+        self.t_feed = spin(0, 200, 5.0, " m", 1, "Kabel ab Ende der Spule bis zum Funkgerät")
+        self.t_watt = spin(0.1, 1500, 4, " W", 1)
+        self.t_rows = {}
+        for key, text, field in (("f", "Frequenz", self.t_f), ("cable", "Kabel", self.t_cable),
+                                 ("od", "Kabeldurchmesser", self.t_od), ("loss", "Kabeldämpfung", self.t_loss),
+                                 ("former", "Wickelrohr (Außen)", self.t_former),
+                                 ("feed", "Zuleitung nach der Spule", self.t_feed),
+                                 ("watt", "Sendeleistung", self.t_watt)):
+            field.setMaximumWidth(460)
+            form.addRow(text, field)
+            self.t_rows[key] = field
+            signal = field.currentIndexChanged if field is self.t_cable else field.valueChanged
+            signal.connect(lambda _=0: self.calculate_t2lt())
+        self.t_form = form
+        box.addLayout(form)
+        self.t_warn = Para("")
+        box.addWidget(self.t_warn)
+        box.addWidget(label("Deine Maße (Startwerte)", "section"))
+        self.t_out = label("", "lead", wrap=True)
+        box.addWidget(self.t_out)
+        self.t_pic = T2ltPicture()
+        box.addWidget(self.t_pic)
+        box.addWidget(label("Andere Rohre für dieselbe Frequenz", "section"))
+        self.t_alt = Para("")
+        box.addWidget(self.t_alt)
+        box.addWidget(label("So baust du sie", "section"))
+        box.addWidget(Para("\n".join(f"{n}.  {t}" for n, t in enumerate(T2LT_BUILD, 1))))
+        box.addWidget(label("So gleichst du sie ab", "section"))
+        box.addWidget(Para("\n".join(f"{n}.  {t}" for n, t in enumerate(T2LT_TUNE, 1))))
+        box.addWidget(label("Wissenswert", "section"))
+        box.addWidget(Para(T2LT_FACTS))
+        box.addWidget(button("Zum Messen: T2LT-Assistent", lambda: self.open("t2lt")), 0, Qt.AlignmentFlag.AlignLeft)
+        box.addStretch()
+        return w
+
+    def calculate_t2lt(self):
+        name = self.t_cable.currentData()
+        own = not name
+        for field in (self.t_od, self.t_loss):
+            self.t_form.setRowVisible(field, own)
+        f = self.t_f.value()
+        if own:
+            od, points, bend = self.t_od.value(), ((f, self.t_loss.value()),), None
+        else:
+            c = cables.CABLES[name]
+            od, points, bend = c.od, c.loss, c.bend
+        r = t2lt.calculate(f, self.t_former.value(), od, points, self.t_feed.value(), self.t_watt.value(), bend)
+        n, ch = guides.num, r["choke"]
+        self.t_out.setText(
+            f"① Oberer Strahler: {n(r['upper'] * 100, 1)} cm  (plus 5 cm zum Umklappen und Abgleichen)\n"
+            f"② Unterer Teil, ganzes Koaxkabel: {n(r['lower'] * 100, 1)} cm, vom Speisepunkt bis Spulenanfang\n"
+            f"③ Luftspule: {n(ch['turns'], 1)} Windungen auf {n(self.t_former.value(), 0)} mm Rohr, eng "
+            f"nebeneinander (etwa {n(ch['width'], 1)} cm breit), dafür {n(ch['cable'], 2)} m Kabel.  "
+            f"Rechnerische Sperrfrequenz {n(ch['srf'], 1)} MHz\n"
+            f"④ Zuleitung: {n(r['feed'], 1)} m\n\n"
+            f"Kabel insgesamt: mindestens {n(r['total'], 1)} m (inklusive 30 cm Reserve für Stecker)\n"
+            f"Kabelverlust bis zur Antenne: {n(r['db'], 2)} dB – von {n(self.t_watt.value(), 1)} W kommen "
+            f"{n(r['watt'], 1)} W an.\nHat die Antenne SWR 2,00, zeigt das Messgerät am Funkgerät "
+            f"{n(r['swr_seen'], 2)}.")
+        self.t_warn.setText("\n".join("⚠  " + t for t in r["warn"]))
+        self.t_warn.setStyleSheet(f"color:{T.warn}; font-weight:600;")
+        self.t_warn.setVisible(bool(r["warn"]))
+        alt = t2lt.alternatives(f, od, bend)
+        self.t_alt.setText("\n".join(f"Rohr {d} mm: {n(t, 1)} Windungen, {n(m, 2)} m Kabel" for d, t, m in alt)
+                           or "Für diese Kombination gibt es kein übliches Rohr. Anderes Kabel wählen.")
+        self.t_pic.update()
+
+
+T2LT_BUILD = (
+    "Kabel nehmen und am oberen Ende das Maß ① plus 5 cm abmessen. Das ist der obere Strahler.",
+    "Auf diesem Stück den schwarzen Mantel längs vorsichtig aufschneiden und entfernen, dann das Schirmgeflecht "
+    "abschneiden. Der Innenleiter mit seiner Isolierung bleibt und darf nicht verletzt werden. Kein Kontakt "
+    "zwischen Innenleiter und Schirm: Die Stelle, an der das Geflecht endet, ist der Speisepunkt.",
+    "(Ersatzweise kannst du das Geflecht auch ganz entfernen und oben einen Draht an den Innenleiter löten. "
+    "Lötstelle mit Schrumpfschlauch abdichten.)",
+    "Vom Speisepunkt nach unten das Maß ② anzeichnen. Hier beginnt die Spule.",
+    "Ab der Marke die Windungen ③ auf ein NICHT leitendes Rohr (PVC, HT- oder KG-Rohr) wickeln, eng "
+    "nebeneinander, und mit Kabelbindern fixieren. Kein Metall im oder am Rohr.",
+    "Am Ende den Stecker für das Funkgerät montieren. Speisepunkt und offene Enden wasserdicht machen.",
+)
+T2LT_TUNE = (
+    "Senkrecht an einem Glasfiber- oder Holzmast aufhängen, so wie sie später hängt. Im Haus oder am Boden "
+    "gemessene Werte stimmen nicht.",
+    "Am unteren Ende der Zuleitung messen (Assistent „T2LT“).",
+    "Liegt die beste Stelle unter deiner Frequenz: oberen Strahler ein Stück umklappen. Liegt sie darüber: "
+    "Umschlag wieder verlängern.",
+    "Die Spule und das Kabel darunter anfassen und erneut messen. Bleibt das SWR fast gleich, sperrt die Spule. "
+    "Ändert es sich stark: eine halbe Windung mehr oder weniger probieren.",
+    "Wer die Spule vorher einzeln prüfen will: dieselbe Spule mit zwei kurzen Enden bauen und mit "
+    "„Mantelwellensperre testen“ messen.",
+)
+T2LT_FACTS = (
+    "Der Verkürzungsfaktor des Koaxkabels geht in ① und ② NICHT ein: Er beschreibt das Signal im Inneren. "
+    "Strahlen tut die Außenseite. Das Kabel zählt für die Spule (Durchmesser) und für den Verlust.\n"
+    "Die Länge der Zuleitung ist bei gut sperrender Spule egal. Länger bedeutet nur mehr Verlust. Lässt sich "
+    "das SWR durch Ändern der Zuleitung beeinflussen, sperrt die Spule nicht richtig.\n"
+    "Alle Maße sind Startwerte aus Erfahrungsbauten. Umgebung, Mast und Kabelsorte verschieben sie um einige "
+    "Zentimeter: deshalb immer etwas länger schneiden und mit dem VNA abgleichen.")
+
+
+class T2ltPicture(QtWidgets.QWidget):
+    def __init__(self):
+        super().__init__()
+        self.setMinimumHeight(330)
+
+    def paintEvent(self, _):
+        p = QtGui.QPainter(self)
+        p.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
+        x = 80.0
+        p.setPen(QtGui.QPen(QtGui.QColor(T.warn), 3))
+        p.drawLine(QtCore.QPointF(x, 12), QtCore.QPointF(x, 112))
+        p.setPen(QtGui.QPen(QtGui.QColor(T.accent), 8))
+        p.drawLine(QtCore.QPointF(x, 112), QtCore.QPointF(x, 212))
+        p.setPen(QtGui.QPen(QtGui.QColor(T.accent), 6))
+        p.setBrush(Qt.BrushStyle.NoBrush)
+        for k in range(5):
+            p.drawEllipse(QtCore.QRectF(x - 26, 214 + k * 11, 52, 14))
+        p.drawLine(QtCore.QPointF(x, 276), QtCore.QPointF(x, 318))
+        p.setPen(QtGui.QColor(T.text))
+        for y, text in ((66, "① oberer Strahler"), (116, "Speisepunkt: Geflecht endet"),
+                        (170, "② unterer Teil (Außenseite strahlt)"), (248, "③ Luftspule = Sperre"),
+                        (308, "④ Zuleitung zum Funkgerät")):
+            p.drawText(QtCore.QPointF(x + 44, y), text)
 
 
 class MoxonPicture(QtWidgets.QWidget):

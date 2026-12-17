@@ -2,7 +2,7 @@
 
 NAME = "Easy-VNA"
 APP = "Easy-VNA PC"
-VERSION = "1.5"
+VERSION = "1.6"
 REPO = "zentrog/Easy-VNA"
 DATE = "17.12.2026"
 AUTHOR = "Andreas Bodyn"

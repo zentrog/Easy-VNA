@@ -9,7 +9,7 @@ import numpy as np
 from PySide6 import QtCore, QtGui, QtWidgets
 from PySide6.QtCore import Qt
 
-from . import advice, core, logo, meta, texts, update
+from . import advice, chrome, core, logo, meta, texts, update
 from .expert import ExpertPage
 from .guidepage import GuidePage
 from .pages import AboutPage, DevicePage, HelpPage, LookPage
@@ -926,6 +926,8 @@ class Main(QtWidgets.QMainWindow):
                 head.addWidget(line, 1)
                 sl.addLayout(head)
             b = button(name, lambda i=i: self.show_page(i), "nav", True)
+            b.setIcon(chrome.icon(i))
+            b.setIconSize(QtCore.QSize(20, 20))
             self.nav.addButton(b)
             sl.addWidget(b)
         self.nav.buttons()[0].setChecked(True)
@@ -957,6 +959,11 @@ class Main(QtWidgets.QMainWindow):
     def apply_theme(self):
         self.setStyleSheet(T.stylesheet())
         self.update_status()
+        for i, b in enumerate(self.nav.buttons()):
+            b.setIcon(chrome.icon(i))
+        for window in QtWidgets.QApplication.topLevelWidgets():
+            if window.isVisible():
+                chrome.title_bar(window)
         for page in self.pages[:3]:
             r = page.result
             if hasattr(r, "level"):
@@ -1130,6 +1137,8 @@ def main():
     translator = QtCore.QTranslator(app)
     if translator.load("qtbase_de", QtCore.QLibraryInfo.path(QtCore.QLibraryInfo.LibraryPath.TranslationsPath)):
         app.installTranslator(translator)
+    bars = chrome.TitleBars(app)
+    app.installEventFilter(bars)
     window = Main()
     window.resize(1400, 860)
     window.showMaximized()

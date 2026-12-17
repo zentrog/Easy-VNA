@@ -34,6 +34,8 @@ Kabelprüfung, Messwertspeicher und Kalibrierung.
 
 **Assistenten** führen Schritt für Schritt durch Antennen, Mantelwellensperren, Balun und Unun, Kabel und Bauteile – mit Anschlussbild und Urteil in Klartext. Dazu Moxon-Rechner, Antennen-Tagebuch, PDF-Bericht und Abstimmen nach Gehör.
 
+**T2LT-Konfigurator:** Maße, Luftspule, Kabelbedarf und Verlust für den Koax-Dipol.
+
 ## Anleitungen
 
 | | |

@@ -3,7 +3,7 @@
 #ifndef Stage
   #define Stage "dist\Easy-VNA"
 #endif
-#define Version "1.5"
+#define Version "1.6"
 
 [Setup]
 AppId={{6F1C3B52-9E0A-4F6B-9C1D-EA5E7A2B4D10}

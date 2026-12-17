@@ -10,6 +10,8 @@ from struct import pack, unpack_from
 
 import numpy as np
 
+from . import cables
+
 C0 = 299_792_458.0
 
 # Name, Anfang, Ende (MHz), uebliche Sendeleistung in Watt - Amateurfunk (Region 1) und CB
@@ -41,11 +43,7 @@ def add_band(name, lo, hi, watt=10):
     BANDS.append((name, lo, hi, watt))
 
 
-CABLES = [
-    ("RG-58 (PE voll)", 0.66), ("RG-174", 0.66), ("RG-213", 0.66), ("RG-316 (PTFE)", 0.70),
-    ("Aircell 7", 0.83), ("Ecoflex 10", 0.85), ("H-2000 Flex", 0.83), ("Schaum-PE allgemein", 0.80),
-    ("Netzwerkkabel CAT", 0.67),
-]
+CABLES = [(name, c.vf) for name, c in cables.CABLES.items()] + list(cables.GENERIC)
 
 # Kalibrierraster als Abschnitte (Start Hz, Stopp Hz, Punkte), je Abschnitt eine Messung
 CAL_PLANS = {

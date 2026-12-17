@@ -81,7 +81,7 @@ QPushButton:checked, #card QPushButton:checked {{ background:{t.accent}; color:{
 QPushButton:disabled {{ color:{t.dim}; border-color:{t.line}; }}
 QPushButton#go {{ background:{t.accent}; color:{on}; font-size:{s + 3}pt; font-weight:700; padding:11px 30px; }}
 QPushButton#go:disabled {{ background:{t.line}; color:{t.dim}; }}
-QPushButton#nav {{ text-align:left; padding:7px 12px 7px 22px; font-size:{s + 1}pt; border:none; border-left:4px solid transparent; border-radius:6px; }}
+QPushButton#nav {{ text-align:left; padding:7px 12px 7px 14px; font-size:{s + 1}pt; border:none; border-left:4px solid transparent; border-radius:6px; }}
 QPushButton#nav:hover {{ background:{t.bg}; }}
 QPushButton#nav:checked {{ background:{t.bg}; color:{t.accent}; border-left:4px solid {t.accent}; font-weight:700; }}
 QComboBox, QDoubleSpinBox, QSpinBox, QLineEdit, QPlainTextEdit {{ background:{t.panel}; border:1px solid {t.line}; border-radius:6px; padding:5px 8px; }}
@@ -102,6 +102,12 @@ QCheckBox::indicator:checked {{ background:{t.accent}; border-color:{t.accent}; 
 QProgressBar {{ background:{t.panel}; border:none; border-radius:4px; max-height:8px; min-height:8px; }}
 QProgressBar::chunk {{ background:{t.accent}; border-radius:4px; }}
 QScrollArea {{ border:none; }}
+QScrollBar:vertical {{ background:{t.bg}; width:12px; margin:0; }}
+QScrollBar:horizontal {{ background:{t.bg}; height:12px; margin:0; }}
+QScrollBar::handle {{ background:{t.line}; border-radius:5px; margin:1px; min-height:40px; min-width:40px; }}
+QScrollBar::handle:hover {{ background:{t.accent}; }}
+QScrollBar::add-line, QScrollBar::sub-line {{ width:0; height:0; }}
+QScrollBar::add-page, QScrollBar::sub-page {{ background:none; }}
 QSplitter::handle {{ background:{t.line}; }}
 """
 

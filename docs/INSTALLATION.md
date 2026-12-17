@@ -17,7 +17,7 @@ geschützt“ melden (dann **Weitere Informationen → Trotzdem ausführen**), u
 so gebauten Programmen fälschlich an.
 
 - Nur von der [Release-Seite](../../../releases/latest) laden.
-- Prüfsumme vergleichen: `Get-FileHash .\Easy-VNA-Setup-1.5.exe` und mit `SHA256SUMS.txt` vergleichen.
+- Prüfsumme vergleichen: `Get-FileHash .\Easy-VNA-Setup-1.6.exe` und mit `SHA256SUMS.txt` vergleichen.
 - Den Virenschutz nicht abschalten. Bei einem Fund nicht installieren, sondern [melden](../../../issues).
 
 ## Firmware auf das Gerät

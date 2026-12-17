@@ -1,5 +1,12 @@
 # Änderungen
 
+## 1.6 (17.12.2026)
+- T2LT-Konfigurator: Strahlerlängen, Luftspule (Windungen und Rohr), Zuleitung, Kabelbedarf und Verlust, dazu Bau- und Abgleichanleitung sowie ein Messassistent
+- Deutlich mehr Koaxkabel (Werte nach Kabel-Kusch, FUNKAMATEUR und SSB-Datenblättern), auch für „Kabel prüfen“ und die Dämpfungsmessung
+- Menüsymbole im Stil des Programmzeichens, Fensterleiste und Rollbalken in den Programmfarben
+
+Die T2LT-Maße sind Startwerte zum Abgleichen; die Spulenformel ist zwischen 24 und 160 MHz an veröffentlichte Werte angepasst. Enthält Firmware 1.2.
+
 ## 1.5 (17.12.2026)
 - Neue Seite „Assistenten“: geführte Messungen mit Erklärung, Anschlussbild, Schritten und Urteil in Klartext
 - Antennen (Dipol, Inverted V, Endfed, Vertikal, Moxon, CB/Mobil, LoRa, andere), Mantelwellensperre, Balun/Unun, Übertragerverlust, Kabeldämpfung, λ/4- und λ/2-Stücke, Spulen und Kondensatoren, Sperrkreis, Anpassglied
