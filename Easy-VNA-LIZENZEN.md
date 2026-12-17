@@ -5,7 +5,7 @@ Die Rechte an übernommenen Teilen bleiben bei ihren Urhebern. Woher was stammt,
 `HERKUNFT-UND-LIZENZEN.md`.
 
 Die Programme stehen unter der GPL Version 3 oder neuer. Keine Gewährleistung, soweit das Gesetz das zulässt.
-Der Quelltext der Firmware und des PC-Programms liegt im Ordner `quelltext`.
+Der Quelltext von Firmware und PC-Programm steht unter https://github.com/zentrog/Easy-VNA (Ordner `firmware` und `pc`).
 
 ## Bibliotheken im Windows-Programm
 
