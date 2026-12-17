@@ -70,7 +70,8 @@ This port drives exactly the same pins, so the same limit applies.
   (an estimate, not yet timed on a unit), so a 201-point
   sweep takes 4 to 5 seconds. Tune Mode (one frequency) updates many times a
   second.
-- Not there yet: SD card backup, brightness setting.
+- Settings > Brightness dims the backlight (25 to 100 %).
+- Not there yet: SD card backup.
 
 ## Install
 

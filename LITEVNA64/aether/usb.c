@@ -219,11 +219,19 @@ void usb_report(void);
 static char rx_line[160]; static uint16_t rx_len; static volatile uint8_t line_ready;
 static void tx_kick(void);
 
+/* A computer that is connected but not reading must not slow the unit down:
+ * wait 100 ms once, then drop output until the host takes data again. */
+#define TX_PATIENCE (100u * 48000u)
+static uint8_t tx_stuck; static uint16_t stuck_tail;
 void con_putc(char c)
 {
     uint16_t n = (tx_head + 1) % sizeof tx_ring;
-    for (uint32_t spin = 0; n == tx_tail && configured && spin < 4000000; spin++) { wdt_feed(); usb_poll(); }
-    if (n == tx_tail) return;
+    if (n == tx_tail) {
+        if (tx_stuck && tx_tail == stuck_tail) return;
+        tx_stuck = 0;
+        for (uint32_t t0 = DWT_CYCCNT; n == tx_tail && configured && DWT_CYCCNT - t0 < TX_PATIENCE;) { wdt_feed(); usb_poll(); }
+        if (n == tx_tail) { tx_stuck = 1; stuck_tail = tx_tail; return; }
+    }
     tx_ring[tx_head] = c; tx_head = n;
 }
 void con_write(const char *s, int n) { while (n--) con_putc(*s++); }
@@ -242,7 +250,7 @@ void con_float(float v, int decimals)
     con_udec((uint32_t)ip);
     if (decimals) { con_putc('.'); char b[12]; for (int i = decimals - 1; i >= 0; i--) { b[i] = '0' + fp % 10; fp /= 10; } con_write(b, decimals); }
 }
-void con_flush(void) { for (uint32_t t = 0; (tx_head != tx_tail || tx_busy) && configured && t < 4000000; t++) { wdt_feed(); usb_poll(); } }
+void con_flush(void) { for (uint32_t t0 = DWT_CYCCNT; (tx_head != tx_tail || tx_busy) && configured && DWT_CYCCNT - t0 < TX_PATIENCE;) { wdt_feed(); usb_poll(); } }
 int usb_configured(void) { return configured; }
 /* A bus reset not yet followed by SET_CONFIGURATION: the host is enumerating
  * and must be answered within ~2 ms (SET_ADDRESS), so nothing may block. */

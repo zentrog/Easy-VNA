@@ -118,6 +118,9 @@ static void dt_fv2_set_lcd(const uint8_t id[3]) {
 // listed (their code stays as is); they reuse S_COUNT's number on, so every index
 // stays inside M.items[].
 enum { S_THEME, S_JOG, S_TOUCH, S_REF, S_ITU, S_ABOUT, S_COUNT, S_BRIGHT = S_COUNT, S_SCREEN, S_GEN, S_BACKUP, S_RESTORE, S_DFU };
+#elif defined(DT_LITEVNA)
+// LiteVNA 64: like the V2_2, but its backlight can be dimmed
+enum { S_THEME, S_BRIGHT, S_SCREEN, S_JOG, S_TOUCH, S_REF, S_ITU, S_DFU, S_ABOUT, S_COUNT, S_GEN = S_COUNT, S_BACKUP, S_RESTORE };
 #elif defined(DT_V2)
 // V2_2: no dimmable backlight, no SD card, no H4 generator chip: those entries
 // sit past S_COUNT, so they are never listed (their code stays as is). They
@@ -431,7 +434,11 @@ static const char *const dt_menu_notes[] = {
   TR("Results you saved in Antenna Check. Lay one over a live sweep to see what changed.", "Gespeicherte Messungen der Antennenpr\207fung. \212ber eine Live-Messung legen und vergleichen."),
   TR("Step-by-step open, short and load calibration on PORT 1.", "Schritt f\207r Schritt: OFFEN, KURZSCHLUSS und DUMMYLOAD an PORT 1."),
   TR("The Smith and R + jX charts and Coax Test, for when you want more than SWR.", "Smith, R + jX und Koax-Test, wenn SWR allein nicht reicht."),
+#ifdef DT_LITEVNA
+  TR("Theme, brightness, screen orientation, jog direction and touch calibration.", "Farben, Helligkeit, Anzeigerichtung, Tasterrichtung, Touch-Kalibrierung."),
+#else
   TR("Theme, brightness, screen orientation, jog direction, touch calibration and SD backup.", "Farben, Anzeigerichtung, Tasterrichtung und Touch-Kalibrierung."),
+#endif
 };
 _Static_assert(sizeof dt_menu_notes / sizeof dt_menu_notes[0] == M_COUNT, "one note per main menu entry");
 static const char *const dt_adv_notes[] = {

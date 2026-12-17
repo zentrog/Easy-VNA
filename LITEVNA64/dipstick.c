@@ -322,6 +322,7 @@ static bool sweep(bool break_on_operation) {
       apply_error_term(d, c);
     }
     measured[0][i][0] = d[0]; measured[0][i][1] = d[1];
+    lv_console_poll();                                 // a computer must not wait for the whole sweep
     if (break_on_operation) {
       input_poll();
       if (operation_requested) return false;
@@ -425,6 +426,7 @@ static void request_to_redraw(int f) { redraw_request |= (uint16_t)f; }
 static void si5351_set_band_mode(uint16_t t) { (void)t; }
 static void lcd_set_flip(bool f) { (void)f; }
 static void lcd_setBrightness(int b) { lv_backlight(b); }
+#define __LCD_BRIGHTNESS__
 static void ui_mode_normal(void) { ui_mode = UI_NORMAL; }
 
 //------------------------------------------------------------------------------
@@ -704,6 +706,8 @@ static void start(void) {
     lv_sleep_ms(3000);
   }
   config_load();
+  if (config._brightness < 25 || config._brightness > 100) config._brightness = 100;   // never a dark screen
+  lv_backlight(config._brightness);
   if (load_properties(0)) {                 // like NanoVNA-D: start on the first saved calibration, if there is one
     set_sweep_points(101);
     frequency0 = 13825000; frequency1 = 14525000;
