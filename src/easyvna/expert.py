@@ -11,7 +11,8 @@ from .core import fmt_freq, num
 from .widgets import button, label, spin
 
 ROLES = ["accent", "blue"]
-MARK = ["warn", "blue", "bad", "ref"]
+MARKERS = 8
+MARK = ["warn", "blue", "bad", "ref"] * 2
 
 
 class Tile(QtWidgets.QFrame):
@@ -22,23 +23,47 @@ class Tile(QtWidgets.QFrame):
     def __init__(self, page, key):
         super().__init__()
         self.page = page
+        self.limits = {}
         self.setObjectName("card")
         box = QtWidgets.QVBoxLayout(self)
         box.setContentsMargins(6, 6, 6, 6)
         row = QtWidgets.QHBoxLayout()
         self.combo = QtWidgets.QComboBox()
         self.combo.setSizeAdjustPolicy(QtWidgets.QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
-        self.combo.setMinimumContentsLength(16)
+        self.combo.setMinimumContentsLength(12)
         for k, v in qs.Q.items():
             self.combo.addItem(v[0], k)
         self.combo.setCurrentIndex(self.combo.findData(key))
         self.combo.currentIndexChanged.connect(lambda _=0: self.changed.emit())
         row.addWidget(self.combo, 1)
+        row.addWidget(button("Achse", self.axis))
         row.addWidget(button("?", self.explain))
         box.addLayout(row)
         self.chart = Chart(180)
         self.chart.clicked.connect(page.set_marker)
         box.addWidget(self.chart, 1)
+
+    def axis(self):
+        """Feste Grenzen der senkrechten Achse; leer lassen heisst automatisch."""
+        key = self.combo.currentData()
+        now = self.limits.get(key)
+        text, ok = QtWidgets.QInputDialog.getText(
+            self, "Achse einstellen", "Unterer und oberer Wert, z. B.  -40 0\nLeer = automatisch",
+            text=f"{now[0]:g} {now[1]:g}" if now else "")
+        if not ok:
+            return
+        try:
+            values = [float(v.replace(",", ".")) for v in text.split()]
+        except ValueError:
+            values = None
+        if values == []:
+            self.limits.pop(key, None)
+        elif values and len(values) == 2 and values[0] < values[1]:
+            self.limits[key] = tuple(values)
+        else:
+            QtWidgets.QMessageBox.information(self, "Achse", "Bitte zwei Zahlen: erst die kleinere, dann die größere.")
+            return
+        self.changed.emit()
 
     def explain(self):
         v = qs.Q[self.combo.currentData()]
@@ -69,6 +94,7 @@ class Tile(QtWidgets.QFrame):
         ylim = None
         if self.combo.currentData() == "swr":
             ylim = (1, float(min(20, max(3, np.ceil(np.percentile(res[0][1], 90))))))
+        ylim = self.limits.get(self.combo.currentData(), ylim)
         unit_text = unit
         if needs21 and not self.page.app.cal.two_port:
             unit_text += "   ⚠ Durchgang nicht kalibriert"
@@ -83,7 +109,7 @@ class ExpertPage(QtWidgets.QWidget):
         super().__init__()
         self.app = app
         self.data = self.ref = None
-        self.markers = [None, None, None, None]
+        self.markers = [None] * MARKERS
         self.ctx = qs.Ctx()
         self.raster = False
         outer = QtWidgets.QVBoxLayout(self)
@@ -120,6 +146,7 @@ class ExpertPage(QtWidgets.QWidget):
             self.preset.addItem(name, (lo, hi))
         self.preset.currentIndexChanged.connect(self.use_preset)
         row.addWidget(self.preset)
+        row.addWidget(button("Als eigenes Band merken", self.keep_band))
         row.addWidget(button("Raster für Zeitbereich", self.tdr_raster))
         self.att = spin(0, 80, 0, " dB", 1, "Wert eines Dämpfungsgliedes vor PORT 2, wird herausgerechnet")
         self.delay = spin(-100000, 100000, 0, " ps", 0, "Zusätzliche Laufzeit an PORT 1 herausrechnen (z. B. Adapter)")
@@ -180,12 +207,15 @@ class ExpertPage(QtWidgets.QWidget):
         box.addWidget(label("Marker wählen, dann ins Diagramm klicken.", "dim", wrap=True))
         row = QtWidgets.QHBoxLayout()
         self.group = QtWidgets.QButtonGroup(self)
-        for i in range(4):
+        for i in range(MARKERS):
             b = button(str(i + 1), checkable=True)
             self.group.addButton(b, i)
             row.addWidget(b)
         self.group.button(0).setChecked(True)
-        row.addWidget(button("löschen", self.clear_markers))
+        box.addLayout(row)
+        row = QtWidgets.QHBoxLayout()
+        row.addWidget(button("alle löschen", self.clear_markers))
+        row.addStretch()
         box.addLayout(row)
         self.table = QtWidgets.QTableWidget(0, 2)
         self.table.horizontalHeader().setSectionResizeMode(QtWidgets.QHeaderView.ResizeMode.ResizeToContents)
@@ -203,6 +233,7 @@ class ExpertPage(QtWidgets.QWidget):
         box = QtWidgets.QVBoxLayout(w)
         self.what = QtWidgets.QComboBox()
         self.what.addItems(list(analysis.ALL))
+        self.what.setCurrentText("Resonanzen finden")
         self.what.currentIndexChanged.connect(lambda _=0: self.analyse())
         box.addWidget(self.what)
         self.what_text = label(wrap=True)
@@ -280,6 +311,15 @@ class ExpertPage(QtWidgets.QWidget):
             self.start.setValue(rng[0])
             self.stop.setValue(rng[1])
             self.raster = False
+
+    def keep_band(self):
+        a, b = self.start.value(), self.stop.value()
+        name, ok = QtWidgets.QInputDialog.getText(self, "Eigenes Band", f"Name für {a:g} bis {b:g} MHz:")
+        name = name.strip()
+        if ok and name and b > a:
+            core.add_band(name, a, b)
+            self.preset.addItem(name, (a, b))
+            self.note.setText(f"„{name}“ gemerkt. Auf der Antennenseite steht es nach dem nächsten Start.")
 
     def tdr_raster(self):
         self.start.setValue(0.5)
@@ -387,7 +427,7 @@ class ExpertPage(QtWidgets.QWidget):
         self.redraw()
 
     def clear_markers(self):
-        self.markers = [None] * 4
+        self.markers = [None] * MARKERS
         self.table.setRowCount(0)
         self.delta.setText("")
         self.redraw()

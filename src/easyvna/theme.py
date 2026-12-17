@@ -89,6 +89,8 @@ QHeaderView::section {{ background:{t.bg}; color:{t.dim}; border:1px solid {t.li
 QRadioButton {{ background:transparent; spacing:10px; padding:4px; }}
 QRadioButton::indicator {{ width:14px; height:14px; border-radius:8px; border:2px solid {t.dim}; }}
 QRadioButton::indicator:checked {{ background:{t.accent}; border-color:{t.accent}; }}
+QCheckBox::indicator {{ width:14px; height:14px; border-radius:3px; border:2px solid {t.dim}; }}
+QCheckBox::indicator:checked {{ background:{t.accent}; border-color:{t.accent}; }}
 QProgressBar {{ background:{t.panel}; border:none; border-radius:4px; max-height:8px; min-height:8px; }}
 QProgressBar::chunk {{ background:{t.accent}; border-radius:4px; }}
 QScrollArea {{ border:none; }}

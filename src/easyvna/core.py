@@ -1,7 +1,9 @@
 """Geraet, Kalibrierung und Auswertung - ohne Oberflaeche."""
 
+import json
 import math
 import os
+import shutil
 import time
 from pathlib import Path
 from struct import pack, unpack_from
@@ -18,6 +20,26 @@ BANDS = [
     ("15 m", 21.0, 21.45, 100), ("12 m", 24.89, 24.99, 100), ("10 m", 28.0, 29.7, 100),
     ("6 m", 50.0, 52.0, 100), ("4 m", 70.15, 70.21, 25), ("2 m", 144.0, 146.0, 50), ("70 cm", 430.0, 440.0, 50),
 ]
+
+def load_bands():
+    """Eigene Baender des Nutzers an die Liste anhaengen (Datei baender.json im Datenordner)."""
+    try:
+        for name, lo, hi, watt in json.loads((data_dir() / "baender.json").read_text(encoding="utf-8")):
+            BANDS.append((str(name), float(lo), float(hi), float(watt)))
+    except (OSError, ValueError, TypeError):
+        pass
+
+
+def add_band(name, lo, hi, watt=10):
+    path = data_dir() / "baender.json"
+    try:
+        own = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        own = []
+    own.append([name, lo, hi, watt])
+    path.write_text(json.dumps(own, ensure_ascii=False), encoding="utf-8")
+    BANDS.append((name, lo, hi, watt))
+
 
 CABLES = [
     ("RG-58 (PE voll)", 0.66), ("RG-174", 0.66), ("RG-213", 0.66), ("RG-316 (PTFE)", 0.70),
@@ -37,7 +59,10 @@ CHUNK = 201
 
 def data_dir() -> Path:
     base = os.environ.get("APPDATA") or str(Path.home() / ".config")
-    d = Path(base) / "DipStickPC"
+    d = Path(base) / "EasyVNA"
+    old = Path(base) / "DipStickPC"
+    if not d.exists() and old.is_dir():  # Kalibrierung und Aussehen der Vorfassung uebernehmen
+        shutil.copytree(old, d)
     d.mkdir(parents=True, exist_ok=True)
     return d
 
@@ -89,7 +114,7 @@ class Device:
         return data
 
     def battery(self):
-        """Akkuspannung in Volt (Register 0x5C der DipStick-Firmware, Millivolt)."""
+        """Akkuspannung in Volt (Register 0x5C der Easy-VNA-Firmware, Millivolt)."""
         return int.from_bytes(self._ask(bytes((0x11, 0x5C)), 2), "little") / 1000
 
     def screenshot(self):
@@ -539,7 +564,7 @@ def filter_report(freqs, s21):
 
 def touchstone(path, freqs, s11, s21=None):
     with open(path, "w", encoding="ascii") as f:
-        f.write("! DipStick PC\n# Hz S RI R 50\n")
+        f.write("! Easy-VNA PC\n# Hz S RI R 50\n")
         for k, fr in enumerate(freqs):
             line = f"{int(fr)} {s11[k].real:.7f} {s11[k].imag:.7f}"
             if s21 is not None:

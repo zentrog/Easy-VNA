@@ -1,4 +1,4 @@
-"""DipStick PC - Antenne, Kabel, Filter messen, ohne VNA-Vorwissen."""
+"""Easy-VNA PC - Antenne, Kabel, Filter messen, ohne VNA-Vorwissen."""
 
 import sys
 import threading
@@ -10,7 +10,7 @@ from PySide6.QtCore import Qt
 
 from . import advice, core, texts
 from .expert import ExpertPage
-from .pages import DevicePage, HelpPage, LookPage
+from .pages import AboutPage, DevicePage, HelpPage, LookPage
 from .widgets import button, label, text_window
 from .charts import Chart
 from .theme import T
@@ -842,7 +842,7 @@ class Job(QtCore.QObject):
 class Main(QtWidgets.QMainWindow):
     def __init__(self, device=None, cal=None):
         super().__init__()
-        self.setWindowTitle("DipStick PC")
+        self.setWindowTitle("Easy-VNA PC")
         self.setStyleSheet(T.stylesheet())
         self.device = device or core.Device()
         self.cal = cal if cal is not None else core.Calibration.load_file()
@@ -859,16 +859,16 @@ class Main(QtWidgets.QMainWindow):
         side.setFixedWidth(270)
         sl = QtWidgets.QVBoxLayout(side)
         sl.setContentsMargins(14, 18, 14, 16)
-        head = label("DipStick PC", "brand")
+        head = label("Easy-VNA PC", "brand")
         sl.addWidget(head)
         sl.addSpacing(14)
         self.stack = QtWidgets.QStackedWidget()
         self.pages = [AntennaPage(self), CablePage(self), FilterPage(self), CalPage(self), ExpertPage(self),
-                      DevicePage(self), LookPage(self), HelpPage()]
+                      DevicePage(self), LookPage(self), HelpPage(), AboutPage()]
         self.nav = QtWidgets.QButtonGroup(self)
         for i, (name, page) in enumerate(zip(
                 ("Antenne abgleichen", "Kabel prüfen", "Filter / Durchgang", "Kalibrieren", "Experte", "Gerät",
-                 "Aussehen", "Verstehen"), self.pages)):
+                 "Aussehen", "Verstehen", "Über Easy-VNA"), self.pages)):
             if isinstance(page, QtWidgets.QScrollArea):
                 self.stack.addWidget(page)
             else:  # auf kleinen Bildschirmen rollen statt abschneiden
@@ -988,7 +988,7 @@ class Main(QtWidgets.QMainWindow):
             text = ("Der Anschluss ist belegt.\n\nIst NanoVNA-Saver noch geöffnet? "
                     "Bitte dort schließen und dann „Neu verbinden“ drücken.")
         self.last_error = text
-        QtWidgets.QMessageBox.warning(self, "DipStick PC", text)
+        QtWidgets.QMessageBox.warning(self, "Easy-VNA PC", text)
 
     def closeEvent(self, event):
         self.cancel()
@@ -1000,6 +1000,7 @@ class Main(QtWidgets.QMainWindow):
 
 def main():
     T.load()
+    core.load_bands()
     app = QtWidgets.QApplication(sys.argv)
     app.setStyle("Fusion")
     translator = QtCore.QTranslator(app)

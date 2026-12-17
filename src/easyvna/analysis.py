@@ -152,7 +152,23 @@ def magloop(f, a, b, limit):
     return ["Die Resonanz liegt am Rand oder ist zu flach. Enger um die Delle herum messen."], [f[m]]
 
 
+def endfed(f, a, b, limit):
+    """Hochohmige Resonanzen (endgespeiste Antennen): Maxima des Wirkanteils ueber 500 Ohm."""
+    with np.errstate(all="ignore"):
+        r = (50 * (1 + a) / (1 - a)).real
+    r = np.nan_to_num(r)
+    idx = [i for i in range(1, len(r) - 1) if r[i] >= 500 and r[i] >= r[i - 1] and r[i] > r[i + 1]]
+    if not idx:
+        return ["Keine hochohmige Resonanz (Wirkanteil ueber 500 Ω) in diesem Bereich.".replace("ueber", "über")], []
+    lines = [f"{core.fmt_freq(f[i])}: {core.num(float(r[i]), 0)} Ω, Wellenlänge "
+             f"{core.num(core.C0 / f[i], 2)} m, Übertrager etwa 1 : {core.num(float(r[i]) / 50, 0)}" for i in idx]
+    return lines, [f[i] for i in idx]
+
+
 ALL = {
+    "Endgespeiste Antenne (hochohmig)": (endfed, "Sucht Resonanzen mit sehr hoher Impedanz, wie sie "
+                                         "endgespeiste Drahtantennen haben, und nennt das passende "
+                                         "Übertragerverhältnis."),
     "Resonanzen finden": (resonances, "Sucht alle Frequenzen, bei denen der Blindanteil null ist. Auch für "
                           "endgespeiste Antennen mit mehreren Resonanzen."),
     "Bereiche mit gutem SWR": (swr_ranges, "Listet alle Abschnitte, in denen das SWR unter der Grenze liegt."),

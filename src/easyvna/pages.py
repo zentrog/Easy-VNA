@@ -3,9 +3,9 @@
 import time
 
 import numpy as np
-from PySide6 import QtGui, QtWidgets
+from PySide6 import QtCore, QtGui, QtWidgets
 
-from . import texts
+from . import meta, texts
 from .theme import PRESETS, ROLES, T
 from .widgets import Para, button, card, label, spin
 
@@ -130,7 +130,7 @@ class DevicePage(QtWidgets.QScrollArea):
         cl.addLayout(row)
         box.addWidget(frame)
         frame, cl = card("Bildschirm des Geräts")
-        cl.addWidget(Para("Holt ein Foto der DipStick-Oberfläche vom Messgerät, zum Beispiel für eine Anleitung oder um "
+        cl.addWidget(Para("Holt ein Foto der Easy-VNA-Oberfläche vom Messgerät, zum Beispiel für eine Anleitung oder um "
                           "es jemandem zu zeigen."))
         row = QtWidgets.QHBoxLayout()
         row.addWidget(button("Bildschirm abholen", self.screenshot))
@@ -173,3 +173,15 @@ class DevicePage(QtWidgets.QScrollArea):
         path, _ = QtWidgets.QFileDialog.getSaveFileName(self, "Bild speichern", name, "Bild (*.png)")
         if path:
             self.image.save(path)
+
+
+class AboutPage(QtWidgets.QScrollArea):
+    def __init__(self):
+        super().__init__()
+        box = _scroll(self)
+        box.addWidget(label("\u00dcber Easy-VNA", "title"))
+        text = QtWidgets.QLabel(meta.ABOUT)
+        text.setWordWrap(True)
+        text.setTextInteractionFlags(QtCore.Qt.TextInteractionFlag.TextSelectableByMouse)
+        box.addWidget(text)
+        box.addStretch()
