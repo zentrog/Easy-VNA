@@ -1,3 +1,16 @@
-pip install pyside6 numpy scipy pyserial pyinstaller==6.22.3
-In diesem Ordner:
+Easy-VNA PC für Windows bauen
+
+Python 3.12 x64 und die in Easy-VNA-LIZENZEN.md genannten Bibliotheken installieren.
+Zusätzlich PyInstaller 6.22.3 und pefile installieren.
+Im Verzeichnis easy-vna-build ausführen
+
 python -m PyInstaller --noconfirm --windowed --name Easy-VNA --version-file version.txt --paths ..\src easyvna_start.py
+python paket_windows.py dist\Easy-VNA
+
+Der zweite Befehl bearbeitet den frisch gebauten Ordner. Er entfernt Qt PDF
+und Microsoft-Laufzeitdateien und passt NumPy-Importnamen an. Nicht zweimal
+ausführen. Auf dem Zielrechner die aktuelle Microsoft Visual C++ v14
+Redistributable x64 installieren.
+
+Offline-Test mit einer vorhandenen Ausgabeordner-Adresse ausführen
+Easy-VNA.exe --pakettest <Ausgabeordner>

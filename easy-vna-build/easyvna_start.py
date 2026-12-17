@@ -34,9 +34,44 @@ def selftest(out):
     (out / "selbsttest.txt").write_text("\n".join(lines), encoding="utf-8")
 
 
+def package_test(out):
+    """Prüft die Oberfläche ohne Gerätezugriff."""
+    from PySide6 import QtWidgets
+    from easyvna import app, meta
+
+    try:
+        import numpy as np
+        import scipy.signal
+
+        if not np.allclose(np.fft.rfft([1., 0., 0., 0.]), [1., 1., 1.]):
+            raise RuntimeError("NumPy-FFT fehlerhaft")
+        if not np.allclose(np.linalg.solve([[2., 0.], [0., 4.]], [4., 8.]), [2., 2.]):
+            raise RuntimeError("NumPy-LinAlg fehlerhaft")
+        if not np.allclose(scipy.signal.convolve([1., 2.], [1., 1.]), [1., 3., 2.]):
+            raise RuntimeError("SciPy fehlerhaft")
+        qt = QtWidgets.QApplication(sys.argv[:1] + ["-platform", "offscreen"])
+        window = app.Main()
+        window.resize(1400, 860)
+        window.show()
+        for i in range(len(window.pages)):
+            window.show_page(i)
+            qt.processEvents()
+            if window.grab().isNull():
+                raise RuntimeError(f"Seite {i} konnte nicht gezeichnet werden")
+        if "Qt Virtual Keyboard" not in meta.ABOUT:
+            raise RuntimeError("Lizenzhinweis fehlt")
+        window.grab().save(str(out / "lizenzseite.png"))
+        (out / "pakettest.txt").write_text(f"OK: {len(window.pages)} Seiten, Lizenzhinweise", encoding="utf-8")
+    except Exception:
+        (out / "pakettest.txt").write_text(traceback.format_exc(), encoding="utf-8")
+        raise SystemExit(1)
+
+
 multiprocessing.freeze_support()
 if len(sys.argv) == 3 and sys.argv[1] == "--selbsttest":
     selftest(Path(sys.argv[2]))
+elif len(sys.argv) == 3 and sys.argv[1] == "--pakettest":
+    package_test(Path(sys.argv[2]))
 else:
     from easyvna.app import main
 
