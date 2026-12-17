@@ -2,6 +2,7 @@
 
 import time
 
+import numpy as np
 from PySide6 import QtGui, QtWidgets
 
 from . import texts
@@ -116,7 +117,7 @@ class DevicePage(QtWidgets.QScrollArea):
         cl.addLayout(row)
         box.addWidget(frame)
         frame, cl = card("Sendeleistung des Messsignals")
-        cl.addWidget(Para("Wirkt nur oberhalb von 140 MHz. Höhere Leistung gibt ruhigere Kurven bei Filtern mit "
+        cl.addWidget(Para("Höhere Leistung gibt ruhigere Kurven bei Filtern mit "
                           "starker Sperrung. Für empfindliche Prüflinge eine niedrige Stufe wählen. Gilt, bis "
                           "das Gerät ausgeschaltet wird."))
         row = QtWidgets.QHBoxLayout()
@@ -129,6 +130,8 @@ class DevicePage(QtWidgets.QScrollArea):
         cl.addLayout(row)
         box.addWidget(frame)
         frame, cl = card("Bildschirm des Geräts")
+        cl.addWidget(Para("Holt ein Foto der DipStick-Oberfläche vom Messgerät, zum Beispiel für eine Anleitung oder um "
+                          "es jemandem zu zeigen."))
         row = QtWidgets.QHBoxLayout()
         row.addWidget(button("Bildschirm abholen", self.screenshot))
         row.addWidget(button("Bild speichern", self.save))
@@ -140,40 +143,28 @@ class DevicePage(QtWidgets.QScrollArea):
         box.addStretch()
 
     def query(self):
-        def work(job):
-            v = self.app.device.vna
-            return f"{v.read_vbat()}", f"{v.version}"
+        def done(volt):
+            if volt is not None:
+                self.info.setText(f"LiteVNA 64 an {self.app.device.port}\nAkkuspannung: "
+                                  f"{volt:.2f} Volt".replace(".", ",") + " (voll etwa 4,2 Volt, leer etwa 3,3 Volt)")
 
-        def done(r):
-            if r:
-                self.info.setText(f"LiteVNA 64 an {self.app.device.port}\nAkkuspannung: {r[0].replace('.', ',')} Volt "
-                                  f"(voll etwa 4,2 Volt, leer etwa 3,3 Volt)\nFirmware-Kennung: {r[1]}")
-
-        self.app.run(work, done)
+        self.app.run(lambda job: self.app.device.battery(), done)
 
     def set_power(self):
         value = self.power.currentIndex()
         self.app.run(lambda job: self.app.device.vna._set_register(0x42, value, 1), lambda _r: None)
 
     def screenshot(self):
-        def work(job):
-            v = self.app.device.vna
-            old = v.serial.timeout
-            v.serial.timeout = 8
-            try:
-                return v._get_screenshot()
-            finally:
-                v.serial.timeout = old
-
         def done(shot):
             if shot is None:
                 return
-            raw = shot.get_rgb888_data()
-            img = QtGui.QImage(raw, shot.width, shot.height, shot.width * 3, QtGui.QImage.Format.Format_RGB888)
+            width, height, raw = shot
+            pixels = np.frombuffer(raw, ">u2").astype(np.uint16)
+            img = QtGui.QImage(pixels.tobytes(), width, height, width * 2, QtGui.QImage.Format.Format_RGB16)
             self.image = img.copy()
             self.screen.setPixmap(QtGui.QPixmap.fromImage(self.image))
 
-        self.app.run(work, done)
+        self.app.run(lambda job: self.app.device.screenshot(), done)
 
     def save(self):
         if self.image is None:

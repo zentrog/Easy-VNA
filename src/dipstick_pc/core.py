@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 
 import numpy as np
+import time
 
 C0 = 299_792_458.0
 
@@ -67,6 +68,46 @@ class Device:
             except Exception:  # Geraet schon abgezogen
                 pass
         self.vna = None
+
+    def _ask(self, request, count, timeout=1.0):
+        """Befehl ans Geraet, genau count Bytes Antwort."""
+        serial = self.vna.serial
+        old = serial.timeout
+        with serial.lock:
+            serial.timeout = timeout
+            try:
+                serial.write(bytes(8))  # Protokoll in den Grundzustand
+                time.sleep(0.05)
+                serial.reset_input_buffer()
+                serial.write(request)
+                data = serial.read(count) if count else b""
+            finally:
+                serial.timeout = old
+        if len(data) != count:
+            raise IOError("Das Geraet hat nicht vollstaendig geantwortet.")
+        return data
+
+    def battery(self):
+        """Akkuspannung in Volt (Register 0x5C der DipStick-Firmware, Millivolt)."""
+        return int.from_bytes(self._ask(bytes((0x11, 0x5C)), 2), "little") / 1000
+
+    def screenshot(self):
+        """Geraetebildschirm als (Breite, Hoehe, RGB565-Bytes, hohes Byte zuerst)."""
+        serial = self.vna.serial
+        with serial.lock:
+            head = self._ask(bytes((0x20, 0xEE, 0)), 5, 3.0)
+            width, height = int.from_bytes(head[:2], "little"), int.from_bytes(head[2:4], "little")
+            if not (0 < width <= 1024 and 0 < height <= 1024 and head[4] == 16):
+                raise IOError("Diese Firmware liefert kein Bildschirmfoto.")
+            old = serial.timeout
+            serial.timeout = 10
+            try:
+                data = serial.read(width * height * 2)
+            finally:
+                serial.timeout = old
+        if len(data) != width * height * 2:
+            raise IOError("Das Bildschirmfoto kam unvollstaendig an.")
+        return width, height, data
 
     def segment(self, start, stop, points):
         v = self.vna
