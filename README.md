@@ -1,0 +1,64 @@
+# Easy-VNA
+
+**Antennen, Kabel und Filter messen und verstehen, auch ohne VNA-Vorwissen.**
+Deutsches Windows-Programm und deutsche Firmware für den **Zeenko LiteVNA 64**, ausgerichtet auf
+Amateurfunk und CB-Funk.
+
+![Antenne abgleichen](docs/bilder/antenne.png)
+*Die Bilder zeigen Beispieldaten.*
+
+## Herunterladen
+
+➡ **[Neueste Version](../../releases/latest)**: nur die Datei **`Easy-VNA-Setup-….exe`** herunterladen und starten.
+
+Die anderen Dateien dort sind für die Aktualisierung und für die Lizenzpflichten. Zum Benutzen brauchst du sie nicht.
+
+## Am Gerät
+
+<img src="docs/bilder/geraet.png" width="240" alt="Hauptmenü auf dem LiteVNA 64">
+
+Die deutsche Firmware läuft auch ohne Computer: Antennenprüfung, Multiband-Scan, Abstimmhilfe, SWR-Diagramm,
+Kabelprüfung, Messwertspeicher und Kalibrierung.
+
+## Was das Windows-Programm kann
+
+- **Antenne abgleichen:** Band anklicken, messen, Urteil in Klartext mit Hinweis, was zu tun ist
+- **Kabel prüfen:** Länge und Fehlerstelle
+- **Filter und Durchgang:** Dämpfung und Grenzfrequenzen
+- **Geführte Kalibrierung** mit Prüfung auf verwechselte Kalibrierteile
+- **Experte:** viele Messgrößen, Marker, Touchstone-Dateien
+- **Firmware aufspielen** direkt aus dem Programm
+- **Hinweis auf neue Versionen** von Programm und Firmware, abschaltbar
+
+## Anleitungen
+
+| | |
+|---|---|
+| [Installieren](docs/INSTALLATION.md) | Programm und Firmware |
+| [Benutzen](docs/ANLEITUNG.md) | Kalibrieren und messen |
+| [Wenn etwas nicht geht](docs/PROBLEME.md) | häufige Fälle |
+| [Selbst bauen](docs/BAUEN.md) | für Entwickler |
+| [Änderungen](CHANGELOG.md) | was sich je Version getan hat |
+
+## Bitte vorher lesen
+
+- Die Firmware ist **nur für den Zeenko LiteVNA 64**. Auf anderen Geräten kann sie Schaden anrichten.
+- Ob du danach zur **Werksfirmware** zurückkommst, ist **nicht sicher**.
+- Experimentelle Software **ohne Gewährleistung**. Die Messwerte wurden nicht mit einem unabhängigen
+  Messgerät verglichen. Getestet an einem Gerät (Hardware 64-0.3.1) und einem Windows-PC.
+- Vor jeder Antennenmessung das Funkgerät abklemmen. **Niemals in den VNA senden.**
+
+## Woher das kommt
+
+Easy-VNA ist eine bearbeitete und erweiterte Fassung freier Software. Ohne diese Arbeiten gäbe es sie nicht:
+
+- Firmware: [LiteVNA64-DipStick](https://github.com/eriksalo/LiteVNA64-DipStick) von Erik Salo, darunter
+  [NanoVNA-DipStick](https://github.com/HamRadioDude/NanoVNA-DipStick) von HamRadioDude (Dude Tested),
+  NanoVNA-D von DiSlord und NanoVNA von edy555; Hardware-Schicht AetherVNA
+- PC-Programm: Geräteansteuerung aus [NanoVNA-Saver](https://github.com/NanoVNA-Saver/nanovna-saver)
+
+Die ursprünglichen Autoren haben diese Fassung weder geprüft noch unterstützen sie sie.
+**Fehler bitte [hier melden](../../issues), nicht bei den Originalen.**
+Einzelheiten: [HERKUNFT.md](HERKUNFT.md) und [LIZENZEN.md](LIZENZEN.md). Lizenz: [GPL v3 oder neuer](LICENSE).
+
+Bearbeitung: Andreas Bodyn, DO1ANB, andreas.bodyn@gmx.de
