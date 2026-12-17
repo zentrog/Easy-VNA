@@ -93,6 +93,7 @@ void lv_text(int x, int y, const char *s, uint16_t fg, uint16_t bg, int scale) {
 int  lv_text_width(const char *s, int scale) { return text_w(s, scale); }
 void lv_capture(int on) { lcd_capture(on); }
 void lv_console(const char *s) { con_puts(s); }
+void lv_console_bytes(const void *p, int n) { con_write(p, n); }
 void lv_console_poll(void) { usb_take_line(); }
 int lv_sd_write(const char *name, const void *data, uint32_t len) { return sd_file_write(name, data, len); }
 int lv_sd_read(const char *name, void *data, uint32_t len) { return sd_file_read(name, data, len); }

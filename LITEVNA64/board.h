@@ -48,6 +48,7 @@ void dipstick_save(int what);          /* console `s1p` / `s2p` / `shot` */
 void dipstick_sd(int restore);         /* console `sdsave` / `sdload` */
 void lv_console_poll(void);            /* run a command the computer has sent, if any */
 void lv_console(const char *s);        /* text to the USB console */
+void lv_console_bytes(const void *p, int n);
 void lv_capture(int on);               /* copy everything drawn to the USB console (a screenshot) */
 void lv_backlight(int percent);
 
@@ -85,6 +86,14 @@ int  p2_bad(void);                     /* points without a usable reading in the
 void p2_get(int i, float v[4]);        /* S11 re, im, S21 re, im; corrected if calibrated */
 int  p2_cal_ok(void);
 int  p2_cal_measure(int step);         /* 0 open, 1 short, 2 load, 3 thru (solves and saves); < 0 failed */
+
+/* pc.c: measuring for a computer */
+int  pc_active(void);                 /* a computer is using the unit */
+int  pc_pending(void);                /* it is waiting for points or a screenshot */
+int  pc_take_shot(void);
+void pc_battery(int mv);
+void pc_screen_reset(void);
+void pc_run(void);
 
 /* dipstick.c */
 void dipstick_poll(void);              /* one turn of DipStick: draw, sweep, read the inputs */

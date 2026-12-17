@@ -28,7 +28,7 @@ OBJS=
 for f in main gpio usb vna lcd font5x7 sd rtc; do
   ${CROSS}gcc $AETHER -c aether/$f.c -o build/$f.o; OBJS="$OBJS build/$f.o"
 done
-for f in board port2 console dipstick; do
+for f in board port2 pc console dipstick; do
   ${CROSS}gcc $DT -c $f.c -o build/$f.o; OBJS="$OBJS build/$f.o"
 done
 for f in dt_screens dt_gfx dt_fonts dt_fonts_de; do

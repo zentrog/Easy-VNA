@@ -709,6 +709,17 @@ static int dt_save_shot(void) {
   U.dirty = true;
   return e;
 }
+// The screen for a computer: 16-bit pixels, high byte first, as drawn for the panel
+static void dt_pc_flush(int y, int h, const uint16_t *buf) {
+  (void)y;
+  lv_console_bytes(buf, DT_W * h * 2);
+}
+static void dt_pc_shot(void) {
+  static const uint8_t head[5] = {DT_W & 255, DT_W >> 8, DT_H & 255, DT_H >> 8, 16};
+  lv_console_bytes(head, 5);
+  dt_out = dt_pc_flush; dt_render(); dt_out = 0;
+  U.dirty = true;
+}
 static void dt_p2_enter(void) { p2_hold = 0; p2_open(); dt_go(V_PORT2, 0); }
 static void p2_hold_toggle(void) { if (!p2_hold && !p2_have()) return; if (!p2_hold) p2_values(); p2_hold = !p2_hold; U.dirty = true; }
 static void dt_render(void);
@@ -729,6 +740,7 @@ void dt_p2_run(void) {
   for (int i = 0; i < 16; i++) {
     int done = p2_step();
     lv_console_poll();
+    if (pc_active() || pc_pending()) return;
     if (U.view != V_PORT2) return;
     if (done) { U.dirty = true; return; }
     input_poll();

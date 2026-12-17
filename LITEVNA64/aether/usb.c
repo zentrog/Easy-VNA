@@ -20,7 +20,7 @@ static const uint16_t BUF_EP0_TX = 0x40, BUF_EP0_RX = 0x80, BUF_EP1_TX = 0xC0,
 
 static const uint8_t dev_desc[18] = {
     18, 1, 0x00, 0x02, 0x02, 0x00, 0x00, EP0_SIZE,
-    0x09, 0x12, 0x01, 0x00,                            /* VID 0x1209 (pid.codes), PID 0x0001 (test) */
+    0xB4, 0x04, 0x08, 0x00,                            /* VID 0x04B4, PID 0x0008: what PC software looks for (NanoVNA V2 family) */
     0x00, 0x01, 1, 2, 3, 1,
 };
 static const uint8_t cfg_desc[67] = {
@@ -35,7 +35,7 @@ static const uint8_t cfg_desc[67] = {
     7, 5, 0x02, 0x02, DATA_SIZE, 0, 0,                 /* EP2 OUT bulk */
     7, 5, 0x81, 0x02, DATA_SIZE, 0, 0,                 /* EP1 IN bulk */
 };
-static const char *const strings[] = { "AetherSDR", "AetherVNA" };
+static const char *const strings[] = { "DipStick", "DipStick LiteVNA64" };
 
 static uint8_t line_coding[7] = { 0x00, 0xC2, 0x01, 0x00, 0, 0, 8 };
 static const uint8_t *ep0_data; static uint16_t ep0_left; static uint8_t ep0_zlp;
@@ -218,6 +218,7 @@ static void usb_clock_select(void)
 void usb_report(void);
 static char rx_line[160]; static uint16_t rx_len; static volatile uint8_t line_ready;
 static void tx_kick(void);
+int pc_rx_byte(uint8_t c, int typed);
 
 /* A computer that is connected but not reading must not slow the unit down:
  * wait 100 ms once, then drop output until the host takes data again. */
@@ -346,7 +347,9 @@ static void usb_poll_once(void)
         pma_read(BUF_EP2_RX, buf, n);
         for (uint16_t i = 0; i < n; i++) {
             char c = buf[i];
-            if (line_ready) break;                       /* only while the previous line runs: dropped */
+            int bin = pc_rx_byte(buf[i], rx_len && !line_ready);   /* DipStick: a computer measuring */
+            if (bin) { if (bin == 2 && !line_ready) rx_len = 0; continue; }
+            if (line_ready) continue;                    /* only while the previous line runs: dropped */
             if (c == '\r' || c == '\n') { if (rx_len) { rx_line[rx_len] = 0; line_ready = 1; } }
             else if (rx_len < sizeof rx_line - 1) rx_line[rx_len++] = c;
         }

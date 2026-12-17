@@ -323,6 +323,7 @@ static bool sweep(bool break_on_operation) {
     }
     measured[0][i][0] = d[0]; measured[0][i][1] = d[1];
     lv_console_poll();                                 // a computer must not wait for the whole sweep
+    if (break_on_operation && (pc_active() || pc_pending())) return false;
     if (break_on_operation) {
       input_poll();
       if (operation_requested) return false;
@@ -733,6 +734,21 @@ void dipstick_poll(void) {
     return;
   }
   if (lv_usb_busy()) return;
+  static bool was_pc;
+  static uint32_t vbat_at;
+  if (!vbat_at || lv_ms() - vbat_at > 5000) { vbat_at = lv_ms() | 1; pc_battery(lv_vbat_mv()); }
+  if (pc_take_shot()) dt_pc_shot();
+  if (pc_active()) {                                   // a computer is measuring: DipStick waits
+    if (!was_pc) { was_pc = true; pc_screen_reset(); }
+    lv_console_poll();
+    pc_run();
+    return;
+  }
+  if (was_pc) {
+    was_pc = false;
+    p2_set_range(p2_range());                          // its points were used for the computer
+    U.dirty = true; redraw_request = REDRAW_ALL;
+  }
   bool completed = false;
   if (dt_p2_active()) dt_p2_run();                     // its own sweep, on its own screen
   else {
