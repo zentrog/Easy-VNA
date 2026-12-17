@@ -60,7 +60,8 @@ class Theme:
 QWidget {{ background:{t.bg}; color:{t.text}; font-size:{s}pt; font-family:"Segoe UI"; }}
 QLabel, QCheckBox {{ background:transparent; }}
 #side QLabel {{ background:transparent; }}
-#navgroup {{ color:{t.dim}; font-size:{s - 1}pt; font-weight:700; padding:10px 14px 2px 14px; }}
+#navgroup {{ color:{t.dim}; font-size:{s - 2}pt; font-weight:700; padding:0 6px 0 0; }}
+#navline {{ background:{t.line}; border:none; }}
 #sub {{ color:{t.dim}; font-size:{s - 1}pt; }}
 #state {{ background:{t.bg}; border:1px solid {t.line}; border-radius:8px; padding:8px 10px; }}
 #side #state {{ background:{t.bg}; }}
@@ -80,7 +81,7 @@ QPushButton:checked, #card QPushButton:checked {{ background:{t.accent}; color:{
 QPushButton:disabled {{ color:{t.dim}; border-color:{t.line}; }}
 QPushButton#go {{ background:{t.accent}; color:{on}; font-size:{s + 3}pt; font-weight:700; padding:11px 30px; }}
 QPushButton#go:disabled {{ background:{t.line}; color:{t.dim}; }}
-QPushButton#nav {{ text-align:left; padding:7px 12px; font-size:{s + 1}pt; border:none; border-left:4px solid transparent; border-radius:6px; }}
+QPushButton#nav {{ text-align:left; padding:7px 12px 7px 22px; font-size:{s + 1}pt; border:none; border-left:4px solid transparent; border-radius:6px; }}
 QPushButton#nav:hover {{ background:{t.bg}; }}
 QPushButton#nav:checked {{ background:{t.bg}; color:{t.accent}; border-left:4px solid {t.accent}; font-weight:700; }}
 QComboBox, QDoubleSpinBox, QSpinBox, QLineEdit, QPlainTextEdit {{ background:{t.panel}; border:1px solid {t.line}; border-radius:6px; padding:5px 8px; }}

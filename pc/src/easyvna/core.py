@@ -67,12 +67,42 @@ def data_dir() -> Path:
     return d
 
 
+def present():
+    """Angeschlossene VNA als {Anschluss: Seriennummer}. Die Nummer ist die Kennung des Chips."""
+    from serial.tools import list_ports
+    return {p.device: p.serial_number or "" for p in list_ports.comports()
+            if (p.vid, p.pid) == (0x04B4, 0x0008)}
+
+
+class OtherDevice(Exception):
+    """Es haengt ein anderes Geraet dran, als die geladene Kalibrierung erwartet."""
+
+
+def cal_path(serial=""):
+    """Ablage der Kalibrierung: allgemein oder fuer ein bestimmtes Geraet."""
+    safe = "".join(c for c in serial if c.isalnum())
+    return data_dir() / (f"kalibrierung_{safe}.npz" if safe else "kalibrierung.npz")
+
+
+def cal_for(cal, serial):
+    """Passende Kalibrierung zum Geraet; None, wenn die geladene bleiben kann."""
+    if not serial or (cal.valid and cal.device == serial):
+        return None
+    stored = Calibration.load_file(cal_path(serial))
+    if stored.valid:
+        return stored
+    if cal.valid and cal.device:  # gehoert nachweislich zu einem anderen Geraet
+        return Calibration()
+    return None
+
+
 class Device:
     """LiteVNA 64 ueber die Geraeteklassen von NanoVNA-Saver."""
 
     def __init__(self):
         self.vna = None
         self.port = ""
+        self.serial = ""
         self.doubt = 0  # Punkte, vor denen das Geraet gewarnt hat
 
     def connect(self):
@@ -81,12 +111,13 @@ class Device:
         self.close()
         found = get_interfaces()
         if not found:
-            raise IOError("Kein LiteVNA gefunden.\nPer USB anschliessen und einschalten.")
+            raise IOError("Kein LiteVNA gefunden.\nPer USB anschließen und einschalten.")
         iface = found[0]
         iface.open()
         iface.timeout = 0.05
         self.vna = get_VNA(iface)
         self.port = iface.port
+        self.serial = present().get(iface.port, "")
 
     def close(self):
         if self.vna is not None:
@@ -324,6 +355,7 @@ class Calibration:
         self.through = self.isolation = self.thrurefl = None
         self.std = dict(self.STD)
         self.note = ""
+        self.device = ""  # Seriennummer des Geraets, mit dem gemessen wurde
 
     @property
     def valid(self):
@@ -393,10 +425,15 @@ class Calibration:
         return out11, out21
 
     def save(self, path=None):
-        path = path or data_dir() / "kalibrierung.npz"
         extra = {k: self.std[k] for k in self.std}
-        np.savez(path, note=np.array(self.note), **extra,
-                 **{k: getattr(self, k) for k in self.KEYS if getattr(self, k) is not None})
+        data = dict(note=np.array(self.note), device=np.array(self.device), **extra,
+                    **{k: getattr(self, k) for k in self.KEYS if getattr(self, k) is not None})
+        if path:
+            np.savez(path, **data)
+            return
+        np.savez(cal_path(), **data)
+        if self.device:
+            np.savez(cal_path(self.device), **data)
 
     @classmethod
     def load_file(cls, path=None):
@@ -415,6 +452,8 @@ class Calibration:
                     c.std[k] = float(z[k])
             if "note" in z:
                 c.note = str(z["note"])
+            if "device" in z:
+                c.device = str(z["device"])
         return c
 
     @classmethod

@@ -710,6 +710,16 @@ class CalPage(QtWidgets.QWidget):
         except Exception as exc:  # fremde Dateien koennen beliebig kaputt sein
             self.overview(f"⚠ Laden fehlgeschlagen: {exc}")
             return
+        here = self.app.device.serial if self.app.connected else ""
+        if here and cal.device and cal.device != here:
+            answer = QtWidgets.QMessageBox.question(
+                self, "Kalibrierung laden",
+                "Diese Kalibrierung stammt von einem anderen VNA. Die Messwerte können dadurch falsch werden.\n\n"
+                "Trotzdem für das angeschlossene Gerät verwenden?")
+            if answer != QtWidgets.QMessageBox.StandardButton.Yes:
+                return
+        if here:
+            cal.device = here
         self.app.cal = cal
         cal.save()
         self.app.update_status()
@@ -719,7 +729,9 @@ class CalPage(QtWidgets.QWidget):
         answer = QtWidgets.QMessageBox.question(self, "Kalibrierung löschen",
                                                 "Die gespeicherte Kalibrierung wirklich löschen?")
         if answer == QtWidgets.QMessageBox.StandardButton.Yes:
-            (core.data_dir() / "kalibrierung.npz").unlink(missing_ok=True)
+            if self.app.cal.device:
+                core.cal_path(self.app.cal.device).unlink(missing_ok=True)
+            core.cal_path().unlink(missing_ok=True)
             self.app.cal = core.Calibration()
             self.app.update_status()
             self.overview()
@@ -790,6 +802,13 @@ class CalPage(QtWidgets.QWidget):
 
     def measured(self, data):
         if data is None or self.step < 0:
+            return
+        if self.step == 0:
+            self.new.device = self.app.device.serial
+        elif self.new.device != self.app.device.serial:
+            self.new = None
+            self.overview("⚠ Während des Kalibrierens wurde der VNA gewechselt.")
+            self.head.setText("Bitte noch einmal")
             return
         self.new.freq = data[0]
         setattr(self.new, STEPS[self.step][0], data[1])
@@ -897,7 +916,14 @@ class Main(QtWidgets.QMainWindow):
                 self.stack.addWidget(area)
             group = {0: "MESSEN", 4: "GERÄT UND WERKZEUGE", 7: "HILFE"}.get(i)
             if group:
-                sl.addWidget(label(group, "navgroup"))
+                head = QtWidgets.QHBoxLayout()
+                head.setContentsMargins(0, 12, 0, 0)
+                head.addWidget(label(group, "navgroup"))
+                line = QtWidgets.QFrame()
+                line.setObjectName("navline")
+                line.setFixedHeight(1)
+                head.addWidget(line, 1)
+                sl.addLayout(head)
             b = button(name, lambda i=i: self.show_page(i), "nav", True)
             self.nav.addButton(b)
             sl.addWidget(b)
@@ -917,6 +943,10 @@ class Main(QtWidgets.QMainWindow):
         row.addWidget(side)
         row.addWidget(self.stack, 1)
         self.update_status()
+        self.seen = True  # beim Start verbindet main() selbst
+        self.watcher = QtCore.QTimer(self)
+        self.watcher.timeout.connect(self.watch)
+        self.watcher.start(2000)
 
     def explain(self, key):
         title = {"antenne": "Antenne abgleichen", "kabel": "Kabel prüfen", "filter": "Filter und Durchgang",
@@ -943,10 +973,16 @@ class Main(QtWidgets.QMainWindow):
         self.stack.setCurrentIndex(i)
 
     def update_status(self):
-        if self.cal.valid:
-            ports = "PORT 1 + 2" if self.cal.two_port else "PORT 1"
+        ports = "PORT 1 + 2" if self.cal.two_port else "PORT 1"
+        if self.cal.valid and not self.connected:
+            self.cal_state.setText("● Kalibrierung gespeichert")
+            self.cal_state.setStyleSheet(f"color:{T.dim};")
+        elif self.cal.valid and self.cal.device and self.cal.device == self.device.serial:
             self.cal_state.setText(f"● Kalibriert ({ports})")
             self.cal_state.setStyleSheet(f"color:{T.accent};")
+        elif self.cal.valid:
+            self.cal_state.setText(f"● Kalibriert, Gerät unbekannt")
+            self.cal_state.setStyleSheet(f"color:{T.warn};")
         else:
             self.cal_state.setText("● Nicht kalibriert")
             self.cal_state.setStyleSheet(f"color:{T.warn};")
@@ -980,6 +1016,8 @@ class Main(QtWidgets.QMainWindow):
             if not self.connected:
                 self.device.connect()
                 self.connected = True
+                if core.cal_for(self.cal, self.device.serial) is not None:
+                    raise core.OtherDevice()  # erst die richtige Kalibrierung laden
             return work(job)
 
         job = Job(task)
@@ -992,6 +1030,13 @@ class Main(QtWidgets.QMainWindow):
             self.job = None
             if bar:
                 bar.setValue(0)
+            if isinstance(error, core.OtherDevice):
+                self.switch_calibration()
+                if failed:
+                    failed()
+                else:  # nur verbinden: jetzt noch einmal, mit der passenden Kalibrierung
+                    self.run(work, done, bar, failed, preview)
+                return
             if error is not None:
                 self.connected = False
                 self.device.close()
@@ -1008,6 +1053,36 @@ class Main(QtWidgets.QMainWindow):
                              Qt.ConnectionType.QueuedConnection)
         job.done.connect(finished, Qt.ConnectionType.QueuedConnection)
         job.thread.start()
+
+    def switch_calibration(self):
+        new = core.cal_for(self.cal, self.device.serial)
+        if new is None:
+            return
+        self.cal = new
+        self.update_status()
+        self.pages[3].overview()
+        self.hinweis = ("Anderer VNA erkannt.\n\nFür dieses Gerät ist schon eine Kalibrierung gespeichert. Sie wurde "
+                        "geladen." if new.valid else
+                        "Anderer VNA erkannt.\n\nFür dieses Gerät gibt es noch keine Kalibrierung. Bitte unter "
+                        "„Kalibrieren“ neu messen. Die Werte des anderen Geräts bleiben gespeichert.")
+        QtWidgets.QMessageBox.information(self, "Easy-VNA PC", self.hinweis)
+
+    def watch(self):
+        """Merkt, wenn ein VNA abgezogen oder angesteckt wird."""
+        if self.updates.locked or self.job:
+            return
+        found = core.present()
+        if self.connected and self.device.port not in found:
+            self.connected = False
+            self.device.close()
+            self.update_status()
+        elif self.connected and found[self.device.port] != self.device.serial:
+            self.connected = False
+            self.device.close()
+            self.connect_device()
+        elif not self.connected and found and not self.seen:
+            self.connect_device()
+        self.seen = bool(found)
 
     def connect_device(self):
         if self.updates.locked:

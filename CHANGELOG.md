@@ -1,5 +1,14 @@
 # Änderungen
 
+## 1.4 (17.12.2026)
+- Startbild auf dem Gerät mit demselben Zeichen wie am PC
+- Kalibrierungen gehören jetzt zu einem bestimmten VNA: ohne Gerät wird nicht mehr „Kalibriert“ angezeigt, bei einem anderen Gerät wird dessen eigene Kalibrierung geladen oder neu verlangt
+- An- und Abstecken wird selbst erkannt
+- Überschriften im Menü deutlich von den Einträgen abgesetzt
+- Schreibfehler in der Meldung „Kein LiteVNA gefunden“ berichtigt
+
+Enthält Firmware 1.2.
+
 ## 1.3 (17.12.2026)
 - Installationsprogramm mit wählbarem Zielordner, eigenem Zeichen und Hinweisseite
 - Neues Programmsymbol, überarbeitete Seitenleiste

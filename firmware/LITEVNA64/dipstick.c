@@ -633,6 +633,43 @@ static void stop(const char *a, const char *b) {
   state = 2;                                // the USB console goes on working
 }
 
+/* Startbild von Easy-VNA: dasselbe Zeichen wie am PC (pc/src/easyvna/logo.py). */
+#define LOGO_GREEN 0x3EF0
+#define LOGO_CARD  0x1103
+#define LOGO_GRID  0x2205
+#define LOGO_X(v)  (80 + (int)((v) * 1.6f))    // 100 Einheiten des Zeichens sind 160 Pixel
+#define LOGO_Y(v)  (84 + (int)((v) * 1.6f))
+static void disc(int cx, int cy, int r, uint16_t c) {
+  for (int dy = -r; dy <= r; dy++) {
+    int w = (int)sqrtf((float)(r * r - dy * dy));
+    lv_fill(cx - w, cy + dy, 2 * w + 1, 1, c);
+  }
+}
+static void boot_logo(void) {
+  const int x = LOGO_X(2), y = LOGO_Y(2), s = 154, r = 35;   // abgerundete Kachel
+  for (int i = 0; i < s; i++) {
+    int d = i < r ? r - i : i >= s - r ? i - (s - r - 1) : 0;
+    int in = r - (int)sqrtf((float)(r * r - d * d));
+    lv_fill(x + in, y + i, s - 2 * in, 1, LOGO_CARD);
+  }
+  for (int v = 30; v <= 70; v += 20) lv_fill(LOGO_X(14), LOGO_Y(v), LOGO_X(86) - LOGO_X(14), 2, LOGO_GRID);
+  // SWR-Kurve aus zwei Bezierstuecken
+  static const uint8_t p[2][8] = {{16, 24, 36, 30, 40, 74, 50, 74}, {50, 74, 60, 74, 64, 30, 84, 24}};
+  for (int seg = 0; seg < 2; seg++)
+    for (int i = 0; i <= 60; i++) {
+      float t = (float)i / 60.0f, u = 1.0f - t;
+      float a = u * u * u, b = 3 * u * u * t, c = 3 * u * t * t, d = t * t * t;
+      float px = a * p[seg][0] + b * p[seg][2] + c * p[seg][4] + d * p[seg][6];
+      float py = a * p[seg][1] + b * p[seg][3] + c * p[seg][5] + d * p[seg][7];
+      disc(LOGO_X(px), LOGO_Y(py), 7, LOGO_GREEN);
+    }
+  disc(LOGO_X(50), LOGO_Y(74), 13, 0xFFFF);
+  centred(272, "Easy-VNA", LOGO_GREEN, 4);
+  centred(316, "Messen und verstehen", C_TEXT, 1);
+  centred(336, "LiteVNA 64  " DT_BUILD, C_MUTED, 1);
+  centred(440, "Andreas Bodyn  DO1ANB", C_MUTED, 1);
+}
+
 static void start(void) {
   int hw = lv_init();
   if (hw & LV_NO_CLOCK) { stop(TR("No reference clock", "Kein Referenztakt"), TR("Easy-VNA cannot measure without it.", "Easy-VNA kann ohne ihn nicht messen.")); return; }
@@ -702,8 +739,7 @@ static void start(void) {
   state = 2;
   return;
 #endif
-  centred(220, "Easy-VNA", C_ACCENT, 3);
-  centred(260, "LiteVNA 64", C_MUTED, 1);
+  boot_logo();                              // bleibt stehen, bis der erste Bildschirm kommt
   if (hw & LV_NO_SYNTH) {                   // carry on: the screens can still be tried
     centred(300, TR("Signal source does not answer", "Signalquelle antwortet nicht"), C_BAD, 1);
     lv_sleep_ms(3000);
@@ -715,6 +751,7 @@ static void start(void) {
     set_sweep_points(101);
     frequency0 = 13825000; frequency1 = 14525000;
   }
+  if (!(hw & LV_NO_SYNTH)) lv_sleep_ms(1500);   // Startbild kurz zeigen
   dt_ui_start();
   redraw_request = REDRAW_ALL;
   if (dt_ui_draw(redraw_request)) redraw_request = 0;
