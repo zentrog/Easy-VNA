@@ -120,7 +120,7 @@ static void dt_fv2_set_lcd(const uint8_t id[3]) {
 enum { S_THEME, S_JOG, S_TOUCH, S_REF, S_ITU, S_ABOUT, S_COUNT, S_BRIGHT = S_COUNT, S_SCREEN, S_GEN, S_BACKUP, S_RESTORE, S_DFU };
 #elif defined(DT_LITEVNA)
 // LiteVNA 64: like the V2_2, but its backlight can be dimmed
-enum { S_THEME, S_BRIGHT, S_SCREEN, S_JOG, S_TOUCH, S_REF, S_ITU, S_DFU, S_ABOUT, S_COUNT, S_GEN = S_COUNT, S_BACKUP, S_RESTORE };
+enum { S_THEME, S_BRIGHT, S_SCREEN, S_JOG, S_TOUCH, S_REF, S_ITU, S_BACKUP, S_RESTORE, S_DFU, S_ABOUT, S_COUNT, S_GEN = S_COUNT };
 #elif defined(DT_V2)
 // V2_2: no dimmable backlight, no SD card, no H4 generator chip: those entries
 // sit past S_COUNT, so they are never listed (their code stays as is). They
@@ -716,9 +716,15 @@ static void dt_build_model(void) {
 #else
     M.items[S_TOUCH].label = TR("Touch calibration", "Touch-Kalibrierung");   M.items[S_TOUCH].value = TR("landscape", "Querformat");
 #endif
+#ifdef DT_LITEVNA
+    M.items[S_BACKUP].label = TR("Back up to SD", "Auf SD sichern");    M.items[S_BACKUP].value = U.sel == S_BACKUP && U.sd_msg ? U.sd_msg : TR("calibrations", "Kalibrierung");
+    M.items[S_RESTORE].label = TR("Restore from SD", "Von SD laden");   M.items[S_RESTORE].value = U.sd_armed ? TR("press again", "nochmal") :
+                                                     U.sel == S_RESTORE && U.sd_msg ? U.sd_msg : TR("replaces slots", "ersetzt");
+#else
     M.items[S_BACKUP].label = "Back up to SD";       M.items[S_BACKUP].value = U.sel == S_BACKUP && U.sd_msg ? U.sd_msg : "calibrations";
     M.items[S_RESTORE].label = "Restore from SD";    M.items[S_RESTORE].value = U.sd_armed ? "press again" :
                                                      U.sel == S_RESTORE && U.sd_msg ? U.sd_msg : "replaces slots";
+#endif
     M.items[S_RESTORE].value_warn = U.sd_armed;
     M.items[S_REF].label = TR("Reference", "Referenz");             M.items[S_REF].value = (DT_CFG_FLAGS & DT_FLAG_Z75) ? "75 " OHM : "50 " OHM;
     M.items[S_ITU].label = TR("ITU region", "ITU-Region");            M.items[S_ITU].value = dt_itu_name(dt_itu);
@@ -728,8 +734,13 @@ static void dt_build_model(void) {
     M.items[S_DFU].value_warn = U.dfu_armed;
     M.items[S_ABOUT].label = TR("About", "Info");
     M.n_items = S_COUNT;
+#ifdef DT_LITEVNA
+    M.note = U.sel == S_BACKUP || U.sel == S_RESTORE
+           ? TR("Calibrations as DTSLOT files on a FAT32 card. Restore puts them back.", "Kalibrierungen als DTSLOT-Dateien auf FAT32-Karte. Laden holt sie zur\207ck.")
+#else
     M.note = U.sel == S_BACKUP || U.sel == S_RESTORE
            ? "Calibrations go to the card's DIPSTICK folder, one file per slot. Restore puts them back."
+#endif
            : U.sel == S_GEN ? "Must match the H4's oscillator chip (most new ones are MS5351). Wrong = bad readings above 300 MHz."
            : U.sel == S_DFU ? TR("Press twice: the screen goes dark, ready for a new firmware over USB. Switch off and on to cancel.", "Zweimal dr\207cken: Bildschirm wird dunkel, bereit f\207r neue Firmware per USB. Aus/ein bricht ab.")
            : U.sel == S_REF ? "75 " OHM TR(" for TV coax and 75 ", " f\207r TV-Koax und 75-") OHM TR(" antennas. Calibrate with the usual 50 ", "-Antennen. Wie gewohnt mit 50-") OHM TR(" LOAD.", "-Dummyload kalibrieren.")
@@ -1048,7 +1059,9 @@ void dt_ui_start(void) {
     dt_import_old_cal();
   }
   // Nothing calibrated at all: starter calibrations from the card, if there are any
+#ifndef DT_LITEVNA
   if (dt_any_cal_slot() < 0) { int n = dt_sd_restore(DT_CAL_FROM_SD); DT_LOG("sd starter %d", n); (void)n; }
+#endif
 #ifndef DT_V2
   // Ranges still with nothing: the built-in starter calibrations
   dt_install_starters();
@@ -1619,6 +1632,47 @@ static int dt_sd_restore(uint8_t mark) {
   else { int sl = dt_any_cal_slot(); if (sl >= 0) load_properties(sl); }
   return n;
 }
+#elif defined(DT_LITEVNA)
+// Each calibration slot as DTSLOTn.CAL in the card's root (this port's own format)
+static void dt_sd_name(char *n, int id) { strcpy(n, "DTSLOT0.CAL"); n[6] = '0' + id; }
+
+// Returns the number of calibrations written, or a negative card error
+static int dt_sd_backup(void) {
+  char name[16];
+  int n = 0;
+  for (int id = 0; id < SAVEAREA_MAX; id++) {
+    const properties_t *p = get_properties(id);
+    if (!p) continue;
+    dt_sd_name(name, id);
+    int e = lv_sd_write(name, p, sizeof(properties_t));
+    if (e) return e;
+    n++;
+  }
+  return n;
+}
+
+// Each valid file goes back into its slot. Returns the number restored, or a negative card error
+static int dt_sd_restore(uint8_t mark) {
+  char name[16];
+  int n = 0, err = 0;
+  (void)mark;
+  for (int id = 0; id < SAVEAREA_MAX; id++) {
+    dt_sd_name(name, id);
+    int e = lv_sd_read(name, &current_props, sizeof(properties_t));
+    if (e == -1 || e == -2) { err = e; break; }     // no card, or one that cannot be read
+    if (e) continue;
+    if (current_props.magic != LV_MAGIC ||
+        current_props.checksum != checksum(&current_props, offsetof(properties_t, checksum)) ||
+        !(current_props._cal_status & CALSTAT_APPLY) || current_props._cal_sweep_points < 2 ||
+        current_props._cal_sweep_points > SWEEP_POINTS_MAX) continue;
+    if (caldata_save(id) == 0) n++;
+  }
+  // Back to a calibration that matches what is on screen, or none
+  cal_status = 0;
+  if (dt_band >= 0) dt_select_band(dt_band);
+  else { int sl = dt_any_cal_slot(); if (sl >= 0) load_properties(sl); }
+  return err ? err : n;
+}
 #else
 static int dt_sd_backup(void) { return -1; }
 static int dt_sd_restore(uint8_t mark) { (void)mark; return -1; }
@@ -1626,7 +1680,11 @@ static int dt_sd_restore(uint8_t mark) { (void)mark; return -1; }
 
 static void dt_sd_result(int n, const char *what) {
   static char msg[16];
+#ifdef DT_LITEVNA
+  if (n < 0) { U.sd_msg = n == -1 ? TR("no card", "keine Karte") : n == -2 ? TR("not FAT32", "nicht FAT32") : TR("card error", "Kartenfehler"); return; }
+#else
   if (n < 0) { U.sd_msg = TR("no card", "keine SD"); return; }
+#endif
   char *p = dt_fmt_uint(msg, n); strcpy(p, what);
   U.sd_msg = msg;
 }

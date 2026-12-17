@@ -1,0 +1,313 @@
+/* AetherVNA's microSD driver (SPI mode) and minimal FAT32, cut down to what
+ * DipStick needs: write and read one file in the root directory.
+ * Copyright (C) 2026 the AetherSDR project. SPDX-License-Identifier: GPL-3.0-or-later
+ * The slot shares SPI1 with the panel and the touch controller; chip select PB9.
+ * Its two sector buffers are borrowed from adc_buf: nothing measures or draws
+ * during a call. */
+#include "hw.h"
+#include "vna.h"
+#include "lcd.h"
+
+static uint8_t sd_cs = 0x19;                         /* PB9 (stage 13); `sd probe` finds it again */
+static uint8_t sd_ok, sd_hc;                         /* initialised; block addressing */
+#define SEC  ((uint8_t *)adc_buf)                    /* sector buffer */
+#define SEC2 (((uint8_t *)adc_buf) + 512)            /* FAT sector buffer */
+
+/* ---------- SPI-mode commands ---------- */
+static void deselect(void) { if (sd_cs != 0xFF) pin_set(sd_cs, 1); spi_xfer(0xFF); }
+static void select_(void) { pin_set(P_LCD_CS, 1); pin_set(P_TOUCH_CS, 1); pin_set(sd_cs, 0); spi_xfer(0xFF); }
+static uint8_t crc7(const uint8_t *d, int n)
+{
+    uint8_t c = 0;
+    for (int i = 0; i < n; i++) for (int b = 7; b >= 0; b--) {
+        uint8_t bit = ((d[i] >> b) & 1) ^ ((c >> 6) & 1);
+        c = (uint8_t)((c << 1) & 0x7F); if (bit) c ^= 0x09;
+    }
+    return (uint8_t)((c << 1) | 1);
+}
+static uint8_t cmd(uint8_t idx, uint32_t arg)       /* R1, or 0xFF on timeout; CS left low */
+{
+    uint8_t f[6] = { (uint8_t)(0x40 | idx), (uint8_t)(arg >> 24), (uint8_t)(arg >> 16), (uint8_t)(arg >> 8), (uint8_t)arg, 0 };
+    f[5] = crc7(f, 5);
+    for (int t = 0; t < 50000 && spi_xfer(0xFF) != 0xFF; t++) ;   /* not busy */
+    for (int i = 0; i < 6; i++) spi_xfer(f[i]);
+    uint8_t r = 0xFF;
+    for (int i = 0; i < 10 && (r = spi_xfer(0xFF)) & 0x80; i++) ;
+    return r;
+}
+static uint8_t acmd(uint8_t idx, uint32_t arg) { cmd(55, 0); return cmd(idx, arg); }
+static int wait_token(void)
+{
+    uint32_t t0 = ms_ticks; uint8_t b;
+    while ((b = spi_xfer(0xFF)) == 0xFF) { if (ms_ticks - t0 > 200) return -1; service(); }
+    return b == 0xFE ? 0 : -2;
+}
+static int read_data(uint8_t *buf, int n)
+{
+    if (wait_token()) return -1;
+    for (int i = 0; i < n; i++) buf[i] = spi_xfer(0xFF);
+    spi_xfer(0xFF); spi_xfer(0xFF);                  /* CRC16, not checked */
+    return 0;
+}
+
+static int sd_init(void)
+{
+    sd_ok = 0;
+    if (!spi_ready) spi_init();
+    pin_set(P_LCD_CS, 1); pin_set(P_TOUCH_CS, 1);
+    pin_out(sd_cs, 1);
+    spi_speed(1);
+    for (int i = 0; i < 10; i++) spi_xfer(0xFF);
+    select_();
+    uint8_t r = cmd(0, 0);
+    if (r != 0x01) { deselect(); spi_speed(0); return -1; }
+    int v2 = 0; uint8_t r7[4];
+    r = cmd(8, 0x1AA);
+    if (!(r & 0x04)) { for (int i = 0; i < 4; i++) r7[i] = spi_xfer(0xFF); v2 = 1; if (r7[3] != 0xAA) { deselect(); spi_speed(0); return -1; } }
+    uint32_t t0 = ms_ticks;
+    do { r = acmd(41, v2 ? 0x40000000u : 0); service(); } while (r == 0x01 && ms_ticks - t0 < 1500);
+    if (r != 0x00) { deselect(); spi_speed(0); return -1; }
+    uint8_t ocr[4] = { 0 };
+    if (v2) { r = cmd(58, 0); for (int i = 0; i < 4; i++) ocr[i] = spi_xfer(0xFF); }
+    sd_hc = v2 && (ocr[0] & 0x40);
+    if (!sd_hc) cmd(16, 512);
+    deselect();
+    spi_speed(0);                                    /* 12 MHz from here */
+    sd_ok = 1;
+    return 0;
+}
+static int sd_read(uint32_t lba, uint8_t *buf)
+{
+    select_();
+    uint8_t r = cmd(17, sd_hc ? lba : lba * 512);
+    int e = r ? -1 : read_data(buf, 512);
+    deselect();
+    return e;
+}
+static int sd_write(uint32_t lba, const uint8_t *buf)
+{
+    select_();
+    uint8_t r = cmd(24, sd_hc ? lba : lba * 512);
+    if (r) { deselect(); return -1; }
+    spi_xfer(0xFF); spi_xfer(0xFE);
+    for (int i = 0; i < 512; i++) spi_xfer(buf[i]);
+    spi_xfer(0xFF); spi_xfer(0xFF);
+    uint8_t d = spi_xfer(0xFF);
+    uint32_t t0 = ms_ticks;
+    while (spi_xfer(0xFF) == 0x00) { if (ms_ticks - t0 > 500) { deselect(); return -3; } service(); }   /* busy */
+    deselect();
+    return (d & 0x1F) == 0x05 ? 0 : -2;
+}
+static uint32_t part_lba, fat_lba, fat_sz, data_lba, root_clus, fsinfo_lba, n_clus;
+static uint8_t spc, n_fats, mounted;
+static uint32_t rd32(const uint8_t *p) { return p[0] | p[1] << 8 | p[2] << 16 | (uint32_t)p[3] << 24; }
+static uint16_t rd16(const uint8_t *p) { return (uint16_t)(p[0] | p[1] << 8); }
+static void wr32(uint8_t *p, uint32_t v) { p[0] = v; p[1] = v >> 8; p[2] = v >> 16; p[3] = v >> 24; }
+static void wr16(uint8_t *p, uint16_t v) { p[0] = v; p[1] = v >> 8; }
+static uint32_t clus_lba(uint32_t c) { return data_lba + (c - 2) * spc; }
+static int bpb_ok(const uint8_t *b) { return rd16(b + 11) == 512 && b[13] && rd16(b + 14) && b[16] && rd32(b + 36) && b[510] == 0x55 && b[511] == 0xAA; }
+static int fat_mount(void)
+{
+    mounted = 0;
+    if (!sd_ok && sd_init()) return -1;
+    if (sd_read(0, SEC)) { return -1; }
+    if (SEC[510] != 0x55 || SEC[511] != 0xAA) { return -1; }
+    part_lba = 0;
+    if (!bpb_ok(SEC)) {                              /* an MBR: the first FAT32 partition */
+        const uint8_t *e = SEC + 0x1BE;
+        if (e[4] != 0x0B && e[4] != 0x0C) { return -1; }
+        part_lba = rd32(e + 8);
+                if (sd_read(part_lba, SEC) || !bpb_ok(SEC)) { return -1; }
+    }
+    spc = SEC[13]; n_fats = SEC[16]; fat_sz = rd32(SEC + 36); root_clus = rd32(SEC + 44);
+    fat_lba = part_lba + rd16(SEC + 14);
+    fsinfo_lba = part_lba + rd16(SEC + 48);
+    data_lba = fat_lba + n_fats * fat_sz;
+    uint32_t tot = rd32(SEC + 32);
+    n_clus = (tot - (data_lba - part_lba)) / spc;
+    mounted = 1;
+    return 0;
+}
+static uint32_t fat_cached = 0xFFFFFFFF;
+static uint32_t fat_get(uint32_t c)
+{
+    uint32_t s = fat_lba + c / 128;
+    if (s != fat_cached) { if (sd_read(s, SEC2)) return 0x0FFFFFFF; fat_cached = s; }
+    return rd32(SEC2 + (c % 128) * 4) & 0x0FFFFFFF;
+}
+static int fat_set(uint32_t c, uint32_t v)           /* in every FAT copy */
+{
+    for (int k = 0; k < n_fats; k++) {
+        uint32_t s = fat_lba + k * fat_sz + c / 128;
+        if (sd_read(s, SEC2)) return -1;
+        uint8_t *p = SEC2 + (c % 128) * 4;
+        wr32(p, (rd32(p) & 0xF0000000u) | (v & 0x0FFFFFFF));
+        if (sd_write(s, SEC2)) return -1;
+    }
+    fat_cached = 0xFFFFFFFF;
+    return 0;
+}
+static void name83(const char *n, char out[11])
+{
+    int i = 0, k = 0;
+    for (; k < 11; k++) out[k] = ' ';
+    for (k = 0; n[i] && n[i] != '.' && k < 8; i++) out[k++] = (n[i] >= 'a' && n[i] <= 'z') ? n[i] - 32 : n[i];
+    while (n[i] && n[i] != '.') i++;
+    if (n[i] == '.') for (i++, k = 8; n[i] && k < 11; i++) out[k++] = (n[i] >= 'a' && n[i] <= 'z') ? n[i] - 32 : n[i];
+}
+typedef struct { uint32_t lba; uint16_t off; uint32_t clus, size; uint8_t attr; } dirent_t;
+/* Finds name in the root (or, with name 0, the first free entry); -1 none. */
+static int dir_find(const char *name, dirent_t *d)
+{
+    char n11[11]; if (name) name83(name, n11);
+    for (uint32_t c = root_clus; c >= 2 && c < 0x0FFFFFF8; c = fat_get(c)) {
+        for (int s = 0; s < spc; s++) {
+            uint32_t lba = clus_lba(c) + s;
+            if (sd_read(lba, SEC)) return -2;
+            for (int o = 0; o < 512; o += 32) {
+                uint8_t *e = SEC + o;
+                if (!name) { if (e[0] == 0 || e[0] == 0xE5) { d->lba = lba; d->off = o; return 0; } continue; }
+                if (e[0] == 0) return -1;
+                if (e[0] == 0xE5 || e[11] == 0x0F || (e[11] & 0x08)) continue;
+                int eq = 1; for (int k = 0; k < 11; k++) if (e[k] != (uint8_t)n11[k]) eq = 0;
+                if (eq) { d->lba = lba; d->off = o; d->attr = e[11]; d->size = rd32(e + 28); d->clus = (uint32_t)rd16(e + 20) << 16 | rd16(e + 26); return 0; }
+            }
+        }
+    }
+    return -1;
+}
+/* ---------- files: streaming write, delete, streaming read ---------- */
+static uint32_t free_hint = 3;
+static uint32_t alloc_cluster(void)                  /* the next free cluster from the hint; 0 if none */
+{
+    for (uint32_t k = 0, c = free_hint; k < n_clus; k++, c++) {
+        if (c >= n_clus + 2) c = 2;
+        if (c < 2) continue;
+        if (!fat_get(c)) { free_hint = c + 1; return c; }
+        if ((k & 1023) == 0) service();
+    }
+    return 0;
+}
+static void fsinfo_adjust(int32_t delta)             /* clusters freed (+) or taken (-) */
+{
+    if (sd_read(fsinfo_lba, SEC2) || rd32(SEC2) != 0x41615252 || rd32(SEC2 + 484) != 0x61417272) return;
+    uint32_t fc = rd32(SEC2 + 488);
+    if (fc != 0xFFFFFFFF) wr32(SEC2 + 488, fc + (uint32_t)delta);
+    wr32(SEC2 + 492, free_hint);
+    sd_write(fsinfo_lba, SEC2);
+    fat_cached = 0xFFFFFFFF;
+}
+static int free_chain(uint32_t c)
+{
+    int32_t n = 0;
+    while (c >= 2 && c < 0x0FFFFFF8) { uint32_t next = fat_get(c); if (fat_set(c, 0)) return -1; n++; c = next; service(); }
+    fsinfo_adjust(n);
+    return 0;
+}
+typedef struct { uint32_t first, clus, size, nclus; int sec, pos, err; } fw_t;   /* sec == spc: the cluster is full, the next is taken when a byte needs it */
+static int fw_open(fw_t *f)
+{
+    f->first = f->clus = alloc_cluster(); f->size = 0; f->sec = 0; f->pos = 0; f->err = 0; f->nclus = 1;
+    if (!f->first || fat_set(f->first, 0x0FFFFFFF)) return -1;
+    return 0;
+}
+static void fw_sector(fw_t *f)
+{
+    if (f->err) return;
+    if (sd_write(clus_lba(f->clus) + f->sec, SEC)) { f->err = 1; return; }
+    f->pos = 0; f->sec++;
+}
+static void fw_next(fw_t *f)
+{
+    uint32_t n = alloc_cluster();
+    if (!n || fat_set(n, 0x0FFFFFFF) || fat_set(f->clus, n)) { f->err = 1; return; }
+    f->clus = n; f->sec = 0; f->nclus++;
+}
+static void fw_bytes(fw_t *f, const void *p, uint32_t n)
+{
+    const uint8_t *b = p;
+    while (n-- && !f->err) {
+        if (f->sec == spc) { fw_next(f); if (f->err) return; }
+        SEC[f->pos++] = *b++; f->size++;
+        if (f->pos == 512) fw_sector(f);
+    }
+}
+static int fw_close(fw_t *f, const char *name)
+{
+    if (f->pos && !f->err) {                         /* the last, partial sector */
+        for (int k = f->pos; k < 512; k++) SEC[k] = 0;
+        if (sd_write(clus_lba(f->clus) + f->sec, SEC)) f->err = 1;
+    }
+    if (f->err) return -1;
+    fsinfo_adjust(-(int32_t)f->nclus);
+    dirent_t d;
+    if (dir_find(0, &d)) return -2;
+    if (sd_read(d.lba, SEC)) return -1;
+    uint8_t *e = SEC + d.off; char n11[11]; name83(name, n11);
+    for (int k = 0; k < 32; k++) e[k] = 0;
+    for (int k = 0; k < 11; k++) e[k] = (uint8_t)n11[k];
+    e[11] = 0x20;
+    uint16_t date = (uint16_t)((2026 - 1980) << 9 | 1 << 5 | 1), time = 0;   /* the clock is not set up: a fixed date */
+    wr16(e + 14, time); wr16(e + 16, date); wr16(e + 18, date); wr16(e + 22, time); wr16(e + 24, date);
+    wr16(e + 20, (uint16_t)(f->first >> 16)); wr16(e + 26, (uint16_t)f->first);
+    wr32(e + 28, f->size);
+    return sd_write(d.lba, SEC) ? -1 : 0;
+}
+static int fat_delete(const char *name)
+{
+    dirent_t d;
+    if (dir_find(name, &d)) return -1;
+    uint32_t c = d.clus;
+    if (sd_read(d.lba, SEC)) return -2;
+    SEC[d.off] = 0xE5;
+    if (sd_write(d.lba, SEC)) return -2;
+    return c ? free_chain(c) : 0;
+}
+typedef struct { dirent_t d; uint32_t clus, off; int sec, pos; } fr_t;
+static int fr_open(fr_t *r, const char *name)
+{
+    if (dir_find(name, &r->d)) return -1;
+    r->clus = r->d.clus; r->off = 0; r->sec = 0; r->pos = 512;
+    return 0;
+}
+static int fr_bytes(fr_t *r, void *p, uint32_t n)
+{
+    uint8_t *b = p;
+    while (n--) {
+        if (r->off >= r->d.size) return -1;
+        if (r->pos == 512) {
+            if (r->sec == spc) { r->clus = fat_get(r->clus); r->sec = 0; }
+            if (r->clus < 2 || r->clus >= 0x0FFFFFF8 || sd_read(clus_lba(r->clus) + r->sec, SEC)) return -1;
+            r->sec++; r->pos = 0;
+        }
+        *b++ = SEC[r->pos++]; r->off++;
+    }
+    return 0;
+}
+
+/* ---------- what DipStick calls ---------- */
+static int card_open(void)
+{
+    sd_ok = 0;                                       /* the card may have been swapped */
+    fat_cached = 0xFFFFFFFF; free_hint = 3;          /* adc_buf was used in between */
+    if (sd_init()) return -1;                        /* no card */
+    if (fat_mount()) return -2;                      /* not FAT32 */
+    return 0;
+}
+int sd_file_write(const char *name, const void *data, uint32_t len)
+{
+    int e = card_open();
+    if (e) return e;
+    fat_delete(name);                                /* replace: free the old one, if any */
+    fw_t f; if (fw_open(&f)) return -3;
+    fw_bytes(&f, data, len);
+    return fw_close(&f, name) ? -3 : 0;
+}
+int sd_file_read(const char *name, void *data, uint32_t len)
+{
+    int e = card_open();
+    if (e) return e;
+    fr_t r; if (fr_open(&r, name)) return -4;        /* not there */
+    if (r.d.size != len || fr_bytes(&r, data, len)) return -3;
+    return 0;
+}

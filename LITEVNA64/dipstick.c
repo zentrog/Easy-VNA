@@ -763,5 +763,18 @@ void dipstick_sweep_report(void) {
   lv_console(line);
 }
 
+// The console's `sdsave` / `sdload`: the same as the two entries under Settings
+void dipstick_sd(int restore) {
+  if (state != 1) return;
+  int n = restore ? dt_sd_restore(0) : dt_sd_backup();
+  char line[24], *p = line;
+  for (const char *s = n < 0 ? "sd error " : "sd ok "; *s;) *p++ = *s++;
+  unsigned v = (unsigned)(n < 0 ? -n : n);
+  if (v > 9) *p++ = (char)('0' + v / 10 % 10);
+  *p++ = (char)('0' + v % 10); *p++ = '\r'; *p++ = '\n'; *p = 0;
+  lv_console(line);
+  request_to_redraw(REDRAW_ALL);
+}
+
 // The console's `erase`: everything DipStick keeps in flash (before going back to another firmware)
 void dipstick_erase_all(void) { lv_flash_erase(LV_FLASH_BASE, STORE_SIZE); }

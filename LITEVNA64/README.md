@@ -71,7 +71,7 @@ This port drives exactly the same pins, so the same limit applies.
   sweep takes 4 to 5 seconds. Tune Mode (one frequency) updates many times a
   second.
 - Settings > Brightness dims the backlight (25 to 100 %).
-- Not there yet: SD card backup.
+- Settings > Back up to SD / Restore from SD: calibrations as DTSLOTn.CAL on a FAT32 card (console: sdsave, sdload).
 
 ## Install
 

@@ -25,7 +25,7 @@ LD=link.ld
 if [ "$1" = info ]; then OUT=build/LiteVNA64_Info$SUF; DT="$DT -DLV_INFO_ONLY"; mkdir -p build; sed "s/LENGTH = 96K/LENGTH = 224K/" link.ld > build/link_info.ld; LD=build/link_info.ld; fi
 mkdir -p build
 OBJS=
-for f in main gpio usb vna lcd font5x7; do
+for f in main gpio usb vna lcd font5x7 sd; do
   ${CROSS}gcc $AETHER -c aether/$f.c -o build/$f.o; OBJS="$OBJS build/$f.o"
 done
 for f in board console dipstick; do

@@ -20,6 +20,9 @@
 #include "aether/ui.h"
 #include "board.h"
 
+int sd_file_write(const char *name, const void *data, uint32_t len);
+int sd_file_read(const char *name, void *data, uint32_t len);
+
 /* ---------- AetherVNA's main loop ---------- */
 void store_boot(void) {}
 void ui_background(void) { dipstick_poll(); }
@@ -86,6 +89,8 @@ int  lv_text_width(const char *s, int scale) { return text_w(s, scale); }
 void lv_capture(int on) { lcd_capture(on); }
 void lv_console(const char *s) { con_puts(s); }
 void lv_console_poll(void) { usb_take_line(); }
+int lv_sd_write(const char *name, const void *data, uint32_t len) { return sd_file_write(name, data, len); }
+int lv_sd_read(const char *name, void *data, uint32_t len) { return sd_file_read(name, data, len); }
 
 /* PA5 is also DAC channel 2: full on as a plain output, below that an analog level. */
 void lv_backlight(int percent)
