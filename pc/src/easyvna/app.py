@@ -13,6 +13,7 @@ from . import advice, chrome, core, logo, meta, texts, update
 from .expert import ExpertPage
 from .guidepage import GuidePage
 from .pages import AboutPage, DevicePage, HelpPage, LookPage
+from . import feedback
 from .updatepage import UpdatePage
 from .widgets import button, label, text_window
 from .charts import Chart
@@ -935,6 +936,8 @@ class Main(QtWidgets.QMainWindow):
         self.hint = button("⬆ Neue Fassung verfügbar", lambda: self.nav.buttons()[len(self.pages) - 1].click())
         self.hint.hide()
         sl.addWidget(self.hint)
+        sl.addWidget(button("✉ Feedback senden", self.open_feedback))
+        sl.addSpacing(6)
         self.updates.found.connect(self.hint.setVisible)
         self.cal_state = label(name="state", wrap=True)
         self.dev_state = label(name="state", wrap=True)
@@ -951,6 +954,10 @@ class Main(QtWidgets.QMainWindow):
         self.watcher = QtCore.QTimer(self)
         self.watcher.timeout.connect(self.watch)
         self.watcher.start(2000)
+
+    def open_feedback(self):
+        self.feedback = feedback.Dialog(self)
+        self.feedback.show()
 
     def explain(self, key):
         title = {"antenne": "Antenne abgleichen", "kabel": "Kabel prüfen", "filter": "Filter und Durchgang",

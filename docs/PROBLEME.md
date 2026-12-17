@@ -33,5 +33,5 @@ Normalerweise macht das Programm alles selbst. Erst wenn es dich dazu auffordert
 2. Multifunktionstaster gedrückt halten und einschalten. Der Bildschirm bleibt schwarz.
 3. Findet das Programm das Gerät trotzdem nicht: Datenkabel und USB-Anschluss wechseln und noch einmal versuchen.
 
-Hilft nichts: [Fehler melden](../../../issues) mit Programmversion, Firmwareversion (Seite **Firmware &
+Hilft nichts: im Programm **✉ Feedback senden** (oder [Fehler melden](../../../issues)) mit Programmversion, Firmwareversion (Seite **Firmware &
 Updates**), Hardwarestand des Geräts und dem genauen Wortlaut der Meldung.

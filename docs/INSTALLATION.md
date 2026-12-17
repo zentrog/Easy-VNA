@@ -17,12 +17,13 @@ geschützt“ melden (dann **Weitere Informationen → Trotzdem ausführen**), u
 so gebauten Programmen fälschlich an.
 
 - Nur von der [Release-Seite](../../../releases/latest) laden.
-- Prüfsumme vergleichen: `Get-FileHash .\Easy-VNA-Setup-1.7.exe` und mit `SHA256SUMS.txt` vergleichen.
+- Prüfsumme vergleichen: `Get-FileHash .\Easy-VNA-Setup-1.8.exe` und mit `SHA256SUMS.txt` vergleichen.
 - Den Virenschutz nicht abschalten. Bei einem Fund nicht installieren, sondern [melden](../../../issues).
 
 ## Firmware auf das Gerät
 
-Nur für den **Zeenko LiteVNA 64**. Ob der Weg zurück zur Werksfirmware klappt, ist nicht sicher.
+Nur für den **Zeenko LiteVNA 64**. Ob der Weg zurück zur Werksfirmware klappt, ist nicht sicher: Bei einem Gerät hat es
+geklappt, bei einem anderen nicht ([Einzelheiten](https://github.com/HamRadioDude/NanoVNA-DipStick/issues/150)).
 
 1. Akku laden. Gerät mit einem **Datenkabel** per USB anschließen und einschalten.
 2. In Easy-VNA PC auf **Firmware & Updates** gehen, den Hinweis lesen und das Häkchen setzen.

@@ -48,6 +48,10 @@ Links auf „Assistenten“ klicken und das Thema wählen. Jeder Assistent erkl�
 ## 7. T2LT berechnen
 Unter „Assistenten“ → „T2LT berechnen“ Frequenz, Kabel, Wickelrohr und Zuleitung eintragen. Alle Maße sind Startwerte: etwas länger schneiden, aufhängen wie später im Betrieb und mit dem Assistenten „T2LT“ abgleichen.
 
+## 8. Feedback senden
+Links unten auf **✉ Feedback senden** klicken, Art wählen, schreiben, **Senden**. Name und E-Mail sind
+freiwillig; ohne E-Mail kann keine Antwort kommen. Ein Mailprogramm brauchst du nicht.
+
 ## Mehr
 
 **Experte** bietet weitere Messgrößen und Marker, **Verstehen** erklärt die Begriffe. Jede Messseite hat oben

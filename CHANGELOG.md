@@ -1,5 +1,11 @@
 # Änderungen
 
+## 1.8 (17.12.2026)
+- Feedback direkt aus dem Programm, ohne Mailprogramm
+- Firmware 1.3: Startbild und Info-Seite nennen die inoffizielle Portierung; Hinweis, dass der Rückweg zur
+  Werksfirmware nicht bei jedem Gerät klappt
+- Dieselben Hinweise im Programm und in den Anleitungen
+
 ## 1.7 (17.12.2026)
 - Neue Fassungen werden beim Programmstart gemeldet
 - Update ohne erneutes Durchklicken; das Programm startet danach von selbst

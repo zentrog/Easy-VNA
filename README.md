@@ -7,6 +7,10 @@ Amateurfunk und CB-Funk.
 ![Antenne abgleichen](docs/bilder/antenne.png)
 *Die Bilder zeigen Beispieldaten.*
 
+> **Inoffizielle Portierung.** Easy-VNA ist keine Ausgabe des DipStick-Projekts. Fragen und Fehler bitte an
+> DO1ANB, nicht an die Originale.
+> *Easy-VNA is an unofficial port. Support goes through DO1ANB, not through the DipStick project.*
+
 ## Herunterladen
 
 ➡ **[Neueste Version](../../releases/latest)**: nur die Datei **`Easy-VNA-Setup-….exe`** herunterladen und starten.
@@ -31,6 +35,7 @@ Kabelprüfung, Messwertspeicher und Kalibrierung.
 - **Experte:** viele Messgrößen, Marker, Touchstone-Dateien
 - **Firmware aufspielen** direkt aus dem Programm
 - **Hinweis auf neue Versionen** von Programm und Firmware, abschaltbar
+- **Feedback senden** direkt aus dem Programm, ohne Mailprogramm ([was dabei übertragen wird](server/README.md))
 
 **Assistenten** führen Schritt für Schritt durch Antennen, Mantelwellensperren, Balun und Unun, Kabel und Bauteile – mit Anschlussbild und Urteil in Klartext. Dazu Moxon-Rechner, Antennen-Tagebuch, PDF-Bericht und Abstimmen nach Gehör.
 
@@ -51,7 +56,8 @@ Kabelprüfung, Messwertspeicher und Kalibrierung.
 ## Bitte vorher lesen
 
 - Die Firmware ist **nur für den Zeenko LiteVNA 64**. Auf anderen Geräten kann sie Schaden anrichten.
-- Ob du danach zur **Werksfirmware** zurückkommst, ist **nicht sicher**.
+- Ob du danach zur **Werksfirmware** zurückkommst, ist **nicht sicher**: Bei einem Gerät hat es geklappt,
+  bei einem anderen nicht, die Ursache ist unbekannt ([Einzelheiten](https://github.com/HamRadioDude/NanoVNA-DipStick/issues/150)).
 - Experimentelle Software **ohne Gewährleistung**. Die Messwerte wurden nicht mit einem unabhängigen
   Messgerät verglichen. Getestet an einem Gerät (Hardware 64-0.3.1) und einem Windows-PC.
 - Vor jeder Antennenmessung das Funkgerät abklemmen. **Niemals in den VNA senden.**
@@ -66,7 +72,7 @@ Easy-VNA ist eine bearbeitete und erweiterte Fassung freier Software. Ohne diese
 - PC-Programm: Geräteansteuerung aus [NanoVNA-Saver](https://github.com/NanoVNA-Saver/nanovna-saver)
 
 Die ursprünglichen Autoren haben diese Fassung weder geprüft noch unterstützen sie sie.
-**Fehler bitte [hier melden](../../issues), nicht bei den Originalen.**
+**Fehler bitte über „Feedback senden“ im Programm oder [hier](../../issues) melden, nicht bei den Originalen.**
 Einzelheiten: [HERKUNFT.md](HERKUNFT.md) und [LIZENZEN.md](LIZENZEN.md). Lizenz: [GPL v3 oder neuer](LICENSE).
 
 Bearbeitung: Andreas Bodyn, DO1ANB, andreas.bodyn@gmx.de

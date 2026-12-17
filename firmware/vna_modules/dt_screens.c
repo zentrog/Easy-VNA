@@ -807,6 +807,10 @@ static void build_about(const dt_model_t *m) {
   int y = 120;
   dt_hline(0, y, DT_W, 1, T->border);
   y += 10;
+#if defined(DT_V2)
+  y += wrap(18, y, DT_W - 36, &dt_font_body, T->strong,
+            TR("Unofficial port. Questions to DO1ANB.", "Inoffizielle Portierung. Fragen an DO1ANB."), 18) + 4;
+#endif
   y += wrap(18, y, DT_W - 36, &dt_font_body, T->para,
 #if defined(DT_FV3)
             "Free and open source (GPL). Experimental build of the NanoVNA-F V2 port for the NanoVNA-F V3; DipStick was built on NanoVNA-D by DiSlord, from the original NanoVNA by edy555.", 18) + 8;
@@ -821,7 +825,7 @@ static void build_about(const dt_model_t *m) {
             TR("Text: Atkinson Hyperlegible, Braille Institute (SIL OFL). Presets: ideas from NanoAnalyzer by pcpackrat.", "Schrift: Atkinson Hyperlegible, Braille Institute (SIL OFL). Voreinstellungen: Ideen aus NanoAnalyzer von pcpackrat."), 15) + 10;
   dt_text(DT_W / 2, y, &dt_font_body, T->strong, DT_CENTER, TR("Thank the original author:", "Danke an den Original-Autor:"));
   y += 22;
-  const int scale = 4, side = (dt_qr_coffee.n + 4) * scale, gap = (DT_W - 2 * side) / 3;
+  const int scale = 3, side = (dt_qr_coffee.n + 4) * scale, gap = (DT_W - 2 * side) / 3;
   qr_block(gap, y, &dt_qr_coffee, scale, TR("Coffee: Dude Tested", "Kaffee: Dude Tested"));
   qr_block(DT_W - gap - side, y, &dt_qr_youtube, scale, "YouTube: Dude Tested");
   soft_keys(m);

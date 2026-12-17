@@ -630,6 +630,7 @@ static void stop(const char *a, const char *b) {
   centred(270, TR("To go back to the stock firmware: switch on", "Zur\207ck zur Original-Firmware: mit gedr\207cktem"), C_MUTED, 1);
   centred(286, TR("with the jog pressed in, then send the stock", "Taster einschalten, dann die Originaldatei"), C_MUTED, 1);
   centred(302, TR("file with the usual update program.", "mit dem \207blichen Update-Programm senden."), C_MUTED, 1);
+  centred(318, TR("This does not work on every unit.", "Das klappt nicht bei jedem Ger\204t."), C_BAD, 1);
   state = 2;                                // the USB console goes on working
 }
 
@@ -667,6 +668,7 @@ static void boot_logo(void) {
   centred(272, "Easy-VNA", LOGO_GREEN, 4);
   centred(316, "Messen und verstehen", C_TEXT, 1);
   centred(336, "LiteVNA 64  " DT_BUILD, C_MUTED, 1);
+  centred(356, TR("Unofficial DipStick port", "Inoffizielle DipStick-Portierung"), C_MUTED, 1);
   centred(440, "Andreas Bodyn  DO1ANB", C_MUTED, 1);
 }
 
