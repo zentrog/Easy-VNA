@@ -43,6 +43,13 @@ _FEATURES = {
 }
 
 
+_VALUES = {"NOT SUPPORTED": "nicht unterstützt", "Unknown": "unbekannt"}
+
+
+def _value_text(value) -> str:
+    return _VALUES.get(f"{value}", f"{value}")
+
+
 def _feature_text(item: str) -> str:
     # die internen Namen bleiben, nur die Anzeige ist deutsch
     if item.startswith("Vbat: "):
@@ -178,12 +185,16 @@ class DeviceSettingsWindow(QtWidgets.QWidget):
         self.label["firmware"].setText(
             f"{self.app.vna.name} v{self.app.vna.version}"
         )
-        self.label["hardware"].setText(f"{self.app.vna.hardware_revision}")
+        self.label["hardware"].setText(
+            _value_text(self.app.vna.hardware_revision)
+        )
         if self.app.worker.isRunning():
             self.label["calibration"].setText('(Sweep läuft)')
         else:
-            self.label["calibration"].setText(self.app.vna.getCalibration())
-        self.label["SN"].setText(self.app.vna.SN)
+            self.label["calibration"].setText(
+                _value_text(self.app.vna.getCalibration())
+            )
+        self.label["SN"].setText(_value_text(self.app.vna.SN))
         self.featureList.clear()
         features = self.app.vna.get_features()
         for item in features:

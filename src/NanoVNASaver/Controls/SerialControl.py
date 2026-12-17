@@ -56,7 +56,7 @@ class SerialControl(Control):
         header_layout.setContentsMargins(0, 0, 0, 0)
         
         # The label
-        lbl_title = QtWidgets.QLabel('Netzwerkverbindung')
+        lbl_title = QtWidgets.QLabel('Verbindung')
         # Make it look like a groupbox title (usually bold)
         font = lbl_title.font()
         font.setBold(True)
@@ -78,7 +78,7 @@ class SerialControl(Control):
 
         self.btn_rescan = QtWidgets.QPushButton('Suchen')
         self.btn_rescan.setMinimumHeight(20)
-        self.btn_rescan.setFixedWidth(60)
+        self.btn_rescan.setMinimumWidth(80)
         self.btn_rescan.clicked.connect(self.rescanSerialPort)
         intput_layout = QtWidgets.QHBoxLayout()
         intput_layout.addWidget(QtWidgets.QLabel('Anschluss'), stretch=0)
@@ -95,7 +95,7 @@ class SerialControl(Control):
 
         self.btn_settings = QtWidgets.QPushButton('Verwalten')
         self.btn_settings.setMinimumHeight(20)
-        self.btn_settings.setFixedWidth(60)
+        self.btn_settings.setMinimumWidth(80)
         self.btn_settings.clicked.connect(
             lambda: self.app.display_window("device_settings")
         )
