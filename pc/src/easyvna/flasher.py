@@ -80,16 +80,22 @@ def find(mode=None):
 
 
 def enter_bootloader(port):
-    """Nur Easy-VNA-Firmware kennt den Befehl. True, wenn er angenommen wurde."""
+    """Befehl an die Easy-VNA-Firmware senden. True, wenn er hinausging.
+
+    Das Geraet startet sofort neu; die Antwort kommt dann oft nicht mehr an und
+    der Anschluss verschwindet beim Lesen. Ob es geklappt hat, zeigt erst wait().
+    """
+    sent = False
     try:
         with serial.Serial(port, 115200, timeout=1, write_timeout=2) as s:
             s.write(bytes(8))
             time.sleep(0.2)
             s.write(b"\rbootloader\r")
-            reply = s.read(200)
+            sent = True
+            s.read(200)
     except (OSError, serial.SerialException):
-        return False
-    return b"entering bootloader" in reply
+        pass
+    return sent
 
 
 def wait(mode, seconds, cancelled=lambda: False):

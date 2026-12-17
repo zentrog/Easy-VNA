@@ -1,5 +1,6 @@
 """Easy-VNA PC - Antenne, Kabel, Filter messen, ohne VNA-Vorwissen."""
 
+import ctypes
 import sys
 import threading
 import time
@@ -8,7 +9,7 @@ import numpy as np
 from PySide6 import QtCore, QtGui, QtWidgets
 from PySide6.QtCore import Qt
 
-from . import advice, core, texts, update
+from . import advice, core, logo, meta, texts, update
 from .expert import ExpertPage
 from .pages import AboutPage, DevicePage, HelpPage, LookPage
 from .updatepage import UpdatePage
@@ -848,6 +849,7 @@ class Main(QtWidgets.QMainWindow):
     def __init__(self, device=None, cal=None):
         super().__init__()
         self.setWindowTitle("Easy-VNA PC")
+        self.setWindowIcon(logo.icon())
         self.setStyleSheet(T.stylesheet())
         self.device = device or core.Device()
         self.cal = cal if cal is not None else core.Calibration.load_file()
@@ -865,9 +867,18 @@ class Main(QtWidgets.QMainWindow):
         side.setFixedWidth(270)
         sl = QtWidgets.QVBoxLayout(side)
         sl.setContentsMargins(14, 18, 14, 16)
-        head = label("Easy-VNA PC", "brand")
-        sl.addWidget(head)
-        sl.addSpacing(14)
+        head = QtWidgets.QHBoxLayout()
+        head.setSpacing(12)
+        mark = label()
+        mark.setPixmap(logo.pixmap(46))
+        names = QtWidgets.QVBoxLayout()
+        names.setSpacing(0)
+        names.addWidget(label(meta.NAME, "brand"))
+        names.addWidget(label(f"Version {meta.VERSION} · {meta.CALL}", "sub"))
+        head.addWidget(mark)
+        head.addLayout(names, 1)
+        sl.addLayout(head)
+        sl.addSpacing(8)
         self.stack = QtWidgets.QStackedWidget()
         self.pages = [AntennaPage(self), CablePage(self), FilterPage(self), CalPage(self), ExpertPage(self),
                       DevicePage(self), LookPage(self), HelpPage(), AboutPage(), UpdatePage(self)]
@@ -884,6 +895,9 @@ class Main(QtWidgets.QMainWindow):
                 area.setFrameShape(QtWidgets.QFrame.Shape.NoFrame)
                 area.setWidget(page)
                 self.stack.addWidget(area)
+            group = {0: "MESSEN", 4: "GERÄT UND WERKZEUGE", 7: "HILFE"}.get(i)
+            if group:
+                sl.addWidget(label(group, "navgroup"))
             b = button(name, lambda i=i: self.show_page(i), "nav", True)
             self.nav.addButton(b)
             sl.addWidget(b)
@@ -893,11 +907,11 @@ class Main(QtWidgets.QMainWindow):
         self.hint.hide()
         sl.addWidget(self.hint)
         self.updates.found.connect(self.hint.setVisible)
-        self.cal_state = label(wrap=True)
-        self.dev_state = label(wrap=True)
+        self.cal_state = label(name="state", wrap=True)
+        self.dev_state = label(name="state", wrap=True)
         self.retry = button("Neu verbinden", self.connect_device)
         sl.addWidget(self.cal_state)
-        sl.addSpacing(10)
+        sl.addSpacing(6)
         sl.addWidget(self.dev_state)
         sl.addWidget(self.retry)
         row.addWidget(side)
@@ -932,16 +946,16 @@ class Main(QtWidgets.QMainWindow):
         if self.cal.valid:
             ports = "PORT 1 + 2" if self.cal.two_port else "PORT 1"
             self.cal_state.setText(f"● Kalibriert ({ports})")
-            self.cal_state.setStyleSheet(f"color:{T.accent}; background:transparent;")
+            self.cal_state.setStyleSheet(f"color:{T.accent};")
         else:
             self.cal_state.setText("● Nicht kalibriert")
-            self.cal_state.setStyleSheet(f"color:{T.warn}; background:transparent;")
+            self.cal_state.setStyleSheet(f"color:{T.warn};")
         if self.connected:
             self.dev_state.setText(f"● LiteVNA verbunden ({self.device.port})")
-            self.dev_state.setStyleSheet(f"color:{T.accent}; background:transparent;")
+            self.dev_state.setStyleSheet(f"color:{T.accent};")
         else:
             self.dev_state.setText("● Kein Gerät")
-            self.dev_state.setStyleSheet(f"color:{T.bad}; background:transparent;")
+            self.dev_state.setStyleSheet(f"color:{T.bad};")
         self.retry.setVisible(not self.connected)
 
     # --- Hintergrundarbeit ----------------------------------------------
@@ -1034,6 +1048,9 @@ def main():
     core.load_bands()
     app = QtWidgets.QApplication(sys.argv)
     app.setStyle("Fusion")
+    app.setWindowIcon(logo.icon())
+    if sys.platform == "win32":  # eigenes Symbol in der Taskleiste
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("DO1ANB.EasyVNA")
     translator = QtCore.QTranslator(app)
     if translator.load("qtbase_de", QtCore.QLibraryInfo.path(QtCore.QLibraryInfo.LibraryPath.TranslationsPath)):
         app.installTranslator(translator)

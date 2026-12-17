@@ -12,3 +12,4 @@ pc/easy-vna-build/firmware/
 *.spec
 *.cal
 release/
+pc/easy-vna-build/art/

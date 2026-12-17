@@ -27,6 +27,7 @@ class Task(QtCore.QObject):
 
     step = QtCore.Signal(float)
     say = QtCore.Signal(str)
+    manual = QtCore.Signal(bool)
     done = QtCore.Signal(object, object)
 
     def __init__(self, work):
@@ -94,6 +95,14 @@ class UpdatePage(QtWidgets.QScrollArea):
         box.addWidget(self.bar)
         self.status = label(wrap=True)
         box.addWidget(self.status)
+        self.manual = label(
+            "<b>Automatisch ging es nicht. So geht es von Hand:</b><ol>"
+            "<li>Gerät <b>ausschalten</b>. Das USB-Kabel bleibt stecken.</li>"
+            "<li>Den <b>Multifunktionstaster gedrückt halten</b> und dabei <b>einschalten</b>.</li>"
+            "<li>Der Bildschirm bleibt <b>schwarz</b>. Das ist richtig so.</li></ol>"
+            "Ich warte bis zu 2 Minuten und mache dann von selbst weiter.", "hilfe", wrap=True)
+        self.manual.hide()
+        box.addWidget(self.manual)
         box.addStretch()
         self.refresh()
 
@@ -133,11 +142,13 @@ class UpdatePage(QtWidgets.QScrollArea):
         queued = QtCore.Qt.ConnectionType.QueuedConnection
         task.step.connect(lambda p: self.bar.setValue(int(p * 1000)), queued)
         task.say.connect(self.status.setText, queued)
+        task.manual.connect(self.manual.setVisible, queued)
 
         def finished(result, error):
             self.task = None
             self.locked = self.app.flashing = False
             self.bar.setValue(0)
+            self.manual.hide()
             done(result, error)
             self.refresh()
 
@@ -245,14 +256,14 @@ class UpdatePage(QtWidgets.QScrollArea):
             info = flasher.find()
             if info and info["mode"] == "firmware":
                 task.say.emit("Gerät wird in den Bootloader geschaltet …")
-                if flasher.enter_bootloader(info["port"]):
-                    info = flasher.wait("bootloader", 20, lambda: task.stop)
-                else:
-                    info = None
-            if not info or info["mode"] != "bootloader":
-                task.say.emit("Jetzt von Hand: Gerät AUSschalten. Den Multifunktionstaster gedrückt halten und "
-                              "einschalten. Der Bildschirm bleibt schwarz. Ich warte bis zu 2 Minuten.")
+                flasher.enter_bootloader(info["port"])
+                info = flasher.wait("bootloader", 15, lambda: task.stop)
+            if not task.stop and (not info or info["mode"] != "bootloader"):
+                # nur wenn es vom PC aus nicht geklappt hat: Anleitung fuer den Handgriff
+                task.manual.emit(True)
+                task.say.emit("Jetzt brauche ich deine Hilfe.")
                 info = flasher.wait("bootloader", 120, lambda: task.stop)
+                task.manual.emit(False)
             if task.stop:
                 return "Abgebrochen. Es wurde nichts geschrieben."
             if not info:

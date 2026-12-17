@@ -57,8 +57,14 @@ class Theme:
     def stylesheet(self):
         t, s, on = self, self.size, self.on_accent()
         return f"""
-QWidget {{ background:{t.bg}; color:{t.text}; font-size:{s}pt; }}
+QWidget {{ background:{t.bg}; color:{t.text}; font-size:{s}pt; font-family:"Segoe UI"; }}
 QLabel, QCheckBox {{ background:transparent; }}
+#side QLabel {{ background:transparent; }}
+#navgroup {{ color:{t.dim}; font-size:{s - 1}pt; font-weight:700; padding:10px 14px 2px 14px; }}
+#sub {{ color:{t.dim}; font-size:{s - 1}pt; }}
+#state {{ background:{t.bg}; border:1px solid {t.line}; border-radius:8px; padding:8px 10px; }}
+#side #state {{ background:{t.bg}; }}
+#hilfe {{ background:{t.panel}; border:2px solid {t.warn}; border-radius:10px; padding:14px 18px; }}
 #side, #card, #card > QWidget, #card QScrollArea QWidget {{ background:{t.panel}; }}
 #card {{ border:1px solid {t.line}; border-radius:10px; }}
 #title {{ font-size:{s + 9}pt; font-weight:600; }}
@@ -74,8 +80,9 @@ QPushButton:checked, #card QPushButton:checked {{ background:{t.accent}; color:{
 QPushButton:disabled {{ color:{t.dim}; border-color:{t.line}; }}
 QPushButton#go {{ background:{t.accent}; color:{on}; font-size:{s + 3}pt; font-weight:700; padding:11px 30px; }}
 QPushButton#go:disabled {{ background:{t.line}; color:{t.dim}; }}
-QPushButton#nav {{ text-align:left; padding:12px 14px; font-size:{s + 2}pt; border:none; }}
-QPushButton#nav:checked {{ background:{t.accent}; color:{on}; }}
+QPushButton#nav {{ text-align:left; padding:7px 12px; font-size:{s + 1}pt; border:none; border-left:4px solid transparent; border-radius:6px; }}
+QPushButton#nav:hover {{ background:{t.bg}; }}
+QPushButton#nav:checked {{ background:{t.bg}; color:{t.accent}; border-left:4px solid {t.accent}; font-weight:700; }}
 QComboBox, QDoubleSpinBox, QSpinBox, QLineEdit, QPlainTextEdit {{ background:{t.panel}; border:1px solid {t.line}; border-radius:6px; padding:5px 8px; }}
 QComboBox QAbstractItemView {{ background:{t.panel}; selection-background-color:{t.accent}; selection-color:{on}; }}
 QTabWidget::pane {{ border:1px solid {t.line}; }}

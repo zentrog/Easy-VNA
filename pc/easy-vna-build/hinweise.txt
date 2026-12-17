@@ -1,0 +1,17 @@
+﻿Bitte kurz lesen
+
+VIRENWARNUNG MÖGLICH
+Easy-VNA ist noch nicht digital signiert (keine gekaufte Herausgeber-Bescheinigung) und neu.
+Deshalb kann Windows "Der Computer wurde durch Windows geschützt" melden, und manche
+Virenscanner schlagen bei Programmen dieser Bauart fälschlich an.
+
+So bist du sicher:
+- Lade Easy-VNA nur von https://github.com/zentrog/Easy-VNA/releases
+- Vergleiche bei Zweifeln die Prüfsumme mit der Datei SHA256SUMS.txt dort.
+- Schalte deinen Virenschutz nicht ab. Meldet er einen Fund, installiere nicht und melde es.
+
+NUR FÜR DEN ZEENKO LITEVNA 64
+Die mitgelieferte Firmware darf auf kein anderes Gerät. Ob du danach zur Werksfirmware
+zurückkommst, ist nicht sicher. Niemals in den VNA senden.
+
+Experimentelle Software ohne Gewährleistung, soweit das Gesetz das zulässt.

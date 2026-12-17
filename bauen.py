@@ -41,12 +41,14 @@ def firmware():
 def program(binfile):
     version = next(line.split('"')[1] for line in (ROOT / "pc/src/easyvna/meta.py").read_text("utf-8").splitlines()
                    if line.startswith("VERSION"))
-    for d in ("dist", "build", "stage", "ausgabe", "firmware"):
+    for d in ("dist", "build", "stage", "ausgabe", "firmware", "art"):
         shutil.rmtree(BUILD / d, ignore_errors=True)
     (BUILD / "firmware").mkdir()
     shutil.copy2(binfile, BUILD / "firmware")
     (BUILD / "firmware" / "SHA256SUMS.txt").write_text(f"{sha(binfile)}  {binfile.name}\n", "ascii")
+    run(sys.executable, "grafik.py", cwd=BUILD)
     run(sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean", "--windowed", "--name", "Easy-VNA",
+        "--icon", "art/easyvna.ico",
         "--version-file", "version.txt", "--paths", "../src", "--add-data", "firmware;firmware",
         "easyvna_start.py", cwd=BUILD)
     run(sys.executable, "paket_windows.py", "dist/Easy-VNA", cwd=BUILD)

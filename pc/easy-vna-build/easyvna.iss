@@ -1,33 +1,56 @@
 ; Installationsprogramm fuer Easy-VNA PC (Inno Setup 6). GPL v3 oder neuer.
-; Vorher bauen und paket_windows.py ausfuehren. Stage = Ordner mit Programm, Lizenzen und Herkunft.
+; Vorher bauen (bauen.py). Stage = Ordner mit Programm, Lizenzen und Herkunft.
 #ifndef Stage
   #define Stage "dist\Easy-VNA"
 #endif
-#define Version "1.2"
+#define Version "1.3"
 
 [Setup]
 AppId={{6F1C3B52-9E0A-4F6B-9C1D-EA5E7A2B4D10}
 AppName=Easy-VNA
 AppVersion={#Version}
+AppVerName=Easy-VNA {#Version}
 AppPublisher=Andreas Bodyn, DO1ANB
 AppPublisherURL=https://github.com/zentrog/Easy-VNA
-DefaultDirName={localappdata}\Programs\Easy-VNA
+AppSupportURL=https://github.com/zentrog/Easy-VNA/issues
+AppUpdatesURL=https://github.com/zentrog/Easy-VNA/releases
+AppCopyright=GPL v3 oder neuer
+VersionInfoVersion={#Version}.0.0
+VersionInfoCompany=Andreas Bodyn, DO1ANB
+VersionInfoDescription=Easy-VNA Installationsprogramm
+VersionInfoProductName=Easy-VNA
+DefaultDirName={autopf}\Easy-VNA
 DefaultGroupName=Easy-VNA
 PrivilegesRequired=lowest
+PrivilegesRequiredOverridesAllowed=dialog
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
+; alle Schritte zeigen, der Zielordner ist immer waehlbar
+DisableWelcomePage=no
+DisableDirPage=no
+DisableProgramGroupPage=yes
+DisableReadyPage=no
 LicenseFile={#Stage}\lizenzen\GPL-3.0.txt
+InfoBeforeFile=hinweise.txt
 OutputDir=ausgabe
 OutputBaseFilename=Easy-VNA-Setup-{#Version}
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
+WizardSizePercent=110
+SetupIconFile=art\easyvna.ico
+WizardImageFile=art\seite1.bmp,art\seite2.bmp
+WizardSmallImageFile=art\klein1.bmp,art\klein2.bmp
 CloseApplications=yes
 UninstallDisplayIcon={app}\Easy-VNA.exe
 UninstallDisplayName=Easy-VNA
 
 [Languages]
 Name: "de"; MessagesFile: "compiler:Languages\German.isl"
+
+[Messages]
+de.WelcomeLabel1=Willkommen bei Easy-VNA
+de.WelcomeLabel2=Dieser Assistent installiert Easy-VNA [name/ver] auf deinem Computer.%n%nAntennen, Kabel und Filter messen und verstehen.
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"

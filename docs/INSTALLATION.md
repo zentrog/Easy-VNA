@@ -5,9 +5,20 @@
 1. Unter [Releases](../../../releases/latest) die Datei `Easy-VNA-Setup-….exe` herunterladen.
 2. Starten. Das Programm ist nicht signiert, deshalb kann Windows warnen:
    **Weitere Informationen → Trotzdem ausführen**.
-3. Lizenz bestätigen und fertig. Administratorrechte sind nicht nötig.
+3. Lizenz bestätigen, Hinweis lesen, Zielordner wählen. Für die Installation nur für dich sind keine
+   Administratorrechte nötig.
 
 Entfernen geht über die Windows-Einstellungen unter „Apps“.
+
+## Virenwarnung
+
+Easy-VNA ist noch nicht digital signiert und neu. Windows kann deshalb „Der Computer wurde durch Windows
+geschützt“ melden (dann **Weitere Informationen → Trotzdem ausführen**), und manche Virenscanner schlagen bei
+so gebauten Programmen fälschlich an.
+
+- Nur von der [Release-Seite](../../../releases/latest) laden.
+- Prüfsumme vergleichen: `Get-FileHash .\Easy-VNA-Setup-1.3.exe` und mit `SHA256SUMS.txt` vergleichen.
+- Den Virenschutz nicht abschalten. Bei einem Fund nicht installieren, sondern [melden](../../../issues).
 
 ## Firmware auf das Gerät
 

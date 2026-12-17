@@ -13,6 +13,8 @@ Amateurfunk und CB-Funk.
 
 Die anderen Dateien dort sind für die Aktualisierung und für die Lizenzpflichten. Zum Benutzen brauchst du sie nicht.
 
+**Virenwarnung möglich:** Das Programm ist noch nicht signiert. [Was dann zu tun ist](docs/INSTALLATION.md#virenwarnung).
+
 ## Am Gerät
 
 <img src="docs/bilder/geraet.png" width="240" alt="Hauptmenü auf dem LiteVNA 64">

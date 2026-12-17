@@ -1,5 +1,12 @@
 # Änderungen
 
+## 1.3 (17.12.2026)
+- Installationsprogramm mit wählbarem Zielordner, eigenem Zeichen und Hinweisseite
+- Neues Programmsymbol, überarbeitete Seitenleiste
+- Anleitung zum Handgriff am Gerät erscheint nur noch, wenn es vom PC aus nicht klappt
+
+Enthält Firmware 1.1.
+
 ## 1.2 (17.12.2026)
 - Windows-Installationsprogramm
 - Firmware aus dem Programm aufspielen, Gerät wird selbst gesucht
