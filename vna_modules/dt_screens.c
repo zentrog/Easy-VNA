@@ -605,7 +605,7 @@ static void build_tune(const dt_model_t *m) {
     wrap(18, y, DT_W - 36, &dt_font_small, T->para, TR("FREQ or tap the frequency to type one. Jog or ", "FREQ oder Frequenz antippen zum Eingeben. Taster oder ") MINUS TR(" / + moves it, STEP sets the step. White line: best SWR seen.", " / + \205ndert sie, SCHRITT die Schrittweite. Wei\213e Linie: bestes SWR."), 15);
 }
 
-static const char *const cal_part[3] = {TR("OPEN", "LEERLAUF"), TR("SHORT", "KURZSCHLUSS"), TR("LOAD", "LAST")};
+static const char *const cal_part[3] = {TR("OPEN", "OPEN"), TR("SHORT", "SHORT"), TR("LOAD", "DUMMYLOAD")};
 
 #if defined(DT_HOST_PORT_ARROW)
 #include "dt_port_arrow.h"   // the host's own picture of its ports: port_arrow() and DT_PORT1_HINT
@@ -646,13 +646,13 @@ static void build_cal_step(const dt_model_t *m) {
   port_arrow();
   char *p = cat(step, TR("STEP ", "SCHRITT ")); p = dt_fmt_uint(p, m->cal_step + 1); cat(p, TR(" OF 3", " VON 3"));
   cal_header(m, 92, dt_strdup(step));
-  p = cat(b, TR("Attach the ", "Teil: ")); cat(p, cal_part[m->cal_step]);
+  p = cat(b, TR("Attach the ", "Jetzt: ")); cat(p, cal_part[m->cal_step]);
   dt_text(18, 126, &dt_font_title, T->strong, DT_LEFT, dt_strdup(b));
   if (m->cal_step == 0)
     wrap(18, 168, DT_W - 36, &dt_font_body, T->para,
          DT_PORT1_HINT, 18);
   else {
-    p = cat(b, TR("Swap in the ", "Jetzt ")); p = cat(p, cal_part[m->cal_step]); cat(p, TR(" on PORT 1, then press MEASURE.", " an PORT 1 stecken, dann MESSEN."));
+    p = cat(b, TR("Swap in the ", "")); p = cat(p, cal_part[m->cal_step]); cat(p, TR(" on PORT 1, then press MEASURE.", " an PORT 1 schrauben, dann MESSEN."));
     wrap(18, 168, DT_W - 36, &dt_font_body, T->para, dt_strdup(b), 18);
   }
   int y = 224, rh = 38;
@@ -688,12 +688,12 @@ static void build_cal_step(const dt_model_t *m) {
     int warn = m->cal_warn;
     if (warn == 4) {
       bool alike = m->cal_step == 2;                 // found at the LOAD step: which of the two was wrong is not known
-      dt_text(60, y + 12, &dt_font_big, T->warn, DT_LEFT, alike ? TR("OPEN and LOAD match", "OPEN und LOAD gleich") : TR("OPEN read like a LOAD", "OPEN wirkt wie LOAD"));
-      msg = alike ? TR("One of them was the wrong part. Put the OPEN on PORT 1 and press REDO OPEN.", "Ein Teil war falsch. LEERLAUF an PORT 1 stecken, dann NOCHMAL dr\207cken.")
-                  : TR("Put the OPEN back on PORT 1 and press REDO OPEN.", "LEERLAUF wieder an PORT 1 stecken, dann NOCHMAL dr\207cken.");
+      dt_text(60, y + 12, &dt_font_big, T->warn, DT_LEFT, alike ? TR("OPEN and LOAD match", "OPEN = DUMMYLOAD?") : TR("OPEN read like a LOAD", "OPEN wie DUMMYLOAD"));
+      msg = alike ? TR("One of them was the wrong part. Put the OPEN on PORT 1 and press REDO OPEN.", "Ein Teil war falsch. OPEN an PORT 1 schrauben, dann NOCHMAL dr\207cken.")
+                  : TR("Put the OPEN back on PORT 1 and press REDO OPEN.", "OPEN wieder an PORT 1 schrauben, dann NOCHMAL dr\207cken.");
     } else {
       p = cat(b, TR("That reads like ", "Erkannt: "));
-      p = cat(p, warn == 1 ? TR("an OPEN", "LEERLAUF") : warn == 2 ? TR("a SHORT", "KURZSCHL.") : TR("a LOAD", "LAST"));
+      p = cat(p, warn == 1 ? TR("an OPEN", "OPEN") : warn == 2 ? TR("a SHORT", "SHORT") : TR("a LOAD", "DUMMYLOAD"));
       dt_text(60, y + 12, &dt_font_big, T->warn, DT_LEFT, dt_strdup(b));
       p = cat(b, TR("Step ", "Schritt ")); p = dt_fmt_uint(p, m->cal_step + 1); p = cat(p, TR(" needs the ", " braucht "));
       p = cat(p, cal_part[m->cal_step]); cat(p, TR(". Check the part on PORT 1 and measure again.", ". Teil an PORT 1 pr\207fen, neu messen."));
@@ -727,7 +727,7 @@ static void build_cal_done(const dt_model_t *m) {
   dt_frame(18, 40, 48, 48, 3, T->good);
   check_mark(28, 52, 28, 5, T->good);
   dt_text(80, 40, &dt_font_title, T->strong, DT_LEFT, TR("Calibrated", "Kalibriert"));
-  dt_text(80, 76, &dt_font_small, T->muted, DT_LEFT, "PORT 1 " MDOT TR(" open, short, load", " Leerlauf, Kurzschl., Last"));
+  dt_text(80, 76, &dt_font_small, T->muted, DT_LEFT, "PORT 1 " MDOT TR(" open, short, load", " open, short, dummyload"));
   int y = 112, rh = 32;
   dt_hline(0, y - 1, DT_W, 1, T->border);
   p = dt_fmt_freq(b, m->cal_lo); p = cat(p, " " NDASH " "); dt_fmt_freq(p, m->cal_hi);

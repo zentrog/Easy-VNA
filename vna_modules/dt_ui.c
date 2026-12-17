@@ -426,7 +426,7 @@ static const char *const dt_menu_notes[] = {
   TR("SWR across the band with a marker. Jog moves it, tap the chart to jump.", "SWR \207ber das Band mit Marker. Taster verschiebt ihn, Antippen springt."),
   TR("Length, loss and open or shorted far end of a coax run. Leave the far end open.", "L\205nge, D\205mpfung und offenes oder kurzes Ende eines Koaxkabels. Fernes Ende offen lassen."),
   TR("Results you saved in Antenna Check. Lay one over a live sweep to see what changed.", "Gespeicherte Messungen der Antennenpr\207fung. \212ber eine Live-Messung legen und vergleichen."),
-  TR("Step-by-step open, short and load calibration on PORT 1.", "Schritt f\207r Schritt: Leerlauf, Kurzschluss und Last an PORT 1."),
+  TR("Step-by-step open, short and load calibration on PORT 1.", "Schritt f\207r Schritt: OPEN, SHORT und DUMMYLOAD an PORT 1."),
   TR("The Smith and R + jX charts and Coax Test, for when you want more than SWR.", "Smith, R + jX und Koax-Test, wenn SWR allein nicht reicht."),
   TR("Theme, brightness, screen orientation, jog direction, touch calibration and SD backup.", "Farben, Anzeigerichtung, Tasterrichtung und Touch-Kalibrierung."),
 };
@@ -451,7 +451,7 @@ static const char *dt_help_text(uint8_t view) {
                           TR("#GETTING AROUND\nRoll the jog to move (hold it to keep going), push it to open. Hold the push to go back. You can also tap rows and the keys along the bottom. Tap a title with a ? for its help page.\n", "#BEDIENUNG\nTaster kippen bewegt (halten l\205uft weiter), dr\207cken \206ffnet, lange dr\207cken geht zur\207ck. Zeilen und Tasten sind antippbar. Titel mit ? \206ffnet die Hilfe.\n")
 #endif
 #ifdef DT_V2
-                          TR("#FIRST TIME\nCalibrate once per range with the OPEN, SHORT and LOAD from the box. Until then no reading can be trusted.", "#ERSTER START\nJeden Bereich einmal mit OPEN, SHORT und LOAD aus dem Zubeh\206r kalibrieren. Vorher ist kein Wert verl\205sslich.");
+                          TR("#FIRST TIME\nCalibrate once per range with the OPEN, SHORT and LOAD from the box. Until then no reading can be trusted.", "#ERSTER START\nJeden Bereich einmal mit OPEN, SHORT und DUMMYLOAD aus dem Zubeh\206r kalibrieren. Vorher ist kein Wert verl\205sslich.");
 #else
                           "#FIRST TIME\nCalibrate once per range with the OPEN, SHORT and LOAD from the box. Until then the built-in STARTER calibrations give rough readings.";
 #endif
@@ -474,7 +474,7 @@ static const char *dt_help_text(uint8_t view) {
   case V_CHART:    return TR("#CHARTS\nSWR, Smith and R + jX across the band. Roll the jog to move the marker or tap the chart; its readings are at the top.\nPush the jog or press CHART for the next chart. The arrows step bands.\n", "#DIAGRAMME\nSWR, Smith und R + jX \207ber das Band. Taster kippen verschiebt den Marker, oder antippen. Werte oben.\nDr\207cken oder DIAGRAMM wechselt. Pfeile wechseln das Band.\n")
                           TR("On the Smith chart the green circle is SWR 2:1: inside it is under 2.", "Im Smith-Diagramm ist der gr\207ne Kreis SWR 2:1, innen unter 2.");
   case V_SAVED:    return TR("#SAVED RESULTS\nResults you saved in Antenna Check. Select one to lay its curve under a live sweep and see what your last change did.", "#MESSWERTSPEICHER\nMessungen aus der Antennenpr\207fung. Eine w\205hlen, um ihre Kurve unter die Live-Messung zu legen und die \210nderung zu sehen.");
-  case V_SETTINGS: return TR("#SETTINGS\nReference 75 ", "#EINSTELLUNGEN\nReferenz 75 ") OHM TR(" is for TV coax and 75 ", " f\207r TV-Koax und 75-") OHM TR(" antennas: SWR and the Smith chart are worked out against 75 ", "-Antennen: SWR und Smith beziehen sich auf 75 ") OHM TR(". Calibrate with your normal 50 ", ". Wie gewohnt mit 50-") OHM TR(" LOAD as usual.\n", "-LOAD kalibrieren.\n")
+  case V_SETTINGS: return TR("#SETTINGS\nReference 75 ", "#EINSTELLUNGEN\nReferenz 75 ") OHM TR(" is for TV coax and 75 ", " f\207r TV-Koax und 75-") OHM TR(" antennas: SWR and the Smith chart are worked out against 75 ", "-Antennen: SWR und Smith beziehen sich auf 75 ") OHM TR(". Calibrate with your normal 50 ", ". Wie gewohnt mit 50-") OHM TR(" LOAD as usual.\n", "-Dummyload kalibrieren.\n")
                           TR("#ITU REGION\nPicks the IARU band plan for Antenna Check MODE targets and for band edges that differ by region (40m, 80m, 160m, 2m, 70cm). Region 2 is the Americas default.\n", "#ITU-REGION\nBandplan f\207r die Zielfrequenzen und regionale Bandkanten (40m, 80m, 160m, 2m, 70cm). Deutschland ist Region 1.\n")
                           TR("#TOUCH CALIBRATION\nUse the stylus or a fingernail, not a fingertip, or taps land a little off.\n", "#TOUCH-KALIBRIERUNG\nStift oder Fingernagel benutzen, nicht die Fingerkuppe, sonst sitzen Tipper daneben.\n")
 #ifndef DT_V2
@@ -636,7 +636,7 @@ static void dt_build_model(void) {
 #endif
     M.n_items = DT_CAL_PRESETS;
     if (dt_band >= 0) { M.items[DT_CAL_PRESETS].label = TR("This band only", "Nur dieses Band"); M.items[DT_CAL_PRESETS].value = dt_bands[dt_band].name; M.n_items = DT_CAL_PRESETS + 1; }
-    M.note = TR("You need the OPEN, SHORT and LOAD from the kit. Takes about a minute, and every band in the range is then ready to measure.", "Du brauchst OPEN, SHORT und LOAD. Dauert etwa eine Minute, danach sind alle B\205nder des Bereichs bereit.");
+    M.note = TR("You need the OPEN, SHORT and LOAD from the kit. Takes about a minute, and every band in the range is then ready to measure.", "Du brauchst OPEN, SHORT, DUMMYLOAD. Dauert etwa eine Minute, danach sind alle B\205nder des Bereichs bereit.");
     dt_set_keys(TR("MENU", "MEN\212"), TR("UP", "AUF"), TR("DOWN", "AB"), TR("START", "START"));
     break;
   case V_CAL_STEP:
@@ -705,7 +705,7 @@ static void dt_build_model(void) {
            ? "Calibrations go to the card's DIPSTICK folder, one file per slot. Restore puts them back."
            : U.sel == S_GEN ? "Must match the H4's oscillator chip (most new ones are MS5351). Wrong = bad readings above 300 MHz."
            : U.sel == S_DFU ? TR("Press twice: the screen goes dark, ready for a new firmware over USB. Switch off and on to cancel.", "Zweimal dr\207cken: Bildschirm wird dunkel, bereit f\207r neue Firmware per USB. Aus/ein bricht ab.")
-           : U.sel == S_REF ? "75 " OHM TR(" for TV coax and 75 ", " f\207r TV-Koax und 75-") OHM TR(" antennas. Calibrate with the usual 50 ", "-Antennen. Wie gewohnt mit 50-") OHM TR(" LOAD.", "-LOAD kalibrieren.")
+           : U.sel == S_REF ? "75 " OHM TR(" for TV coax and 75 ", " f\207r TV-Koax und 75-") OHM TR(" antennas. Calibrate with the usual 50 ", "-Antennen. Wie gewohnt mit 50-") OHM TR(" LOAD.", "-Dummyload kalibrieren.")
            : U.sel == S_ITU ? TR("IARU Region 1 Europe/Africa, 2 Americas, 3 Asia-Pacific. Sets Antenna Check MODE targets and band edges.", "IARU Region 1 Europa/Afrika, 2 Amerika, 3 Asien-Pazifik. Bestimmt Zielfrequenzen und Bandkanten.")
            : U.sel == S_TOUCH ? TR("Use the stylus or a fingernail, not a fingertip. A fingertip gives a rough calibration, and taps then land a little off.", "Stift oder Fingernagel benutzen, keine Fingerkuppe. Sonst wird die Kalibrierung ungenau.")
 #if defined(DT_FV2)
