@@ -1,3 +1,4 @@
-from .NanoVNASaver import NanoVNASaver
+"""Geraeteansteuerung aus NanoVNA-Saver (GPL v3 oder neuer).
 
-__all__ = ["NanoVNASaver"]
+Fuer Easy-VNA am 17.12.2026 auf Hardware/ und utils/ gekuerzt.
+"""

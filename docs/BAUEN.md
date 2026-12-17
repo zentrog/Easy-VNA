@@ -2,28 +2,33 @@
 
 | Ordner | Inhalt |
 |---|---|
-| `firmware/` | Gerätesoftware (Quelltext unter `firmware/LITEVNA64`) |
-| `pc/` | Windows-Programm (`pc/src/easyvna`), baut auf NanoVNA-Saver auf |
+| `firmware/` | Gerätesoftware für den LiteVNA 64 |
+| `pc/src/easyvna/` | Windows-Programm |
+| `pc/src/NanoVNASaver/` | Geräteansteuerung aus NanoVNA-Saver |
+| `pc/easy-vna-build/` | Verpacken und Installationsprogramm |
 
-## Firmware
+## Voraussetzungen (Windows, 64 Bit)
 
-ARM GNU Toolchain 14.2 rel1, in einer Bash (unter Windows Git Bash):
+- ARM GNU Toolchain 14.2 rel1 und Git Bash
+- Python 3.12 und Inno Setup 6
 
 ```
-cd firmware/LITEVNA64
-DT_LANG=de ./compile.sh
+py -3.12 -m venv .venv
+.venv\Scripts\pip install pyside6==6.12.1 numpy==2.5.5 scipy==1.18.1 pyserial==3.5 pyinstaller==6.22.3 pefile
 ```
 
-## Windows-Programm
+## Bauen
 
-Siehe [`pc/easy-vna-build/BAUEN.txt`](../pc/easy-vna-build/BAUEN.txt). Das Installationsprogramm entsteht mit
-Inno Setup 6 aus `pc/easy-vna-build/easyvna.iss`.
+```
+.venv\Scripts\python bauen.py              alles, Ergebnis in ausgabe\
+.venv\Scripts\python bauen.py firmware     nur die Firmware
+.venv\Scripts\python bauen.py flash COM13  bauen, Trockenlauf, nach Rückfrage flashen
+```
+
+Für `bauen.py` ohne Zusatz muss `bibliotheksquellen/Easy-VNA-Bibliotheksquellen.zip` vorhanden sein
+(Quelltext zu Qt und PySide, liegt jedem Release bei).
 
 ## Veröffentlichen
 
-Ein Release mit dem Tag `vX.Y` und diesen Anhängen, damit die Aktualisierung im Programm funktioniert:
-
-- `Easy-VNA-Setup-X.Y.exe`
-- `EasyVNA_LiteVNA64-Va.b-DE.bin`
-- `SHA256SUMS.txt` mit den Prüfsummen beider Dateien
-- `Easy-VNA-X.Y-Bibliotheksquellen.zip` (Quelltext zu Qt und PySide)
+Versionsnummer in `pc/src/easyvna/meta.py`, `pc/easy-vna-build/easyvna.iss` und `version.txt` setzen, bauen,
+dann ein Release mit dem Tag `vX.Y` anlegen und alle Dateien aus `ausgabe/` anhängen.

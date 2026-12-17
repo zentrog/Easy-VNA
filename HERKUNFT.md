@@ -19,7 +19,9 @@ Fehler bitte an Andreas Bodyn melden, nicht an die Originale.
 | PC-Programm | https://github.com/NanoVNA-Saver/nanovna-saver | © 2019, 2020 Rune B. Broberg; © 2020 ff. NanoVNA-Saver Authors | GPL v3 oder neuer |
 | Bibliotheken | Qt/PySide6, NumPy, SciPy, pyserial, Python | jeweilige Autoren | LGPLv3, BSD, PSF; Details in Easy-VNA-LIZENZEN.md |
 
-ChibiOS liegt im Quelltext der Firmware bei (eigene Lizenzhinweise), wird für den LiteVNA 64 aber nicht mitgebaut.
+Teile der Originale, die für den LiteVNA 64 und für Easy-VNA PC nicht gebraucht werden, wurden am
+17.12.2026 entfernt (unter anderem ChibiOS, die Firmware anderer Geräte und die Oberfläche von
+NanoVNA-Saver). Die vollständigen Originale stehen unter den oben genannten Adressen.
 
 ## Was geändert wurde (17.12.2026)
 
@@ -31,7 +33,7 @@ Die Einzelschritte stehen in der Git-Historie.
 
 **PC-Programm Easy-VNA PC:** neue deutsche Oberfläche für Einsteiger und Fortgeschrittene mit Erklärungen,
 eigene Kalibrierung, Auswertungen und Diagramme. Die Geräteansteuerung stammt aus NanoVNA-Saver,
-dessen Quelltext (mit deutscher Übersetzung) vollständig beiliegt.
+dessen dafür gebrauchte Teile unter `pc/src/NanoVNASaver` beiliegen.
 
 ## Lizenz
 

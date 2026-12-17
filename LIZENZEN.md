@@ -2,7 +2,7 @@
 
 Stand 17.12.2026. Bearbeitet von Andreas Bodyn, DO1ANB, andreas.bodyn@gmx.de.
 Die Rechte an übernommenen Teilen bleiben bei ihren Urhebern. Woher was stammt, steht in
-`HERKUNFT-UND-LIZENZEN.md`.
+`HERKUNFT.md` (im Programmordner `HERKUNFT-UND-LIZENZEN.md`).
 
 Die Programme stehen unter der GPL Version 3 oder neuer. Keine Gewährleistung, soweit das Gesetz das zulässt.
 Der Quelltext von Firmware und PC-Programm steht unter https://github.com/zentrog/Easy-VNA (Ordner `firmware` und `pc`).
