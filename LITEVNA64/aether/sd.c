@@ -7,6 +7,7 @@
 #include "hw.h"
 #include "vna.h"
 #include "lcd.h"
+#include "rtc.h"
 
 static uint8_t sd_cs = 0x19;                         /* PB9 (stage 13); `sd probe` finds it again */
 static uint8_t sd_ok, sd_hc;                         /* initialised; block addressing */
@@ -247,7 +248,7 @@ static int fw_close(fw_t *f, const char *name)
     for (int k = 0; k < 32; k++) e[k] = 0;
     for (int k = 0; k < 11; k++) e[k] = (uint8_t)n11[k];
     e[11] = 0x20;
-    uint16_t date = (uint16_t)((2026 - 1980) << 9 | 1 << 5 | 1), time = 0;   /* the clock is not set up: a fixed date */
+    uint16_t date, time; rtc_fat(&date, &time);   /* a fixed date while the clock is not set */
     wr16(e + 14, time); wr16(e + 16, date); wr16(e + 18, date); wr16(e + 22, time); wr16(e + 24, date);
     wr16(e + 20, (uint16_t)(f->first >> 16)); wr16(e + 26, (uint16_t)f->first);
     wr32(e + 28, f->size);

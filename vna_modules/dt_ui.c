@@ -49,7 +49,12 @@ void lcd_set_flip(bool flip);
 #define DT_THEME_IDX     ((DT_CFG_THEME & 0x0F) % DT_THEME_COUNT)
 #define DT_COAX_IDX      ((DT_CFG_THEME >> 4) % DT_COAX_COUNT)
 
-enum { V_MENU, V_CHECK, V_MULTI, V_GROUPS, V_BANDS, V_CAL_SETUP, V_CAL_STEP, V_CAL_DONE, V_SETTINGS, V_ABOUT, V_SAVED, V_TUNE, V_KEYPAD, V_CHART, V_CABLE, V_HELP, V_CABLE_TBL, V_COAXT, V_ADV };
+enum { V_MENU, V_CHECK, V_MULTI, V_GROUPS, V_BANDS, V_CAL_SETUP, V_CAL_STEP, V_CAL_DONE, V_SETTINGS, V_ABOUT, V_SAVED, V_TUNE, V_KEYPAD, V_CHART, V_CABLE, V_HELP, V_CABLE_TBL, V_COAXT, V_ADV, V_CLOCK };
+#ifdef DT_LITEVNA
+enum { CK_DAY, CK_MONTH, CK_YEAR, CK_HOUR, CK_MIN, CK_SAVE, CK_COUNT };
+static int ck_t[6];              // year, month, day, hour, minute, second being edited
+static uint8_t ck_edit, ck_set;  // UP/DOWN change the row; the clock has been set
+#endif
 
 // Main menu entries
 // Cable Check coax types: velocity factor (typical; foam and solid versions differ)
@@ -120,7 +125,7 @@ static void dt_fv2_set_lcd(const uint8_t id[3]) {
 enum { S_THEME, S_JOG, S_TOUCH, S_REF, S_ITU, S_ABOUT, S_COUNT, S_BRIGHT = S_COUNT, S_SCREEN, S_GEN, S_BACKUP, S_RESTORE, S_DFU };
 #elif defined(DT_LITEVNA)
 // LiteVNA 64: like the V2_2, but its backlight can be dimmed
-enum { S_THEME, S_BRIGHT, S_SCREEN, S_JOG, S_TOUCH, S_REF, S_ITU, S_BACKUP, S_RESTORE, S_DFU, S_ABOUT, S_COUNT, S_GEN = S_COUNT };
+enum { S_THEME, S_BRIGHT, S_SCREEN, S_JOG, S_TOUCH, S_REF, S_ITU, S_CLOCK, S_BACKUP, S_RESTORE, S_DFU, S_ABOUT, S_COUNT, S_GEN = S_COUNT };
 #elif defined(DT_V2)
 // V2_2: no dimmable backlight, no SD card, no H4 generator chip: those entries
 // sit past S_COUNT, so they are never listed (their code stays as is). They
@@ -507,6 +512,23 @@ static const char *dt_help_text(uint8_t view) {
   return NULL;
 }
 
+#ifdef DT_LITEVNA
+static char *dt_2(char *p, int v) { *p++ = (char)('0' + v / 10 % 10); *p++ = (char)('0' + v % 10); *p = 0; return p; }
+static void dt_clock_open(void) {
+  ck_set = lv_clock_get(ck_t) == 1; ck_t[5] = 0; ck_edit = 0;
+  dt_go(V_CLOCK, 0);
+}
+// The row being edited moves by d, wrapping at its limits
+static void dt_clock_step(int d) {
+  static const uint8_t at[5] = { 2, 1, 0, 3, 4 };
+  int i = at[U.sel < CK_SAVE ? U.sel : 0];
+  int lo = i == 0 ? 2024 : i <= 2 ? 1 : 0, hi = i == 0 ? 2099 : i == 1 ? 12 : i == 2 ? 31 : i == 3 ? 23 : 59;
+  int v = ck_t[i] + d;
+  ck_t[i] = v > hi ? lo : v < lo ? hi : v;
+  U.dirty = true;
+}
+#endif
+
 static void dt_build_model(void) {
   memset(&M, 0, sizeof M);
   M.theme = DT_THEME_IDX;
@@ -697,6 +719,26 @@ static void dt_build_model(void) {
     dt_set_keys(TR("MENU", "MEN\212"), TR("REDO", "NEU"), TR("ANTENNA CHECK", "ANT.-PR\212FUNG"), NULL);
     break;
   }
+#ifdef DT_LITEVNA
+  case V_CLOCK: {
+    static char v[5][8];
+    static const char *const labels[CK_COUNT] = {TR("Day", "Tag"), TR("Month", "Monat"), TR("Year", "Jahr"), TR("Hour", "Stunde"), "Minute", TR("Set the clock", "Uhr stellen")};
+    static const uint8_t at[5] = { 2, 1, 0, 3, 4 };
+    M.screen = DT_SCR_LIST; M.title = TR("CLOCK", "UHRZEIT");
+    for (int i = 0; i < CK_COUNT; i++) M.items[i].label = labels[i];
+    for (int i = 0; i < 5; i++) {
+      if (i == CK_YEAR) *dt_fmt_uint(v[i], ck_t[0]) = 0; else dt_2(v[i], ck_t[at[i]]);
+      M.items[i].value = v[i];
+      M.items[i].value_warn = ck_edit && U.sel == i;
+    }
+    M.n_items = CK_COUNT;
+    M.note = U.sel == CK_SAVE ? TR("Seconds start at zero when you set the clock.", "Die Sekunden starten beim Stellen bei null.")
+           : ck_edit ? TR("UP and DOWN change the value. OK when done.", "AUF und AB \205ndern den Wert. Fertig mit OK.")
+                     : TR("Pick a line, then change it. The computer can set it too: console command time.", "Zeile w\205hlen, dann \205ndern. Geht auch vom PC: Konsolenbefehl time.");
+    dt_set_keys(TR("BACK", "ZUR\212CK"), ck_edit ? "+" : TR("UP", "AUF"), ck_edit ? "-" : TR("DOWN", "AB"), ck_edit ? "OK" : TR("SELECT", "W\210HLEN"));
+    break;
+  }
+#endif
   case V_SETTINGS: {
     static char bright[8];
     char *p = dt_fmt_uint(bright, config._brightness); p[0] = '%'; p[1] = 0;
@@ -717,6 +759,10 @@ static void dt_build_model(void) {
     M.items[S_TOUCH].label = TR("Touch calibration", "Touch-Kalibrierung");   M.items[S_TOUCH].value = TR("landscape", "Querformat");
 #endif
 #ifdef DT_LITEVNA
+    { static char now[16]; int t[6];
+      M.items[S_CLOCK].label = TR("Clock", "Uhrzeit");
+      if (lv_clock_get(t) == 1) { char *q = dt_2(now, t[2]); *q++ = '.'; q = dt_2(q, t[1]); *q++ = '.'; *q++ = ' '; q = dt_2(q, t[3]); *q++ = ':'; dt_2(q, t[4]); M.items[S_CLOCK].value = now; }
+      else M.items[S_CLOCK].value = TR("not set", "nicht gestellt"); }
     M.items[S_BACKUP].label = TR("Back up to SD", "Auf SD sichern");    M.items[S_BACKUP].value = U.sel == S_BACKUP && U.sd_msg ? U.sd_msg : TR("calibrations", "Kalibrierung");
     M.items[S_RESTORE].label = TR("Restore from SD", "Von SD laden");   M.items[S_RESTORE].value = U.sd_armed ? TR("press again", "nochmal") :
                                                      U.sel == S_RESTORE && U.sd_msg ? U.sd_msg : TR("replaces slots", "ersetzt");
@@ -1409,6 +1455,9 @@ static int dt_list_len(void) {
     case V_BANDS:     return dt_groups[U.group].count;
     case V_CAL_SETUP: return dt_band >= 0 ? DT_CAL_PRESETS + 1 : DT_CAL_PRESETS;
     case V_SETTINGS:  return S_COUNT;
+#ifdef DT_LITEVNA
+    case V_CLOCK:     return CK_COUNT;
+#endif
     case V_SAVED:     return dt_saved_count();
   }
   return 0;
@@ -1482,6 +1531,9 @@ static void dt_back(void) {
     case V_CAL_DONE:  dt_go(V_MENU, M_CHECK); break;
     case V_SETTINGS:  dt_go(V_MENU, M_SETTINGS); break;
     case V_ABOUT:     dt_go(V_SETTINGS, S_ABOUT); break;
+#ifdef DT_LITEVNA
+    case V_CLOCK:     if (ck_edit) { ck_edit = 0; U.dirty = true; } else dt_go(V_SETTINGS, S_CLOCK); break;
+#endif
     case V_SAVED:     dt_go(V_MENU, M_SAVED); break;
     case V_TUNE:      dt_go(V_MENU, M_TUNE); break;
     case V_KEYPAD:    dt_go(U.kp_target ? V_CHECK : V_TUNE, 0); break;
@@ -1855,6 +1907,16 @@ static void dt_select(void) {
   case V_CAL_SETUP: dt_cal_begin(U.sel); break;
   case V_CAL_STEP:  if (!U.cal_busy) dt_cal_measure(); break;
   case V_CAL_DONE:  dt_open_check(); break;
+#ifdef DT_LITEVNA
+  case V_CLOCK:
+    if (U.sel == CK_SAVE) {
+      int e = lv_clock_set(ck_t);
+      if (e) { ck_t[2] = 28; U.sel = CK_DAY; }        // not a date (30.02. ...): back to the day
+      else { dt_go(V_SETTINGS, S_CLOCK); return; }
+    } else ck_edit = !ck_edit;
+    U.dirty = true;
+    return;
+#endif
   case V_SETTINGS:
     switch (U.sel) {
       case S_THEME:  DT_CFG_THEME = (DT_CFG_THEME & 0xF0) | ((DT_THEME_IDX + 1) % DT_THEME_COUNT); break;
@@ -1882,6 +1944,7 @@ static void dt_select(void) {
         ui_enter_dfu();
 #endif
         return;
+      case S_CLOCK: dt_clock_open(); return;
       case S_BACKUP:  U.sd_armed = 0; dt_sd_result(dt_sd_backup(), TR(" saved", " gesichert")); U.dirty = true; return;
       case S_RESTORE:
         if (!U.sd_armed) { U.sd_armed = 1; U.sd_msg = NULL; U.dirty = true; return; }   // first press asks
@@ -1912,6 +1975,9 @@ static void dt_select(void) {
 }
 
 static void dt_move(int dir) {
+#ifdef DT_LITEVNA
+  if (U.view == V_CLOCK && ck_edit) { dt_clock_step(-dir); return; }
+#endif
   if (U.view == V_TUNE) { dt_tune_move(dir); return; }
   if (U.view == V_COAXT) {                         // jog sets the real length
     if (U.cx_step != 0) return;
@@ -2134,7 +2200,12 @@ static void dt_touch(int lx, int ly) {
     // here, or taps further down the list land on the row above
     if (dt_list_len() * row_h > DT_KEYS_Y - DT_STATUS_H) row_h = (DT_KEYS_Y - DT_STATUS_H) / dt_list_len();
     int i = (y - DT_STATUS_H) / row_h;
-    if (i < dt_list_len()) { U.sel = i; dt_select(); }
+    if (i < dt_list_len()) {
+#ifdef DT_LITEVNA
+      if (U.view == V_CLOCK && i != U.sel) ck_edit = 0;
+#endif
+      U.sel = i; dt_select();
+    }
     return;
   }
   if (U.view == V_ABOUT) {                       // easter egg: 5 taps on the screen

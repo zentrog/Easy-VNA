@@ -54,6 +54,10 @@ int  lv_keys(void);                    /* jog directions held now (its push cann
 int  lv_touch_raw(int *a, int *b);     /* 1 if pressed, with the controller's two 12-bit readings */
 int  lv_vbat_mv(void);
 
+/* The clock: t = { year, month, day, hour, minute, second } */
+int  lv_clock_get(int t[6]);           /* 1 set, 0 not set yet, -1 no 32 kHz crystal */
+int  lv_clock_set(const int t[6]);     /* 0 done, -1 no clock or not a date */
+
 int  lv_flash_erase(uint32_t addr, uint32_t len);                   /* both: 1 = done and read back right */
 int  lv_flash_write(uint32_t addr, const void *data, uint32_t len);
 void lv_bootloader(void);              /* restart in Zeenko's bootloader, ready for a firmware file */

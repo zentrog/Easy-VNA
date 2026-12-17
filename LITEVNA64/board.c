@@ -18,6 +18,7 @@
 #include "aether/vna.h"
 #include "aether/lcd.h"
 #include "aether/ui.h"
+#include "aether/rtc.h"
 #include "board.h"
 
 int sd_file_write(const char *name, const void *data, uint32_t len);
@@ -123,6 +124,26 @@ int lv_touch_raw(int *a, int *b)
     return 1;
 }
 int lv_vbat_mv(void) { return (int)(vbat_volts() * 1000.0f); }
+
+/* ---------- clock ---------- */
+static int month_days(int y, int mo)
+{
+    static const uint8_t n[12] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
+    return n[mo - 1] + (mo == 2 && y % 4 == 0);      /* 2000..2099 */
+}
+int lv_clock_get(int t[6])
+{
+    if (rtc_start() != 1) return -1;
+    if (!rtc_is_set()) { t[0] = 2026; t[1] = 1; t[2] = 1; t[3] = t[4] = t[5] = 0; return 0; }
+    rtc_to_date(rtc_get(), &t[0], &t[1], &t[2], &t[3], &t[4], &t[5]);
+    return 1;
+}
+int lv_clock_set(const int t[6])
+{
+    if (t[0] < 2000 || t[0] > 2099 || t[1] < 1 || t[1] > 12 || t[2] < 1 || t[2] > month_days(t[0], t[1])
+        || t[3] < 0 || t[3] > 23 || t[4] < 0 || t[4] > 59 || t[5] < 0 || t[5] > 59) return -1;
+    return rtc_set(rtc_from_date(t[0], t[1], t[2], t[3], t[4], t[5]));
+}
 
 /* ---------- flash ---------- */
 #define FL_UNLOCK REG(0x40022004)

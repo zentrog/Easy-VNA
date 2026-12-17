@@ -12,6 +12,29 @@
 #define DT_BUILD "unknown"
 #endif
 
+static void clock_line(void)
+{
+    int t[6], r = lv_clock_get(t);
+    if (r < 0) { con_puts("error: no clock crystal\r\n"); return; }
+    if (!r) { con_puts("time not set; use: time 2026-12-31 23:59:00\r\n"); return; }
+    char s[] = "0000-00-00 00:00:00\r\n";
+    static const uint8_t at[6] = { 0, 5, 8, 11, 14, 17 };
+    for (int i = 0; i < 6; i++) for (int k = (i ? 1 : 3), v = t[i]; k >= 0; k--, v /= 10) s[at[i] + k] = (char)('0' + v % 10);
+    con_puts(s);
+}
+/* "2026-12-31 23:59[:00]": numbers in order, anything else separates them */
+static void clock_set(const char *a)
+{
+    int t[6] = { 0 }, n = 0;
+    while (*a && n < 6) {
+        if (*a < '0' || *a > '9') { a++; continue; }
+        int v = 0; while (*a >= '0' && *a <= '9' && v < 100000) v = v * 10 + (*a++ - '0');
+        t[n++] = v;
+    }
+    if (n < 5 || lv_clock_set(t)) con_puts("error: use: time 2026-12-31 23:59:00\r\n");
+    else clock_line();
+}
+
 static int streq(const char *a, const char *b) { while (*a && *a == *b) a++, b++; return *a == *b; }
 
 void console_line(char *line)
@@ -21,12 +44,12 @@ void console_line(char *line)
     while (*e && *e != ' ') e++;
     char *args = *e ? e + 1 : e;
     *e = 0;
-    (void)args;
     if (!*line) return;
     if (streq(line, "help")) {
         con_puts("version     what is running\r\n"
                  "capture     the screen as text (AetherVNA's host/screenshot.py makes a PNG)\r\n"
                  "usb         what the USB link has been through\r\n"
+                 "time        clock: \"time\" shows it, \"time 2026-12-31 23:59:00\" sets it\r\n"
                  "sweep       failed and doubtful points of the last sweep\r\n"
                  "sdsave      calibrations to the SD card\r\n"
                  "sdload      calibrations from the SD card\r\n"
@@ -36,6 +59,7 @@ void console_line(char *line)
     }
     else if (streq(line, "version")) con_puts("DipStick for LiteVNA 64 " DT_BUILD " " __DATE__ " " __TIME__ " (hardware layer: AetherVNA)\r\n");
     else if (streq(line, "usb")) usb_report();
+    else if (streq(line, "time")) { while (*args == ' ') args++; if (*args) clock_set(args); else clock_line(); }
     else if (streq(line, "sweep")) dipstick_sweep_report();
     else if (streq(line, "sdsave")) dipstick_sd(0);
     else if (streq(line, "sdload")) dipstick_sd(1);
