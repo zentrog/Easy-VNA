@@ -20,7 +20,7 @@ Easy-VNA PC verwendet dessen Geräteansteuerung.<br>https://github.com/NanoVNA-S
 <li>DipStick for the LiteVNA 64, „Erik's Guided Edition“, Erik Salo<br>https://github.com/eriksalo/LiteVNA64-DipStick</li>
 <li>NanoVNA-DipStick, HamRadioDude<br>https://github.com/HamRadioDude/NanoVNA-DipStick</li>
 <li>NanoVNA-D, DiSlord; NanoVNA, edy555</li>
-<li>AetherVNA, Copyright &copy; 2026 the AetherSDR project; ChibiOS; FatFs</li>
+<li>AetherVNA, Copyright &copy; 2026 the AetherSDR project</li>
 </ul>
 <p><b>Verwendete Bibliotheken:</b> Qt und PySide6 (LGPL v3), NumPy, SciPy, pyserial, Python.</p>
 <p><b>Lizenz:</b> GNU General Public License Version 3 oder neuer. Du darfst das Programm nutzen, ändern und
