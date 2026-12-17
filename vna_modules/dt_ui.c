@@ -426,7 +426,7 @@ static const char *const dt_menu_notes[] = {
   TR("SWR across the band with a marker. Jog moves it, tap the chart to jump.", "SWR \207ber das Band mit Marker. Taster verschiebt ihn, Antippen springt."),
   TR("Length, loss and open or shorted far end of a coax run. Leave the far end open.", "L\205nge, D\205mpfung und offenes oder kurzes Ende eines Koaxkabels. Fernes Ende offen lassen."),
   TR("Results you saved in Antenna Check. Lay one over a live sweep to see what changed.", "Gespeicherte Messungen der Antennenpr\207fung. \212ber eine Live-Messung legen und vergleichen."),
-  TR("Step-by-step open, short and load calibration on PORT 1.", "Schritt f\207r Schritt: OPEN, SHORT und DUMMYLOAD an PORT 1."),
+  TR("Step-by-step open, short and load calibration on PORT 1.", "Schritt f\207r Schritt: OFFEN, KURZSCHLUSS und DUMMYLOAD an PORT 1."),
   TR("The Smith and R + jX charts and Coax Test, for when you want more than SWR.", "Smith, R + jX und Koax-Test, wenn SWR allein nicht reicht."),
   TR("Theme, brightness, screen orientation, jog direction, touch calibration and SD backup.", "Farben, Anzeigerichtung, Tasterrichtung und Touch-Kalibrierung."),
 };
@@ -451,7 +451,7 @@ static const char *dt_help_text(uint8_t view) {
                           TR("#GETTING AROUND\nRoll the jog to move (hold it to keep going), push it to open. Hold the push to go back. You can also tap rows and the keys along the bottom. Tap a title with a ? for its help page.\n", "#BEDIENUNG\nTaster kippen bewegt (halten l\205uft weiter), dr\207cken \206ffnet, lange dr\207cken geht zur\207ck. Zeilen und Tasten sind antippbar. Titel mit ? \206ffnet die Hilfe.\n")
 #endif
 #ifdef DT_V2
-                          TR("#FIRST TIME\nCalibrate once per range with the OPEN, SHORT and LOAD from the box. Until then no reading can be trusted.", "#ERSTER START\nJeden Bereich einmal mit OPEN, SHORT und DUMMYLOAD aus dem Zubeh\206r kalibrieren. Vorher ist kein Wert verl\205sslich.");
+                          TR("#FIRST TIME\nCalibrate once per range with the OPEN, SHORT and LOAD from the box. Until then no reading can be trusted.", "#ERSTER START\nJeden Bereich einmal mit OFFEN, KURZSCHLUSS und DUMMYLOAD aus dem Zubeh\206r kalibrieren. Vorher ist kein Wert verl\205sslich.");
 #else
                           "#FIRST TIME\nCalibrate once per range with the OPEN, SHORT and LOAD from the box. Until then the built-in STARTER calibrations give rough readings.";
 #endif
@@ -636,7 +636,7 @@ static void dt_build_model(void) {
 #endif
     M.n_items = DT_CAL_PRESETS;
     if (dt_band >= 0) { M.items[DT_CAL_PRESETS].label = TR("This band only", "Nur dieses Band"); M.items[DT_CAL_PRESETS].value = dt_bands[dt_band].name; M.n_items = DT_CAL_PRESETS + 1; }
-    M.note = TR("You need the OPEN, SHORT and LOAD from the kit. Takes about a minute, and every band in the range is then ready to measure.", "Du brauchst OPEN, SHORT, DUMMYLOAD. Dauert etwa eine Minute, danach sind alle B\205nder des Bereichs bereit.");
+    M.note = TR("You need the OPEN, SHORT and LOAD from the kit. Takes about a minute, and every band in the range is then ready to measure.", "Du brauchst OFFEN, KURZSCHLUSS, DUMMYLOAD. Dauert etwa eine Minute, danach sind alle B\205nder des Bereichs bereit.");
     dt_set_keys(TR("MENU", "MEN\212"), TR("UP", "AUF"), TR("DOWN", "AB"), TR("START", "START"));
     break;
   case V_CAL_STEP:
