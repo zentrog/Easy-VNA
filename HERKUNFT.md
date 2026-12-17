@@ -3,7 +3,7 @@
 Easy-VNA ist eine **geänderte Fassung** freier Software. Geändert von **Andreas Bodyn, DO1ANB**
 (andreas.bodyn@gmx.de), Stand **17. Dezember 2026**.
 
-Die ursprünglichen Autoren haben diese Fassung weder geprüft noch unterstützen sie sie.
+Diese bearbeitete Fassung wird von Andreas Bodyn betreut.
 Fehler bitte an Andreas Bodyn melden, nicht an die Originale.
 
 ## Grundlage
@@ -17,7 +17,7 @@ Fehler bitte an Andreas Bodyn melden, nicht an die Originale.
 | Hardware-Schicht | AetherVNA | the AetherSDR project, © 2026 | GPL v3 oder neuer |
 | Schriften | Atkinson Hyperlegible; DejaVu/Bitstream Vera (Ω) | Braille Institute u. a. | SIL OFL 1.1 / Vera-Lizenz |
 | PC-Programm | https://github.com/NanoVNA-Saver/nanovna-saver | © 2019, 2020 Rune B. Broberg; © 2020 ff. NanoVNA-Saver Authors | GPL v3 oder neuer |
-| Bibliotheken | Qt/PySide6, NumPy, SciPy, pyserial, Python | jeweilige Autoren | LGPL v3, BSD, PSF |
+| Bibliotheken | Qt/PySide6, NumPy, SciPy, pyserial, Python | jeweilige Autoren | LGPLv3/GPLv3, BSD, PSF; Details in Easy-VNA-LIZENZEN.md |
 
 ChibiOS liegt im Quelltext der Firmware bei (eigene Lizenzhinweise), wird für den LiteVNA 64 aber nicht mitgebaut.
 
@@ -36,5 +36,8 @@ dessen Quelltext (mit deutscher Übersetzung) vollständig beiliegt.
 ## Lizenz
 
 Easy-VNA steht unter der **GNU General Public License, Version 3 oder neuer** (Ordner `lizenzen`).
-Wer es weitergibt, muss den Quelltext mitgeben (Ordner `quelltext`), diese Vermerke erhalten und eigene
-Änderungen mit Datum kennzeichnen. **Es gibt keine Gewährleistung**, soweit das Gesetz das zulässt.
+Bei Weitergabe sind die Bedingungen der GPLv3 einzuhalten. Zugehörigen Quelltext nach einer zulässigen Methode bereitstellen, Vermerke erhalten und Änderungen mit Datum kennzeichnen. **Es gibt keine Gewährleistung**, soweit das Gesetz das zulässt.
+
+## Einzelne Komponenten
+
+Siehe `Easy-VNA-LIZENZEN.md` für Lizenzzuordnung, Versionsangaben und Quelltextverweise.
