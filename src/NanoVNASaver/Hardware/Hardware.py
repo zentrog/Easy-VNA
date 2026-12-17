@@ -117,9 +117,13 @@ def get_interfaces() -> list[Interface]:
         )
         iface = Interface("serial", typename)
         iface.port = d.device
-        iface.open()
-        iface.comment = get_comment(iface)
-        iface.close()
+        try:  # ein belegter Anschluss darf die Suche nicht abbrechen
+            iface.open()
+            iface.comment = get_comment(iface)
+            iface.close()
+        except (OSError, serial.SerialException) as exc:
+            logger.warning("Port %s nicht nutzbar: %s", d.device, exc)
+            continue
         interfaces.append(iface)
 
     logger.debug("Interfaces: %s", interfaces)

@@ -232,6 +232,7 @@ class Page(QtWidgets.QWidget):
             self.note.setText("")
         self.note.setStyleSheet(f"color:{T.warn};")
         self.go.setText("Abbrechen")
+        self.app.device.doubt = 0
 
         def work(job):
             def partial(f, a, b):
@@ -271,6 +272,8 @@ class Page(QtWidgets.QWidget):
         if data is not None:
             self.data = data
             self.redraw()
+            if self.app.device.doubt:
+                self.note.setText(core.doubt_text(self.app.device.doubt))
             self.btn_image.setEnabled(True)
             self.btn_file.setEnabled(True)
             if self.live.isChecked() and self.isVisible():
@@ -758,6 +761,7 @@ class CalPage(QtWidgets.QWidget):
         if self.step < 0:
             self.app.cancel()
             self.new = core.Calibration()
+            self.app.device.doubt = 0
             self.step = 0
             self.show_step()
             return
@@ -804,7 +808,7 @@ class CalPage(QtWidgets.QWidget):
         self.app.cal = self.new
         self.new.save()
         self.app.update_status()
-        self.overview()
+        self.overview("⚠ " + core.doubt_text(self.app.device.doubt) if self.app.device.doubt else "")
         self.head.setText("✔ Fertig kalibriert")
 
     def abort(self):

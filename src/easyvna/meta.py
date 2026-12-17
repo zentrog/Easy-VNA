@@ -23,11 +23,11 @@ Easy-VNA PC verwendet dessen Geräteansteuerung.<br>https://github.com/NanoVNA-S
 <li>AetherVNA, Copyright &copy; 2026 the AetherSDR project</li>
 </ul>
 <p><b>Verwendete Bibliotheken</b></p>
-<p>Qt und PySide6 6.12.1, The Qt Company und weitere Mitwirkende. Qt steht je nach Modul
-unter LGPLv3 oder GPLv3. Qt Virtual Keyboard steht unter GPLv3.
+<p>Qt und PySide6 6.12.1, The Qt Company und weitere Mitwirkende, unter LGPLv3.
 NumPy, SciPy und pyserial stehen unter BSD-Lizenzen, Python unter der PSF-Lizenz.
 Einzelheiten und Quelltextverweise stehen in HERKUNFT-UND-LIZENZEN.md und im Ordner lizenzen.</p>
 <p><b>Lizenz:</b> GNU General Public License Version 3 oder neuer. Du darfst das Programm nutzen, ändern und
 weitergeben, wenn der Quelltext mitgegeben wird und die Vermerke erhalten bleiben. Es gibt
 <b>keine Gewährleistung</b>. Die Lizenztexte liegen im Ordner „lizenzen“ beim Programm.</p>
-<p>Diese bearbeitete Fassung wird von {AUTHOR} betreut. Bitte Fehler an {AUTHOR} melden.</p>"""
+<p>Die ursprünglichen Autoren haben diese Fassung weder geprüft noch unterstützen sie sie. Bitte Fehler an
+{AUTHOR} melden, nicht an die Originale.</p>"""

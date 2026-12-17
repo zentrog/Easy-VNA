@@ -161,7 +161,9 @@ def endfed(f, a, b, limit):
     if not idx:
         return ["Keine hochohmige Resonanz (Wirkanteil ueber 500 Ω) in diesem Bereich.".replace("ueber", "über")], []
     lines = [f"{core.fmt_freq(f[i])}: {core.num(float(r[i]), 0)} Ω, Wellenlänge "
-             f"{core.num(core.C0 / f[i], 2)} m, Übertrager etwa 1 : {core.num(float(r[i]) / 50, 0)}" for i in idx]
+             f"{core.num(core.C0 / f[i], 2)} m, Übertrager grob geschätzt 1 : {core.num(float(r[i]) / 50, 0)}" for i in idx]
+    lines.append("Nur eine Schätzung: Kabel und Bezugsebene verändern den Wert. Vor dem Bau am fertigen Aufbau "
+                 "gegenmessen.")
     return lines, [f[i] for i in idx]
 
 

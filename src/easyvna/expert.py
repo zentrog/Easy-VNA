@@ -355,6 +355,7 @@ class ExpertPage(QtWidgets.QWidget):
         self.note.setText("" if calibrated else "⚠ Dieser Bereich ist nicht kalibriert. Die Werte sind nur "
                           "Anhaltspunkte.")
         self.go.setText("Abbrechen")
+        self.app.device.doubt = 0
 
         def work(job):
             def partial(f, s11, s21):
@@ -387,6 +388,8 @@ class ExpertPage(QtWidgets.QWidget):
         if data is not None:
             self.data = data
             self.redraw()
+            if self.app.device.doubt:
+                self.note.setText(core.doubt_text(self.app.device.doubt))
             if self.live.isChecked() and self.isVisible():
                 QtCore.QTimer.singleShot(10, lambda: self.live.isChecked() and not self.app.busy() and self.measure())
                 return

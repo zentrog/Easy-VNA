@@ -70,6 +70,8 @@ def tdr(f, g, c, mode):
     """mode: 'impuls' oder 'impedanz'. Verlangt Punkte bei ganzzahligen Vielfachen des Abstands."""
     df = f[1] - f[0]
     n = len(f)
+    if df <= 0 or np.ptp(np.diff(f)) > 2000:  # logarithmisches Raster
+        return None
     first = int(round(f[0] / df))
     if mode == "impuls":
         dist, h = core.tdr(f, g, c.vf)

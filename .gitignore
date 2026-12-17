@@ -62,3 +62,7 @@ src/NanoVNASaver/Windows/ui/about.py
 
 *.spec
 *_rc.py
+
+easy-vna-build/dist/
+easy-vna-build/build/
+easy-vna-build/*.spec

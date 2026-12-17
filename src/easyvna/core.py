@@ -73,6 +73,7 @@ class Device:
     def __init__(self):
         self.vna = None
         self.port = ""
+        self.doubt = 0  # Punkte, vor denen das Geraet gewarnt hat
 
     def connect(self):
         from NanoVNASaver.Hardware.Hardware import get_interfaces, get_VNA
@@ -169,9 +170,16 @@ class Device:
                     raw += got
                     while len(raw) >= 32 and done < points:
                         fr, fi, ar, ai, br, bi, index = unpack_from("<iiiiiih", raw)
+                        point_flags = raw[26]
                         raw = raw[32:]
-                        if index != done or not (fr or fi):
+                        if index != done:
                             raise IOError("Das Geraet hat fehlerhafte Daten geliefert.")
+                        if not (fr or fi):
+                            raise IOError(f"Messfehler am Geraet bei {fmt_freq(start + step * done)}.\n"
+                                          "Die Messung wurde abgebrochen, damit kein falscher Wert angezeigt wird. "
+                                          "Bitte noch einmal messen.")
+                        if point_flags:
+                            self.doubt += 1
                         s11[done] = complex(ar, ai) / complex(fr, fi)
                         s21[done] = complex(br, bi) / complex(fr, fi)
                         done += 1
@@ -217,10 +225,14 @@ def sweep_advanced(device, start, stop, points, averages=1, discard=0, log=False
                    cancelled=lambda: False, partial=None):
     """Mehrfach messen, Ausreisser verwerfen, mitteln; wahlweise logarithmische Abschnitte."""
     if log:
-        n = max(1, round(points / CHUNK))
+        # Das Geraet misst je Abschnitt gleichmaessig; viele kurze Abschnitte naehern die Teilung an
+        n = max(1, min(points // 11, 20))
         edges = np.geomspace(start, stop, n + 1)
-        per = max(11, points // n)
-        parts = [(edges[k], edges[k + 1] - 1000 if k < n - 1 else stop, per) for k in range(n)]
+        parts = []
+        for k in range(n):
+            per = points // n + (1 if k < points % n else 0)
+            hi = edges[k + 1] - (edges[k + 1] - edges[k]) / per if k < n - 1 else stop
+            parts.append((edges[k], hi, per))
     else:
         parts = [(start, stop, points)]
     runs = []
@@ -298,11 +310,16 @@ class Calibration:
 
     @property
     def valid(self):
-        return self.freq is not None and self.load is not None
+        if self.freq is None or len(self.freq) < 2 or not np.all(np.diff(self.freq) > 0):
+            return False
+        need = [self.open, self.short, self.load]
+        extra = [v for v in (self.through, self.isolation, self.thrurefl) if v is not None]
+        return (all(v is not None for v in need)
+                and all(np.shape(v) == np.shape(self.freq) and np.all(np.isfinite(v)) for v in need + extra))
 
     @property
     def two_port(self):
-        return self.valid and self.through is not None
+        return self.valid and self.through is not None and self.isolation is not None
 
     def covers(self, start, stop):
         return self.valid and start >= self.freq[0] - 1000 and stop <= self.freq[-1] + 1000
@@ -386,8 +403,10 @@ class Calibration:
     @classmethod
     def load_saver(cls, path):
         """Kalibrierdatei von NanoVNA-Saver (.cal) einlesen."""
-        rows = []
+        rows, names = [], []
         for line in Path(path).read_text(encoding="utf-8").splitlines():
+            if line.startswith("#") and "ShortR" in line:  # Spaltennamen, je nach Alter verschieden
+                names = [w[:-1].lower() for w in line.split()[1:] if w.endswith("R") and w != "R"]
             if line.strip() and line.lstrip()[0].isdigit():
                 rows.append([float(x) for x in line.split()])
         if not rows:
@@ -396,10 +415,19 @@ class Calibration:
         c = cls()
         c.freq = t[0]
         pairs = [t[i] + 1j * t[i + 1] for i in range(1, len(t) - 1, 2)]
-        c.short, c.open, c.load = pairs[:3]
-        if len(pairs) >= 6:
-            c.through, c.thrurefl, c.isolation = pairs[3:6]
+        if len(names) != len(pairs):
+            names = ["short", "open", "load", "through", "thrurefl", "isolation"][:len(pairs)]
+        for name, values in zip(names, pairs):
+            if name in cls.KEYS:
+                setattr(c, name, values)
+        if c.through is not None and c.isolation is None:
+            c.isolation = np.zeros_like(c.through)
         return c
+
+
+def doubt_text(n):
+    return (f"Bei {n} Messpunkten war das Signal schwach oder gestört. Die Kurve dort mit Vorsicht lesen und "
+            "Stecker prüfen.")
 
 
 def swr(gamma):
@@ -467,7 +495,10 @@ def antenna_report(freqs, gamma, band=None):
 
     hint = ""
     edge = i < 2 or i > len(s) - 3
-    if edge or s[i] > 4:
+    if np.max(np.abs(gamma)) > 1.05:
+        hint = ("Es kommt scheinbar mehr zurück, als hineingeht. Das ist ein Messfehler: Bitte neu kalibrieren "
+                "und die Stecker prüfen.")
+    elif edge or s[i] > 4:
         hint = ("Im gemessenen Bereich gibt es keine deutliche Delle. Prüfe zuerst Stecker und Kabel. Sind die in "
                 "Ordnung, klicke auf „Frei“ und miss einen viel breiteren Bereich.")
     elif band:
@@ -491,12 +522,35 @@ def tdr(freqs, gamma, vf, pad=16):
     while nfft < n * pad:
         nfft *= 2
     spec = np.zeros(nfft, complex)
-    first = int(round(float(freqs[0]) / df))
-    spec[first:first + n] = gamma * win
+    # Der Betrag der Impulsantwort haengt nicht davon ab, wo im Spektrum die Werte liegen
+    spec[:n] = gamma * win
     h = np.abs(np.fft.ifft(spec)) * nfft / win.sum()
     dist = np.arange(nfft) / (nfft * df) * C0 * vf / 2
     keep = nfft // 2
     return dist[:keep], h[:keep]
+
+
+def _peak(dist, h, i):
+    """Lage des Maximums zwischen den Rasterpunkten (Parabel durch drei Werte)."""
+    if not 0 < i < len(h) - 1:
+        return float(dist[i])
+    a, b, c = h[i - 1], h[i], h[i + 1]
+    off = 0.0 if a - 2 * b + c == 0 else 0.5 * (a - c) / (a - 2 * b + c)
+    return float(dist[i] + off * (dist[1] - dist[0]))
+
+
+def cable_end(freqs, gamma, d, vf):
+    """Offen oder kurz: an den tiefsten Frequenzen den Weg durch das Kabel herausrechnen."""
+    low = slice(0, min(10, len(freqs)))
+    if freqs[0] > 100e6:
+        return "nicht sicher bestimmbar (tiefer messen)"
+    z = np.mean(gamma[low] * np.exp(4j * np.pi * freqs[low] * d / (C0 * vf)))
+    if abs(z) > 0.4:
+        if z.real > 0.8 * abs(z):
+            return "offen"
+        if z.real < -0.8 * abs(z):
+            return "kurzgeschlossen"
+    return "mit Last oder unklar"
 
 
 def cable_report(freqs, gamma, vf):
@@ -505,7 +559,6 @@ def cable_report(freqs, gamma, vf):
     start = int(np.searchsorted(dist, 2.5 * res))
     i = start + int(np.argmax(h[start:]))
     rows = []
-    low = gamma[0]
     if h[i] < 0.08:
         return (dist, h, "Kein deutliches Kabelende", 0,
                 [("Größte Reflexion", f"{num(h[i] * 100)} %")],
@@ -513,15 +566,10 @@ def cable_report(freqs, gamma, vf):
                 "oder das Kabel ist sehr kurz oder verschluckt sehr viel. Um die Länge zu messen, das ferne Ende "
                 "offen lassen.")
     d = float(dist[i])
-    if low.real > 0.5:
-        end = "offen"
-    elif low.real < -0.5:
-        end = "kurzgeschlossen"
-    else:
-        end = "mit Last"
+    end = cable_end(freqs, gamma, _peak(dist, h, i), vf)
     rows.append(("Länge / Störstelle", f"{num(d, 2)} m"))
     rows.append(("Ende wirkt", end))
-    if end != "mit Last":
+    if end in ("offen", "kurzgeschlossen"):
         for f in (14e6, 145e6, 435e6):
             if freqs[0] <= f <= freqs[-1]:
                 band = np.abs(freqs - f) <= max(f * 0.1, 8e6)
@@ -564,7 +612,10 @@ def filter_report(freqs, s21):
 
 def touchstone(path, freqs, s11, s21=None):
     with open(path, "w", encoding="ascii") as f:
-        f.write("! Easy-VNA PC\n# Hz S RI R 50\n")
+        f.write("! Easy-VNA PC\n")
+        if s21 is not None:
+            f.write("! ACHTUNG: S12 und S22 wurden NICHT gemessen und stehen nur als Platzhalter 0 in der Datei.\n")
+        f.write("# Hz S RI R 50\n")
         for k, fr in enumerate(freqs):
             line = f"{int(fr)} {s11[k].real:.7f} {s11[k].imag:.7f}"
             if s21 is not None:

@@ -32,6 +32,8 @@ def selftest(out):
     except Exception:
         lines.append(traceback.format_exc())
     (out / "selbsttest.txt").write_text("\n".join(lines), encoding="utf-8")
+    if lines[-1] != "OK":
+        raise SystemExit(1)
 
 
 def package_test(out):
@@ -58,7 +60,7 @@ def package_test(out):
             qt.processEvents()
             if window.grab().isNull():
                 raise RuntimeError(f"Seite {i} konnte nicht gezeichnet werden")
-        if "Qt Virtual Keyboard" not in meta.ABOUT:
+        if "LGPLv3" not in meta.ABOUT:
             raise RuntimeError("Lizenzhinweis fehlt")
         window.grab().save(str(out / "lizenzseite.png"))
         (out / "pakettest.txt").write_text(f"OK: {len(window.pages)} Seiten, Lizenzhinweise", encoding="utf-8")
