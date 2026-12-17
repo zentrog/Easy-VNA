@@ -2,10 +2,11 @@
 
 import math
 import os
+import time
 from pathlib import Path
+from struct import pack, unpack_from
 
 import numpy as np
-import time
 
 C0 = 299_792_458.0
 
@@ -109,18 +110,55 @@ class Device:
             raise IOError("Das Bildschirmfoto kam unvollstaendig an.")
         return width, height, data
 
-    def segment(self, start, stop, points):
-        v = self.vna
-        v.datapoints = points
-        v.setSweep(start, stop)
-        s11 = v.readValues("data 0")
-        s21 = v.readValues("data 1")
-        if len(s11) != points or len(s21) != points:
-            raise IOError("Das Geraet hat unvollstaendige Daten geliefert.")
-        return np.array(s11, complex), np.array(s21, complex)
+    def segment(self, start, stop, points, part=None, cancelled=lambda: False):
+        """Bis zu 255 Punkte messen. part(s11, s21) bekommt laufend die schon gemessenen Punkte.
+
+        Die Befehle gehen ohne feste Wartezeiten ans Geraet; gemessen wird dort unveraendert.
+        Liefert None, wenn abgebrochen wurde.
+        """
+        serial = self.vna.serial
+        step = (stop - start) / (points - 1)
+        s11 = np.zeros(points, complex)
+        s21 = np.zeros(points, complex)
+        raw, done, shown = b"", 0, time.monotonic()
+        with serial.lock:
+            old = serial.timeout
+            serial.timeout = 0.05
+            try:
+                serial.reset_input_buffer()
+                serial.write(bytes(8) + pack("<BBQ", 0x23, 0x00, int(start)) + pack("<BBQ", 0x23, 0x10, int(step))
+                             + pack("<BBH", 0x21, 0x20, points) + pack("<BBB", 0x20, 0x30, 0))
+                serial.write(pack("<BBB", 0x18, 0x30, points))
+                last = time.monotonic()
+                while done < points:
+                    if cancelled():
+                        serial.write(pack("<BBB", 0x20, 0x30, 0))  # Geraet soll aufhoeren
+                        time.sleep(0.1)
+                        serial.reset_input_buffer()
+                        return None
+                    got = serial.read(max(32, min(serial.in_waiting, (points - done) * 32)))
+                    if got:
+                        last = time.monotonic()
+                    elif time.monotonic() - last > 3:
+                        raise IOError("Das Geraet hat unvollstaendige Daten geliefert.")
+                    raw += got
+                    while len(raw) >= 32 and done < points:
+                        fr, fi, ar, ai, br, bi, index = unpack_from("<iiiiiih", raw)
+                        raw = raw[32:]
+                        if index != done or not (fr or fi):
+                            raise IOError("Das Geraet hat fehlerhafte Daten geliefert.")
+                        s11[done] = complex(ar, ai) / complex(fr, fi)
+                        s21[done] = complex(br, bi) / complex(fr, fi)
+                        done += 1
+                    if part and done and time.monotonic() - shown > 0.1:
+                        shown = time.monotonic()
+                        part(s11[:done], s21[:done])
+            finally:
+                serial.timeout = old
+        return s11, s21
 
 
-def sweep(device, start, stop, points, progress=None, cancelled=lambda: False):
+def sweep(device, start, stop, points, progress=None, cancelled=lambda: False, partial=None):
     """Messung in Haeppchen; liefert Frequenzen, S11, S21 (unkalibriert)."""
     freqs = np.linspace(start, stop, points).round()
     s11 = np.zeros(points, complex)
@@ -132,15 +170,26 @@ def sweep(device, start, stop, points, progress=None, cancelled=lambda: False):
     for n, i in enumerate(starts):
         if cancelled():
             return None
-        a, b = device.segment(float(freqs[i]), float(freqs[i + size - 1]), size)
-        s11[i:i + size], s21[i:i + size] = a, b
+
+        def part(a, b, i=i, n=n):
+            k = i + len(a)
+            s11[i:k], s21[i:k] = a, b
+            if progress:
+                progress((n + len(a) / size) / len(starts))
+            if partial:
+                partial(freqs, s11[:k].copy(), s21[:k].copy())
+
+        got = device.segment(float(freqs[i]), float(freqs[i + size - 1]), size, part, cancelled)
+        if got is None:
+            return None
+        s11[i:i + size], s21[i:i + size] = got
         if progress:
             progress((n + 1) / len(starts))
     return freqs, s11, s21
 
 
 def sweep_advanced(device, start, stop, points, averages=1, discard=0, log=False, progress=None,
-                   cancelled=lambda: False):
+                   cancelled=lambda: False, partial=None):
     """Mehrfach messen, Ausreisser verwerfen, mitteln; wahlweise logarithmische Abschnitte."""
     if log:
         n = max(1, round(points / CHUNK))
@@ -155,7 +204,7 @@ def sweep_advanced(device, start, stop, points, averages=1, discard=0, log=False
         for k, (lo, hi, pts) in enumerate(parts):
             got = sweep(device, lo, hi, pts,
                         (lambda p, r=r, k=k: progress((r + (k + p) / len(parts)) / averages)) if progress else None,
-                        cancelled)
+                        cancelled, partial if averages == 1 and not log else None)
             if got is None:
                 return None
             fs.append(got[0])

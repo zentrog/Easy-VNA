@@ -317,7 +317,13 @@ class ExpertPage(QtWidgets.QWidget):
         self.go.setText("Abbrechen")
 
         def work(job):
-            got = core.sweep_advanced(self.app.device, a, b, points, avg, drop, log, job.progress, job.cancelled)
+            def partial(f, s11, s21):
+                if calibrated:
+                    s11, s21 = cal.apply(f[:len(s11)], s11, s21)
+                job.part.emit((f, s11, s21))
+
+            got = core.sweep_advanced(self.app.device, a, b, points, avg, drop, log, job.progress, job.cancelled,
+                                      partial)
             if got is None:
                 return None
             f, s11, s21 = got
@@ -325,7 +331,16 @@ class ExpertPage(QtWidgets.QWidget):
                 s11, s21 = cal.apply(f, s11, s21)
             return f, s11, s21
 
-        self.app.run(work, self.finished, self.bar, self.failed)
+        self.app.run(work, self.finished, self.bar, self.failed, self.preview)
+
+    def preview(self, f, a, b):
+        if self.data is None or not np.array_equal(self.data[0], f):
+            return
+        full_a, full_b = self.data[1].copy(), self.data[2].copy()
+        full_a[:len(a)], full_b[:len(b)] = a, b
+        keep, self.data = self.data, (f, full_a, full_b)
+        self.redraw()
+        self.data = keep
 
     def finished(self, data):
         self.go.setText("Messen")
@@ -333,7 +348,7 @@ class ExpertPage(QtWidgets.QWidget):
             self.data = data
             self.redraw()
             if self.live.isChecked() and self.isVisible():
-                QtCore.QTimer.singleShot(100, lambda: self.live.isChecked() and not self.app.busy() and self.measure())
+                QtCore.QTimer.singleShot(10, lambda: self.live.isChecked() and not self.app.busy() and self.measure())
                 return
         self.live.setChecked(False)
 

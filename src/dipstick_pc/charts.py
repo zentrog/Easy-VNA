@@ -38,7 +38,7 @@ class Chart(QtWidgets.QWidget):
         super().__init__()
         self.setMouseTracking(True)
         self.setMinimumHeight(min_height)
-        self.hover = None
+        self.hover = self.cursor = None
         self.empty = "Noch keine Messung. Unten auf „Messen“ drücken."
         self.clear()
 
@@ -182,11 +182,17 @@ class Chart(QtWidgets.QWidget):
         p.save()
         p.setClipRect(r)
         xs = self._xpos(np.asarray(self.x, float), r)
+        if self.cursor is not None and x0 <= self.cursor <= x1:
+            p.setPen(QtGui.QPen(QtGui.QColor(T.text), 1.5))
+            px = self._xpos(self.cursor, r)
+            p.drawLine(P(px, r.top()), P(px, r.bottom()))
         for _name, ys, role in self.curves:
-            yy = py(np.clip(np.nan_to_num(np.asarray(ys, float), posinf=y1 * 10, neginf=y0 * 10),
+            ys = np.asarray(ys, float)
+            have = ~np.isnan(ys)
+            yy = py(np.clip(np.nan_to_num(ys, posinf=y1 * 10, neginf=y0 * 10),
                             y0 - (y1 - y0), y1 + (y1 - y0)))
             p.setPen(QtGui.QPen(QtGui.QColor(getattr(T, role)), 2.2))
-            p.drawPolyline(QtGui.QPolygonF([P(a, b) for a, b in zip(xs, yy)]))
+            p.drawPolyline(QtGui.QPolygonF([P(a, b) for a, b in zip(xs[have], yy[have])]))
         p.restore()
         for n, fx, role in self.markers:
             if x0 <= fx <= x1:

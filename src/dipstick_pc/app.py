@@ -234,7 +234,13 @@ class Page(QtWidgets.QWidget):
         self.go.setText("Abbrechen")
 
         def work(job):
-            got = core.sweep(self.app.device, start, stop, points, job.progress, job.cancelled)
+            def partial(f, a, b):
+                k = len(a)
+                if cal.covers(start, stop):
+                    a, b = cal.apply(f[:k], a, b)
+                job.part.emit((f, a, b))
+
+            got = core.sweep(self.app.device, start, stop, points, job.progress, job.cancelled, partial)
             if got is None:
                 return None
             f, s11, s21 = got
@@ -242,17 +248,33 @@ class Page(QtWidgets.QWidget):
                 s11, s21 = cal.apply(f, s11, s21)
             return f, s11, s21
 
-        self.app.run(work, self.finished, self.bar, self.failed)
+        self.app.run(work, self.finished, self.bar, self.failed, self.preview)
+
+    def preview(self, f, a, b):
+        """Kurve waehrend der Messung mitzeichnen; noch offene Punkte kommen von der letzten Messung."""
+        full_a, full_b = np.full(len(f), np.nan + 0j), np.full(len(f), np.nan + 0j)
+        if self.data is not None and np.array_equal(self.data[0], f):
+            full_a, full_b = self.data[1].copy(), self.data[2].copy()
+        full_a[:len(a)], full_b[:len(b)] = a, b
+        self.live_chart(f, full_a, full_b)
+        self.chart.cursor = float(f[len(a) - 1]) if len(a) < len(f) else None
+        self.chart.update()
+
+    def live_chart(self, f, s11, s21):
+        """Nur das Diagramm; Seiten ohne laufende Kurve lassen das leer."""
 
     def finished(self, data):
         self.go.setText("Messen")
+        self.chart.cursor = None
+        if data is None and self.data is not None:
+            self.redraw()
         if data is not None:
             self.data = data
             self.redraw()
             self.btn_image.setEnabled(True)
             self.btn_file.setEnabled(True)
             if self.live.isChecked() and self.isVisible():
-                QtCore.QTimer.singleShot(100, lambda: self.live.isChecked() and not self.app.busy() and self.measure())
+                QtCore.QTimer.singleShot(10, lambda: self.live.isChecked() and not self.app.busy() and self.measure())
                 return
         self.live.setChecked(False)
 
@@ -429,25 +451,29 @@ class AntennaPage(Page):
         margin = max((hi - lo) * 1.0, lo * 0.08)
         return lo - margin, hi + margin, 201
 
-    def redraw(self):
-        f, s11, _ = self.data
+    def live_chart(self, f, s11, _s21):
         band = self.limits()
         if self.view == 0:
             s = core.swr(s11)
-            top = 3.5 if s.min() < 2 and s.max() < 3.5 else min(10.0, max(4.0, float(np.ceil(np.percentile(s, 90)))))
+            top = 3.5 if np.nanmin(s) < 2 and np.nanmax(s) < 3.5 else min(10.0, max(4.0, float(np.ceil(np.nanpercentile(s, 90)))))
             curves = [("SWR", s, "accent")]
             if self.memory is not None and len(self.memory[0]) == len(f) and self.memory[0][0] == f[0]:
                 curves.insert(0, ("vorher", core.swr(self.memory[1]), "ref"))
             self.chart.set(f, curves, (1, top), "SWR (tiefer ist besser)", band, 2.0)
         elif self.view == 1:
             rl = -20 * np.log10(np.maximum(np.abs(s11), 1e-4))
-            top = float(np.ceil((rl.max() + 2) / 10) * 10)
+            top = float(np.ceil((np.nanmax(rl) + 2) / 10) * 10)
             self.chart.set(f, [("Rückflussdämpfung", rl, "accent")], (0, top), "dB (mehr ist besser)", band, 9.54)
         else:
             z = core.impedance(s11)
-            lim = float(min(500, max(100, np.percentile(np.abs(z), 95))))
+            lim = float(min(500, max(100, np.nanpercentile(np.abs(z), 95))))
             self.chart.set(f, [("R (Wirkanteil)", z.real, "accent"), ("X (Blindanteil)", z.imag, "blue")],
                            (-lim, lim), "Ω", band)
+
+    def redraw(self):
+        f, s11, _ = self.data
+        band = self.limits()
+        self.live_chart(f, s11, None)
         verdict, level, rows, _hint = core.antenna_report(f, s11, band)
         watts = core.BANDS[self.band][3] if band else 100
         goal = self.goal.value() * 1e6 or None
@@ -541,12 +567,16 @@ class FilterPage(Page):
             self.note.setText("⚠ Der Durchgang ist nicht kalibriert. Unter „Kalibrieren“ die Variante "
                               "mit PORT 2 wählen.")
 
+    def live_chart(self, f, _s11, s21):
+        db = 20 * np.log10(np.maximum(np.abs(s21), 1e-6))
+        low = float(max(-90, np.floor((np.nanmin(db) - 5) / 10) * 10))
+        top = float(max(5, np.ceil((np.nanmax(db) + 3) / 5) * 5))
+        self.chart.set(f, [("Durchgang", db, "accent")], (low, top), "dB")
+
     def redraw(self):
         f, _s11, s21 = self.data
-        db, verdict, level, rows = core.filter_report(f, s21)
-        low = float(max(-90, np.floor((db.min() - 5) / 10) * 10))
-        top = float(max(5, np.ceil((db.max() + 3) / 5) * 5))
-        self.chart.set(f, [("Durchgang", db, "accent")], (low, top), "dB")
+        _db, verdict, level, rows = core.filter_report(f, s21)
+        self.live_chart(f, None, s21)
         self.result.show_result(verdict, level, rows, "Mit der Maus über die Kurve fahren, um Werte abzulesen.")
 
 
@@ -787,6 +817,7 @@ class Job(QtCore.QObject):
     """Messung im Hintergrund, damit das Fenster bedienbar bleibt."""
 
     step = QtCore.Signal(float)
+    part = QtCore.Signal(object)
     done = QtCore.Signal(object, object)
 
     def __init__(self, work):
@@ -908,10 +939,10 @@ class Main(QtWidgets.QMainWindow):
         if self.job:
             self.job.stop = True
 
-    def run(self, work, done, bar=None, failed=None):
+    def run(self, work, done, bar=None, failed=None, preview=None):
         if self.job:  # das laufende Haeppchen zuerst beenden lassen
             self.job.stop = True
-            QtCore.QTimer.singleShot(150, lambda: self.run(work, done, bar, failed))
+            QtCore.QTimer.singleShot(150, lambda: self.run(work, done, bar, failed, preview))
             return
 
         def task(job):
@@ -941,6 +972,9 @@ class Main(QtWidgets.QMainWindow):
             self.update_status()
             done(None if job.stop else result)
 
+        if preview:
+            job.part.connect(lambda d: None if job.stop or self.job is not job else preview(*d),
+                             Qt.ConnectionType.QueuedConnection)
         job.done.connect(finished, Qt.ConnectionType.QueuedConnection)
         job.thread.start()
 
