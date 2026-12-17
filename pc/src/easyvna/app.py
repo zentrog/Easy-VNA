@@ -11,6 +11,7 @@ from PySide6.QtCore import Qt
 
 from . import advice, core, logo, meta, texts, update
 from .expert import ExpertPage
+from .guidepage import GuidePage
 from .pages import AboutPage, DevicePage, HelpPage, LookPage
 from .updatepage import UpdatePage
 from .widgets import button, label, text_window
@@ -899,12 +900,12 @@ class Main(QtWidgets.QMainWindow):
         sl.addLayout(head)
         sl.addSpacing(8)
         self.stack = QtWidgets.QStackedWidget()
-        self.pages = [AntennaPage(self), CablePage(self), FilterPage(self), CalPage(self), ExpertPage(self),
+        self.pages = [AntennaPage(self), CablePage(self), FilterPage(self), GuidePage(self), CalPage(self), ExpertPage(self),
                       DevicePage(self), LookPage(self), HelpPage(), AboutPage(), UpdatePage(self)]
         self.updates = self.pages[-1]
         self.nav = QtWidgets.QButtonGroup(self)
         for i, (name, page) in enumerate(zip(
-                ("Antenne abgleichen", "Kabel prüfen", "Filter / Durchgang", "Kalibrieren", "Experte", "Gerät",
+                ("Antenne abgleichen", "Kabel prüfen", "Filter / Durchgang", "Assistenten", "Kalibrieren", "Experte", "Gerät",
                  "Aussehen", "Verstehen", "Über Easy-VNA", "Firmware && Updates"), self.pages)):
             if isinstance(page, QtWidgets.QScrollArea):
                 self.stack.addWidget(page)
@@ -914,7 +915,7 @@ class Main(QtWidgets.QMainWindow):
                 area.setFrameShape(QtWidgets.QFrame.Shape.NoFrame)
                 area.setWidget(page)
                 self.stack.addWidget(area)
-            group = {0: "MESSEN", 4: "GERÄT UND WERKZEUGE", 7: "HILFE"}.get(i)
+            group = {0: "MESSEN", 5: "GERÄT UND WERKZEUGE", 8: "HILFE"}.get(i)
             if group:
                 head = QtWidgets.QHBoxLayout()
                 head.setContentsMargins(0, 12, 0, 0)
@@ -968,8 +969,8 @@ class Main(QtWidgets.QMainWindow):
         if self.flashing:
             return
         self.cancel()
-        if self.stack.currentIndex() == 3:
-            self.pages[3].abort()
+        if self.stack.currentIndex() == 4:
+            self.pages[4].abort()
         self.stack.setCurrentIndex(i)
 
     def update_status(self):
@@ -1060,7 +1061,7 @@ class Main(QtWidgets.QMainWindow):
             return
         self.cal = new
         self.update_status()
-        self.pages[3].overview()
+        self.pages[4].overview()
         self.hinweis = ("Anderer VNA erkannt.\n\nFür dieses Gerät ist schon eine Kalibrierung gespeichert. Sie wurde "
                         "geladen." if new.valid else
                         "Anderer VNA erkannt.\n\nFür dieses Gerät gibt es noch keine Kalibrierung. Bitte unter "

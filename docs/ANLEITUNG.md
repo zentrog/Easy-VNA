@@ -2,8 +2,7 @@
 
 ## 1. Verbinden
 
-Gerät einschalten, per USB anschließen, Easy-VNA PC starten. Links unten steht **„LiteVNA verbunden“**. Ein später
-angestecktes Gerät erkennt das Programm selbst.
+Gerät einschalten, per USB anschließen, Easy-VNA PC starten. Links unten steht **„LiteVNA verbunden“**.
 
 ## 2. Kalibrieren
 
@@ -16,7 +15,7 @@ Ohne Kalibrierung sind die Werte nur grobe Anhaltspunkte. Seite **Kalibrieren** 
 | 3 | DUMMYLOAD (50 Ohm) |
 
 Für Filter und Durchgang folgen zwei weitere Schritte mit PORT 2. Neu kalibrieren, wenn du Kabel oder
-Adapter an den Anschlüssen wechselst. Das Programm merkt sich die Kalibrierung für jeden VNA einzeln.
+Adapter an den Anschlüssen wechselst.
 
 ![Kalibrieren](bilder/kalibrieren.png)
 
@@ -37,6 +36,14 @@ richtigen Kabeltyp.
 ## 5. Filter und Durchgang
 
 Eingang des Prüflings an PORT 1, Ausgang an PORT 2. Vorher mit beiden Anschlüssen kalibrieren.
+
+## 6. Assistenten
+Links auf „Assistenten“ klicken und das Thema wählen. Jeder Assistent erklärt, worum es geht, was du brauchst und wie du anschließt. Dann „Messen“: Du bekommst ein Urteil, die wichtigen Werte und was du tun kannst.
+
+- Sperre, Verlust im Übertrager und Sperrkreis brauchen eine Kalibrierung mit PORT 2.
+- Antennen: „Ins Antennen-Tagebuch“ speichert die Messung. Bei der nächsten Messung erscheint die alte Kurve zum Vergleich.
+- „Bericht als PDF“ speichert Ergebnis, Werte und Diagramm.
+- „Abstimmen nach Gehör“: je höher der Ton, desto besser das SWR.
 
 ## Mehr
 

@@ -41,7 +41,7 @@ def firmware():
 def program(binfile):
     version = next(line.split('"')[1] for line in (ROOT / "pc/src/easyvna/meta.py").read_text("utf-8").splitlines()
                    if line.startswith("VERSION"))
-    for d in ("dist", "build", "stage", "ausgabe", "firmware", "art"):
+    for d in ("dist", "build", f"stage-{version}", "ausgabe", "firmware", "art"):
         shutil.rmtree(BUILD / d, ignore_errors=True)
     (BUILD / "firmware").mkdir()
     shutil.copy2(binfile, BUILD / "firmware")
@@ -52,12 +52,12 @@ def program(binfile):
         "--version-file", "version.txt", "--paths", "../src", "--add-data", "firmware;firmware",
         "easyvna_start.py", cwd=BUILD)
     run(sys.executable, "paket_windows.py", "dist/Easy-VNA", cwd=BUILD)
-    stage = BUILD / "stage"
+    stage = BUILD / f"stage-{version}"
     shutil.copytree(BUILD / "dist" / "Easy-VNA", stage)
     shutil.copytree(ROOT / "lizenzen", stage / "lizenzen")
     shutil.copy2(ROOT / "LIZENZEN.md", stage / "Easy-VNA-LIZENZEN.md")
     shutil.copy2(ROOT / "HERKUNFT.md", stage / "HERKUNFT-UND-LIZENZEN.md")
-    run(ISCC, "/Qp", "/DStage=stage", "easyvna.iss", cwd=BUILD)
+    run(ISCC, "/Qp", f"/DStage={stage.name}", "easyvna.iss", cwd=BUILD)
 
     shutil.rmtree(OUT, ignore_errors=True)
     OUT.mkdir()

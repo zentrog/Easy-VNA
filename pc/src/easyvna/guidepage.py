@@ -1,0 +1,497 @@
+"""Seite "Assistenten": gefuehrte Messungen mit Anschlussbild, Urteil, Tagebuch, Bericht und Abstimmton."""
+
+import html
+import re
+import sys
+import threading
+import time
+
+import numpy as np
+from PySide6 import QtCore, QtGui, QtWidgets
+from PySide6.QtCore import Qt
+
+from . import core, guides, meta
+from .charts import Chart
+from .theme import T
+from .widgets import Para, button, label, spin
+
+MOXON = ("moxon_rechner", "Antennen", "Moxon-Maße berechnen")
+
+
+class Wiring(QtWidgets.QWidget):
+    """Anschlussbild: Kaestchen von links nach rechts, durch Leitungen verbunden."""
+
+    def __init__(self):
+        super().__init__()
+        self.parts = ()
+        self.setMinimumHeight(74)
+
+    def set(self, parts):
+        self.parts = parts
+        self.update()
+
+    def paintEvent(self, _):
+        if not self.parts:
+            return
+        p = QtGui.QPainter(self)
+        p.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
+        n = len(self.parts)
+        gap = 34
+        w = min(200, (self.width() - gap * (n - 1) - 4) / n)
+        for i, text in enumerate(self.parts):
+            r = QtCore.QRectF(2 + i * (w + gap), 8, w, 56)
+            if i:
+                p.setPen(QtGui.QPen(QtGui.QColor(T.accent), 3))
+                p.drawLine(QtCore.QPointF(r.left() - gap, r.center().y()), QtCore.QPointF(r.left(), r.center().y()))
+            p.setPen(QtGui.QPen(QtGui.QColor(T.accent), 2))
+            p.setBrush(QtGui.QColor(T.panel))
+            p.drawRoundedRect(r, 8, 8)
+            p.setPen(QtGui.QColor(T.text))
+            p.drawText(r.adjusted(4, 2, -4, -2),
+                       Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap, text)
+
+
+def _clear(layout):
+    while layout.count():
+        item = layout.takeAt(0)
+        if item.widget():
+            item.widget().hide()
+            item.widget().deleteLater()
+        elif item.layout():
+            _clear(item.layout())
+
+
+def diary_dir(name):
+    safe = re.sub(r"[^\w\- ]", "_", name).strip() or "Antenne"
+    d = core.data_dir() / "tagebuch" / safe
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+class GuidePage(QtWidgets.QWidget):
+    def __init__(self, app):
+        super().__init__()
+        self.app = app
+        self.guide = None
+        self.inputs = {}
+        self.data = None          # (f, s11, s21, Werte) der letzten Messung
+        self.result = None
+        self.old = None           # Vergleichskurve aus dem Tagebuch: (f, swr, Datum)
+        self.tone_on = False
+        self.beeping = False
+        outer = QtWidgets.QVBoxLayout(self)
+        outer.setContentsMargins(26, 18, 26, 18)
+        self.views = QtWidgets.QStackedWidget()
+        outer.addWidget(self.views)
+        self.views.addWidget(self._overview())
+        self.views.addWidget(self._topic())
+        self.views.addWidget(self._calculator())
+
+    # --- Uebersicht -----------------------------------------------------
+    def _overview(self):
+        w = QtWidgets.QWidget()
+        box = QtWidgets.QVBoxLayout(w)
+        box.setContentsMargins(0, 0, 0, 0)
+        box.addWidget(label("Assistenten", "title"))
+        box.addWidget(Para("Was möchtest du prüfen? Jeder Assistent erklärt, was du brauchst, wie du anschließt, "
+                           "und sagt dir am Ende in klaren Worten, was das Ergebnis bedeutet."))
+        entries = [(g.key, g.group, g.title) for g in guides.GUIDES] + [MOXON]
+        for group in ("Antennen", "Sperren und Übertrager", "Kabel", "Bauteile"):
+            box.addSpacing(10)
+            box.addWidget(label(group, "section"))
+            grid = QtWidgets.QGridLayout()
+            mine = [e for e in entries if e[1] == group]
+            for n, (key, _g, title) in enumerate(mine):
+                b = button(title, lambda key=key: self.open(key))
+                b.setMinimumHeight(46)
+                grid.addWidget(b, n // 3, n % 3)
+            for c in range(3):
+                grid.setColumnStretch(c, 1)
+            box.addLayout(grid)
+        box.addStretch()
+        return w
+
+    # --- Thema ----------------------------------------------------------
+    def _topic(self):
+        w = QtWidgets.QWidget()
+        box = QtWidgets.QVBoxLayout(w)
+        box.setContentsMargins(0, 0, 0, 0)
+        head = QtWidgets.QHBoxLayout()
+        head.addWidget(button("‹ Alle Assistenten", self.back))
+        self.title = label("", "title")
+        head.addWidget(self.title, 1)
+        box.addLayout(head)
+        self.what = Para("")
+        box.addWidget(self.what)
+        self.safety = Para("")
+        box.addWidget(self.safety)
+        box.addWidget(label("Du brauchst", "section"))
+        self.need = Para("")
+        box.addWidget(self.need)
+        box.addWidget(label("So schließt du an", "section"))
+        self.wiring = Wiring()
+        box.addWidget(self.wiring)
+        self.steps = Para("")
+        box.addWidget(self.steps)
+        self.form = QtWidgets.QFormLayout()
+        box.addLayout(self.form)
+        row = QtWidgets.QHBoxLayout()
+        self.go = button("Messen", self.measure, "go")
+        row.addWidget(self.go)
+        self.tone = button("Abstimmen nach Gehör", self.toggle_tone, checkable=True)
+        self.tone.setToolTip("Der PC piept: je höher der Ton, desto besser das SWR auf deiner Wunschfrequenz.")
+        row.addWidget(self.tone)
+        row.addStretch()
+        box.addLayout(row)
+        self.bar = QtWidgets.QProgressBar()
+        self.bar.setRange(0, 1000)
+        self.bar.setTextVisible(False)
+        self.bar.setFixedHeight(8)
+        box.addWidget(self.bar)
+        self.note = Para("")
+        box.addWidget(self.note)
+        self.verdict = label("", "big", wrap=True)
+        box.addWidget(self.verdict)
+        self.facts = QtWidgets.QGridLayout()
+        self.facts.setColumnStretch(1, 1)
+        box.addLayout(self.facts)
+        self.todo = QtWidgets.QVBoxLayout()
+        box.addLayout(self.todo)
+        self.chart = Chart(300)
+        box.addWidget(self.chart)
+        row = QtWidgets.QHBoxLayout()
+        self.keep = button("Ins Antennen-Tagebuch", self.save_diary)
+        self.report = button("Bericht als PDF", self.save_report)
+        row.addWidget(self.keep)
+        row.addWidget(self.report)
+        row.addStretch()
+        box.addLayout(row)
+        box.addStretch()
+        return w
+
+    def open(self, key):
+        self.stop_tone()
+        self.app.cancel()
+        if key == MOXON[0]:
+            self.views.setCurrentIndex(2)
+            self.calculate()
+            return
+        g = self.guide = guides.GUIDE[key]
+        self.data = self.result = self.old = None
+        self.title.setText(g.title)
+        self.what.setText(g.what)
+        self.safety.setText("\n".join("⚠  " + t for t in g.safety))
+        self.safety.setStyleSheet(f"color:{T.warn}; font-weight:600;")
+        self.safety.setVisible(bool(g.safety))
+        self.need.setText("\n".join("•  " + t for t in g.need))
+        self.steps.setText("\n".join(f"{n}.  {t}" for n, t in enumerate(g.steps, 1)))
+        self.wiring.set(g.wiring)
+        while self.form.rowCount():
+            self.form.removeRow(0)
+        self.inputs = {}
+        for p in g.params:
+            if p.choices:
+                field = QtWidgets.QComboBox()
+                for text, value in p.choices:
+                    field.addItem(text, value)
+                field.setCurrentIndex(max(0, field.findData(p.value)))
+            else:
+                field = spin(p.lo, p.hi, p.value, p.suffix, p.decimals, p.tip)
+            field.setMaximumWidth(380)
+            self.inputs[p.key] = field
+            self.form.addRow(p.name, field)
+        self.tone.setVisible(g.antenna and g.key != "lora" and sys.platform == "win32")
+        self.clear_result()
+        self.views.setCurrentIndex(1)
+
+    def back(self):
+        self.stop_tone()
+        self.app.cancel()
+        self.views.setCurrentIndex(0)
+
+    def values(self):
+        return {k: (f.currentData() if isinstance(f, QtWidgets.QComboBox) else f.value())
+                for k, f in self.inputs.items()}
+
+    def clear_result(self):
+        self.verdict.setText("")
+        self.note.setText("")
+        self.bar.setValue(0)
+        _clear(self.facts)
+        _clear(self.todo)
+        self.chart.clear()
+        self.chart.hide()
+        self.keep.hide()
+        self.report.hide()
+
+    def check_cal(self, start, stop):
+        """Hinweistext; None, wenn ohne passende Kalibrierung nicht gemessen werden darf."""
+        cal = self.app.cal
+        if self.guide.two_port and not (cal.covers(start, stop) and cal.two_port):
+            self.note.setText("⚠ Für diese Messung muss PORT 2 mitkalibriert sein. Links auf „Kalibrieren“ und "
+                              "die Variante mit Durchgang wählen.")
+            self.note.setStyleSheet(f"color:{T.warn};")
+            return False
+        self.note.setText("" if cal.covers(start, stop) else
+                          "⚠ Für diesen Bereich ist nicht kalibriert. Die Werte sind nur grobe Anhaltspunkte.")
+        self.note.setStyleSheet(f"color:{T.warn};")
+        return True
+
+    def measure(self):
+        if self.app.busy() and not self.tone_on:
+            return
+        self.stop_tone()
+        g, v = self.guide, self.values()
+        start, stop, points = g.plan(v)
+        if not self.check_cal(start, stop):
+            return
+
+        def work(job):
+            got = core.sweep(self.app.device, start, stop, points, job.progress, job.cancelled)
+            if got is None:
+                return None
+            f, s11, s21 = got
+            cal = self.app.cal
+            if cal.covers(start, stop):
+                s11, s21 = cal.apply(f, s11, s21)
+            return f, s11, s21
+
+        def done(got):
+            self.go.setEnabled(True)
+            if got is not None and self.guide is g:
+                self.show_result(*got, v)
+
+        self.go.setEnabled(False)
+        self.app.device.doubt = 0
+        self.app.run(work, done, self.bar, lambda: self.go.setEnabled(True))
+
+    def show_result(self, f, s11, s21, v):
+        g = self.guide
+        covered = self.app.cal.covers(f[0], f[-1])
+        r = g.evaluate(f, s11, s21, {**v, "calibrated": covered})
+        if not covered and not g.antenna:
+            r.level, r.head = max(1, r.level), "Ohne Kalibrierung unsicher: " + r.head
+        self.data, self.result = (f, s11, s21, v), r
+        self.verdict.setText(r.head)
+        self.verdict.setStyleSheet(f"font-size:{T.size + 7}pt; font-weight:700; color:{T.level(r.level)};")
+        if self.app.device.doubt:
+            self.note.setText("⚠ " + core.doubt_text(self.app.device.doubt))
+        _clear(self.facts)
+        for row, (name, value) in enumerate(r.facts):
+            self.facts.addWidget(label(name, "dim"), row, 0, Qt.AlignmentFlag.AlignTop)
+            self.facts.addWidget(label(value, "lead", wrap=True), row, 1)
+        _clear(self.todo)
+        if r.todo:
+            self.todo.addWidget(label("Das kannst du tun", "section"))
+            for n, text in enumerate(r.todo, 1):
+                self.todo.addWidget(Para(f"{n}.  {text}"))
+        curves = list(r.curves)
+        self.old = self.last_diary(f) if g.antenna else None
+        if self.old is not None:
+            curves.append((f"Tagebuch {self.old[2]}", self.old[1], "dim"))
+        self.chart.set(f, curves, r.ylim, r.unit, limit=r.limit)
+        self.chart.cursor = r.mark
+        self.chart.show()
+        self.keep.setVisible(g.antenna)
+        self.report.show()
+
+    # --- Tagebuch und Bericht -------------------------------------------
+    def last_diary(self, f):
+        """Juengster Eintrag zu diesem Antennentyp, der denselben Bereich abdeckt."""
+        folder = core.data_dir() / "tagebuch"
+        for path in sorted(folder.glob("*/*.npz"), key=lambda p: p.name, reverse=True):
+            try:
+                with np.load(path) as z:
+                    if str(z["guide"]) != self.guide.key or z["f"][0] > f[0] + 1000 or z["f"][-1] < f[-1] - 1000:
+                        continue
+                    old = np.minimum(core.swr(np.interp(f, z["f"], z["s11"])), 10)
+                    return f, old, f"{path.parent.name}, {path.name[8:10]}.{path.name[5:7]}.{path.name[:4]}"
+            except (OSError, ValueError, KeyError):
+                continue
+        return None
+
+    def save_diary(self):
+        if not self.data:
+            return
+        name, ok = QtWidgets.QInputDialog.getText(self, "Antennen-Tagebuch",
+                                                  "Name der Antenne (z. B. Dipol Garten):", text=self.guide.title)
+        if not ok or not name.strip():
+            return
+        f, s11, _s21, _v = self.data
+        folder = diary_dir(name)
+        np.savez(folder / (time.strftime("%Y-%m-%d_%H-%M-%S") + ".npz"), f=f, s11=s11,
+                 guide=np.array(self.guide.key))
+        self.note.setText("Gespeichert. Bei der nächsten Messung siehst du diese Kurve zum Vergleich im Diagramm.")
+        self.note.setStyleSheet(f"color:{T.accent};")
+
+    def report_html(self):
+        e, g, r, v = html.escape, self.guide, self.result, self.data[3]
+        rows = "".join(f"<tr><td>{e(n)}&nbsp;&nbsp;&nbsp;</td><td><b>{e(val)}</b></td></tr>" for n, val in r.facts)
+        used = "".join(f"<tr><td>{e(p.name)}&nbsp;&nbsp;&nbsp;</td><td>"
+                       f"{e(str(dict((val, t) for t, val in p.choices).get(v[p.key], v[p.key])))}{e(p.suffix)}"
+                       "</td></tr>" for p in g.params)
+        todo = "".join(f"<li>{e(t)}</li>" for t in r.todo)
+        cal = "kalibriert" if self.app.cal.covers(self.data[0][0], self.data[0][-1]) else "NICHT kalibriert"
+        return (f"<h2>Messbericht: {e(g.title)}</h2><p>{time.strftime('%d.%m.%Y %H:%M')} – {meta.APP} "
+                f"{meta.VERSION} – {cal}</p><table>{used}</table><h3>{e(r.head)}</h3><table>{rows}</table>"
+                + (f"<h3>Empfehlungen</h3><ol>{todo}</ol>" if todo else "")
+                + '<h3>Diagramm</h3><img src="chart" width="640">')
+
+    def write_report(self, path):
+        doc = QtGui.QTextDocument()
+        doc.setDefaultFont(QtGui.QFont("Segoe UI", 10))
+        doc.addResource(QtGui.QTextDocument.ResourceType.ImageResource, QtCore.QUrl("chart"),
+                        self.chart.grab().toImage())
+        doc.setHtml(self.report_html())
+        pdf = QtGui.QPdfWriter(str(path))
+        pdf.setPageSize(QtGui.QPageSize(QtGui.QPageSize.PageSizeId.A4))
+        pdf.setResolution(96)
+        pdf.setPageMargins(QtCore.QMarginsF(15, 15, 15, 15), QtGui.QPageLayout.Unit.Millimeter)
+        doc.print_(pdf)
+
+    def save_report(self):
+        if not self.result:
+            return
+        path, _ = QtWidgets.QFileDialog.getSaveFileName(self, "Bericht speichern", f"Messbericht_{self.guide.key}.pdf",
+                                                        "PDF (*.pdf)")
+        if path:
+            self.write_report(path)
+
+    # --- Abstimmen nach Gehoer ------------------------------------------
+    def toggle_tone(self):
+        if not self.tone.isChecked():
+            self.stop_tone()
+            return
+        if self.app.busy():
+            self.tone.setChecked(False)
+            return
+        target = self.values()["target"] * 1e6
+        if not self.check_cal(target * 0.99, target * 1.01):
+            return
+        self.tone_on = True
+        self.tone.setText("Ton beenden")
+        self.tone_step(target)
+
+    def tone_step(self, target):
+        if not self.tone_on:
+            return
+
+        def work(job):
+            got = core.sweep(self.app.device, target * 0.999, target * 1.001, 5, None, job.cancelled)
+            if got is None:
+                return None
+            f, s11, s21 = got
+            cal = self.app.cal
+            if cal.covers(f[0], f[-1]):
+                s11, s21 = cal.apply(f, s11, s21)
+            return float(core.swr(s11[2]))
+
+        def done(s):
+            if s is None or not self.tone_on:
+                return
+            self.verdict.setText(f"SWR {guides.swr_text(s)} auf {guides.mhz(target)}")
+            self.verdict.setStyleSheet(f"font-size:{T.size + 20}pt; font-weight:800; "
+                                       f"color:{T.level(0 if s <= 2 else 1 if s <= 3 else 2)};")
+            self.beep(s)
+            QtCore.QTimer.singleShot(250, lambda: self.tone_step(target))
+
+        self.app.run(work, done, None, self.stop_tone)
+
+    def beep(self, s):
+        if sys.platform != "win32" or self.beeping:
+            return
+        import winsound
+
+        pitch = int(250 + 1750 / max(1.0, s) ** 1.5)
+
+        def play():
+            try:
+                winsound.Beep(pitch, 150)
+            except RuntimeError:  # kein Tongeraet
+                pass
+            self.beeping = False
+
+        self.beeping = True
+        threading.Thread(target=play, daemon=True).start()
+
+    def stop_tone(self):
+        if self.tone_on:
+            self.tone_on = False
+            self.app.cancel()
+        self.tone.setChecked(False)
+        self.tone.setText("Abstimmen nach Gehör")
+
+    def hideEvent(self, e):
+        self.stop_tone()
+        super().hideEvent(e)
+
+    # --- Moxon-Rechner ---------------------------------------------------
+    def _calculator(self):
+        w = QtWidgets.QWidget()
+        box = QtWidgets.QVBoxLayout(w)
+        box.setContentsMargins(0, 0, 0, 0)
+        head = QtWidgets.QHBoxLayout()
+        head.addWidget(button("‹ Alle Assistenten", self.back))
+        head.addWidget(label(MOXON[2], "title"), 1)
+        box.addLayout(head)
+        warn = Para("⚠  STROMLEITUNGEN: nur dort aufbauen, wo Mast und Draht auch beim Umfallen niemals eine "
+                    "Leitung erreichen. Auf Leiter und Dach gegen Absturz sichern.")
+        warn.setStyleSheet(f"color:{T.warn}; font-weight:600;")
+        box.addWidget(warn)
+        box.addWidget(Para("Frequenz und Drahtstärke eintragen, die Maße kommen sofort. Die Rechnung gilt für "
+                           "blanken, runden Draht im Freien und etwa 50 Ω Speisung. Isolierter Draht wirkt "
+                           "elektrisch länger: Die fertige Antenne wird dann meist einige Prozent KÜRZER als "
+                           "berechnet. Mit den berechneten Maßen zuschneiden (das ist deine Reserve) und "
+                           "schrittweise mit dem VNA einkürzen."))
+        form = QtWidgets.QFormLayout()
+        self.mox_f = spin(1.8, 500, 28.4, " MHz", 3)
+        self.mox_d = spin(0.3, 30, 1.5, " mm", 2, "Durchmesser des Leiters ohne Isolierung")
+        for s in (self.mox_f, self.mox_d):
+            s.setMaximumWidth(380)
+            s.valueChanged.connect(lambda _=0: self.calculate())
+        form.addRow("Frequenz", self.mox_f)
+        form.addRow("Drahtdurchmesser", self.mox_d)
+        box.addLayout(form)
+        self.mox_out = label("", "lead", wrap=True)
+        box.addWidget(self.mox_out)
+        self.mox_pic = MoxonPicture()
+        box.addWidget(self.mox_pic)
+        box.addStretch()
+        return w
+
+    def calculate(self):
+        m = guides.moxon(self.mox_f.value(), self.mox_d.value())
+        cm = {k: guides.num(v * 100, 1) + " cm" for k, v in m.items()}
+        self.mox_out.setText(
+            f"A  Breite (Strahler und Reflektor): {cm['A']}\nB  abgeknicktes Ende am Strahler: {cm['B']}\n"
+            f"C  Spalt zwischen den Enden: {cm['C']}\nD  abgeknicktes Ende am Reflektor: {cm['D']}\n"
+            f"E  Gesamttiefe: {cm['E']}\n\n"
+            f"Drahtlänge Strahler: {guides.num(m['A'] + 2 * m['B'], 3)} m (in der Mitte auftrennen und speisen)\n"
+            f"Drahtlänge Reflektor: {guides.num(m['A'] + 2 * m['D'], 3)} m (durchgehend)")
+        ratio = self.mox_d.value() / 1000 / (guides.C0 / (self.mox_f.value() * 1e6))
+        if not 1e-5 <= ratio <= 1e-2:
+            self.mox_out.setText("⚠ Diese Drahtstärke passt nicht zu dieser Frequenz; die Formel gilt hier nicht. "
+                                 "Die Maße NICHT verwenden.")
+
+
+class MoxonPicture(QtWidgets.QWidget):
+    def __init__(self):
+        super().__init__()
+        self.setMinimumHeight(260)
+
+    def paintEvent(self, _):
+        p = QtGui.QPainter(self)
+        p.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
+        left, right, top, bottom = 40.0, min(self.width() - 60.0, 520.0), 30.0, 220.0
+        b, d = top + 62, bottom - 80
+        p.setPen(QtGui.QPen(QtGui.QColor(T.accent), 4))
+        mid = (left + right) / 2
+        p.drawPolyline([QtCore.QPointF(left, b), QtCore.QPointF(left, top), QtCore.QPointF(mid - 12, top)])
+        p.drawPolyline([QtCore.QPointF(mid + 12, top), QtCore.QPointF(right, top), QtCore.QPointF(right, b)])
+        p.drawPolyline([QtCore.QPointF(left, d), QtCore.QPointF(left, bottom), QtCore.QPointF(right, bottom),
+                        QtCore.QPointF(right, d)])
+        p.setPen(QtGui.QColor(T.text))
+        for x, y, text in ((mid - 55, top - 8, "A (Strahler, Speisung in der Mitte)"), (right + 10, top + 34, "B"),
+                           (right + 10, (b + d) / 2 + 5, "C"), (right + 10, bottom - 36, "D"),
+                           (left - 26, (top + bottom) / 2, "E"), (mid - 40, bottom + 22, "Reflektor")):
+            p.drawText(QtCore.QPointF(x, y), text)

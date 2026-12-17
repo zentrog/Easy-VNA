@@ -1,5 +1,14 @@
 # Änderungen
 
+## 1.5 (17.12.2026)
+- Neue Seite „Assistenten“: geführte Messungen mit Erklärung, Anschlussbild, Schritten und Urteil in Klartext
+- Antennen (Dipol, Inverted V, Endfed, Vertikal, Moxon, CB/Mobil, LoRa, andere), Mantelwellensperre, Balun/Unun, Übertragerverlust, Kabeldämpfung, λ/4- und λ/2-Stücke, Spulen und Kondensatoren, Sperrkreis, Anpassglied
+- Moxon-Maße berechnen, Antennen-Tagebuch mit Vergleichskurve, Messbericht als PDF, Abstimmen nach Gehör
+
+- Sicherheitshinweise in den Assistenten; wurde durch das Antennenkabel gemessen, wird nur das SWR bewertet
+
+Die Assistenten laufen am PC, nicht auf dem Gerät. Enthält Firmware 1.2.
+
 ## 1.4 (17.12.2026)
 - Startbild auf dem Gerät mit demselben Zeichen wie am PC
 - Kalibrierungen gehören jetzt zu einem bestimmten VNA: ohne Gerät wird nicht mehr „Kalibriert“ angezeigt, bei einem anderen Gerät wird dessen eigene Kalibrierung geladen oder neu verlangt

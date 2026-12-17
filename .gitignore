@@ -6,7 +6,7 @@ __pycache__/
 firmware/LITEVNA64/build/
 pc/easy-vna-build/dist/
 pc/easy-vna-build/build/
-pc/easy-vna-build/stage/
+pc/easy-vna-build/stage*/
 pc/easy-vna-build/ausgabe/
 pc/easy-vna-build/firmware/
 *.spec
