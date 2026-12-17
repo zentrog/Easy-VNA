@@ -1,0 +1,280 @@
+"""Seite „Firmware & Updates“. GPL v3 oder neuer."""
+import os
+import sys
+import threading
+from pathlib import Path
+
+from PySide6 import QtCore, QtWidgets
+
+from . import flasher, meta, update
+from .pages import _scroll
+from .widgets import button, label
+
+
+def bundled_firmware():
+    """Mit dem Programm ausgelieferte Firmware: (Version, Pfad) oder None."""
+    base = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[2] / "easy-vna-build"))
+    found = []
+    for p in (base / "firmware").glob("*.bin"):
+        m = update.FIRMWARE.fullmatch(p.name)
+        if m:
+            found.append((update.number(m.group(1)), m.group(1), p))
+    return max(found)[1:] if found else None
+
+
+class Task(QtCore.QObject):
+    """Arbeit im Hintergrund mit Fortschritt, ohne Geraeteverbindung des Messprogramms."""
+
+    step = QtCore.Signal(float)
+    say = QtCore.Signal(str)
+    done = QtCore.Signal(object, object)
+
+    def __init__(self, work):
+        super().__init__()
+        self.work, self.stop = work, False
+        self.thread = threading.Thread(target=self.main, daemon=True)
+
+    def main(self):
+        try:
+            self.done.emit(self.work(self), None)
+        except Exception as exc:  # Meldung in der Oberflaeche zeigen
+            self.done.emit(None, exc)
+
+
+class UpdatePage(QtWidgets.QScrollArea):
+    found = QtCore.Signal(bool)  # fuer den Hinweis in der Seitenleiste
+
+    def __init__(self, app):
+        super().__init__()
+        self.app = app
+        self.release = None
+        self.task = None
+        self.locked = False  # True, solange der Anschluss dem Flasher gehoert
+        self.device_fw = ""
+        box = _scroll(self)
+        box.addWidget(label("Firmware & Updates", "title"))
+        self.versions = label(wrap=True)
+        box.addWidget(self.versions)
+
+        box.addWidget(label("Neue Fassungen", "brand"))
+        box.addWidget(label(f"Gesucht wird auf github.com/{meta.REPO}. Dabei erfährt GitHub deine "
+                            "Internetadresse. Geladen wird erst, wenn du darauf klickst.", wrap=True))
+        self.auto = QtWidgets.QCheckBox("Beim Programmstart nach neuen Fassungen suchen")
+        self.auto.setChecked(update.auto_enabled())
+        self.auto.toggled.connect(update.set_auto)
+        box.addWidget(self.auto)
+        row = QtWidgets.QHBoxLayout()
+        self.btn_check = button("Jetzt suchen", lambda: self.check(False))
+        self.btn_setup = button("Programm aktualisieren", self.update_program)
+        row.addWidget(self.btn_check)
+        row.addWidget(self.btn_setup)
+        row.addStretch()
+        box.addLayout(row)
+        self.news = label(wrap=True)
+        box.addWidget(self.news)
+
+        box.addWidget(label("Firmware auf das Gerät bringen", "brand"))
+        box.addWidget(label(
+            "Nur für den Zeenko LiteVNA 64. Andere VNA können dadurch unbrauchbar werden. Ob du danach zur "
+            "Werksfirmware zurückkommst, ist nicht sicher. Akku vorher laden und während des Schreibens weder "
+            "Kabel ziehen noch ausschalten.", wrap=True))
+        self.sure = QtWidgets.QCheckBox("Mein Gerät ist ein Zeenko LiteVNA 64 und ich habe den Hinweis gelesen")
+        self.sure.toggled.connect(self.refresh)
+        box.addWidget(self.sure)
+        row = QtWidgets.QHBoxLayout()
+        self.btn_flash = button("Firmware aufspielen", self.flash)
+        self.btn_search = button("Gerät suchen", self.search)
+        self.btn_cancel = button("Abbrechen", self.cancel)
+        for b in (self.btn_flash, self.btn_search, self.btn_cancel):
+            row.addWidget(b)
+        row.addStretch()
+        box.addLayout(row)
+        self.bar = QtWidgets.QProgressBar()
+        self.bar.setRange(0, 1000)
+        box.addWidget(self.bar)
+        self.status = label(wrap=True)
+        box.addWidget(self.status)
+        box.addStretch()
+        self.refresh()
+
+    # ------------------------------------------------------------------
+    def firmware_choice(self):
+        """Neueste verfuegbare Firmware: (Version, Pfad oder None, wenn erst zu laden)."""
+        local = bundled_firmware()
+        online = self.release and self.release["firmware"]
+        if online and (local is None or update.newer(online[0], local[0])):
+            return online[0], None
+        return local
+
+    def refresh(self):
+        fw = self.firmware_choice()
+        self.versions.setText(
+            f"Programm: {meta.VERSION}\nFirmware auf dem Gerät: {self.device_fw or 'noch nicht gelesen'}\n"
+            f"Verfügbare Firmware: {fw[0] if fw else 'keine'}")
+        setup = self.release and self.release["setup"]
+        newer_program = bool(setup and update.newer(setup[0], meta.VERSION))
+        newer_fw = bool(fw and self.device_fw[:1].isdigit() and update.newer(fw[0], self.device_fw))
+        busy = self.task is not None
+        self.btn_setup.setVisible(newer_program)
+        self.btn_setup.setEnabled(not busy)
+        self.btn_check.setEnabled(not busy)
+        self.btn_search.setEnabled(not busy)
+        self.btn_flash.setEnabled(not busy and fw is not None and self.sure.isChecked())
+        self.btn_cancel.setVisible(busy and not self.app.flashing)
+        self.bar.setVisible(busy)
+        self.found.emit(newer_program or newer_fw)
+
+    def start(self, work, done, device=False):
+        if self.task:
+            return
+        task = Task(work)
+        self.task = task
+        self.locked = device
+        queued = QtCore.Qt.ConnectionType.QueuedConnection
+        task.step.connect(lambda p: self.bar.setValue(int(p * 1000)), queued)
+        task.say.connect(self.status.setText, queued)
+
+        def finished(result, error):
+            self.task = None
+            self.locked = self.app.flashing = False
+            self.bar.setValue(0)
+            done(result, error)
+            self.refresh()
+
+        task.done.connect(finished, queued)
+        self.refresh()
+        task.thread.start()
+
+    def cancel(self):
+        if self.task and not self.app.flashing:
+            self.task.stop = True
+
+    def release_device(self):
+        """Der Flasher braucht den Anschluss fuer sich."""
+        if self.app.busy():
+            self.status.setText("Es läuft noch eine Messung. Bitte kurz warten und noch einmal klicken.")
+            self.app.cancel()
+            return False
+        self.app.device.close()
+        self.app.connected = False
+        self.app.update_status()
+        return True
+
+    # --- Suchen ---------------------------------------------------------
+    def check(self, quiet):
+        def done(result, error):
+            if error is not None:
+                if not quiet:
+                    self.news.setText(f"Keine Verbindung zu GitHub: {error}")
+                return
+            self.release = result
+            if result is None:
+                if not quiet:
+                    self.news.setText("Dort gibt es noch keine Veröffentlichung.")
+                return
+            setup, fw = result["setup"], self.firmware_choice()
+            lines = []
+            if setup and update.newer(setup[0], meta.VERSION):
+                lines.append(f"Neues Programm {setup[0]} verfügbar.")
+            if fw and self.device_fw[:1].isdigit() and update.newer(fw[0], self.device_fw):
+                lines.append(f"Neue Firmware {fw[0]} für dein Gerät verfügbar.")
+            text = "\n".join(lines) or "Programm ist auf dem neuesten Stand."
+            self.news.setText(text + (("\n\n" + result["notes"]) if lines and result["notes"] else ""))
+
+        self.start(lambda task: update.check(), done)
+
+    def search(self):
+        if not self.release_device():
+            return
+
+        def done(info, error):
+            if not info:
+                self.status.setText("Kein Gerät gefunden. Per USB anschließen (Datenkabel) und einschalten.")
+                return
+            if info["mode"] == "bootloader":
+                self.status.setText(f"Gerät an {info['port']} im Bootloader, bereit zum Aufspielen.")
+                return
+            self.set_device(info["text"])
+            self.status.setText(f"Gerät an {info['port']} gefunden.")
+
+        self.start(lambda task: flasher.find(), done, device=True)
+
+    def set_device(self, text):
+        """Versionstext vom Geraet uebernehmen; fremde Firmware zaehlt als sehr alt."""
+        number = flasher.firmware_number(text)
+        self.device_fw = number or "andere (nicht Easy-VNA)"
+        self.refresh()
+
+    # --- Programm -------------------------------------------------------
+    def update_program(self):
+        release = self.release
+        name = release["setup"][1]
+        if QtWidgets.QMessageBox.question(
+                self, "Easy-VNA", f"{name} laden und installieren?\nDas Programm wird dafür beendet."
+        ) != QtWidgets.QMessageBox.StandardButton.Yes:
+            return
+
+        def done(path, error):
+            if error is not None:
+                self.status.setText(str(error))
+                return
+            os.startfile(path)  # nur Windows; Pruefsumme wurde verglichen
+            QtWidgets.QApplication.instance().quit()
+
+        self.start(lambda task: update.download(release, name, task.step.emit), done)
+
+    # --- Firmware -------------------------------------------------------
+    def flash(self):
+        fw = self.firmware_choice()
+        if fw is None or not self.release_device():
+            return
+        version, path = fw
+        if QtWidgets.QMessageBox.question(
+                self, "Firmware aufspielen", f"Firmware {version} jetzt auf das Gerät schreiben?"
+        ) != QtWidgets.QMessageBox.StandardButton.Yes:
+            return
+        release = self.release
+
+        def work(task):
+            file = path
+            if file is None:
+                task.say.emit("Firmware wird geladen …")
+                file = update.download(release, release["firmware"][1], task.step.emit)
+            image = flasher.load_image(file)
+            task.say.emit("Gerät wird gesucht …")
+            info = flasher.find()
+            if info and info["mode"] == "firmware":
+                task.say.emit("Gerät wird in den Bootloader geschaltet …")
+                if flasher.enter_bootloader(info["port"]):
+                    info = flasher.wait("bootloader", 20, lambda: task.stop)
+                else:
+                    info = None
+            if not info or info["mode"] != "bootloader":
+                task.say.emit("Jetzt von Hand: Gerät AUSschalten. Den Multifunktionstaster gedrückt halten und "
+                              "einschalten. Der Bildschirm bleibt schwarz. Ich warte bis zu 2 Minuten.")
+                info = flasher.wait("bootloader", 120, lambda: task.stop)
+            if task.stop:
+                return "Abgebrochen. Es wurde nichts geschrieben."
+            if not info:
+                raise flasher.FlashError("Kein Gerät im Bootloader gefunden. Es wurde nichts geschrieben.")
+            self.app.flashing = True  # ab hier nicht mehr abbrechen
+            task.say.emit("Firmware wird geschrieben. Kabel nicht ziehen, Gerät nicht ausschalten.")
+            flasher.flash(info["port"], image, task.step.emit)
+            task.say.emit("Gerät startet neu …")
+            after = flasher.wait("firmware", 30)
+            if not after or flasher.firmware_number(after["text"]) != version:
+                raise flasher.FlashError("Geschrieben, aber das Gerät meldet die neue Version noch nicht. Bitte "
+                                         "aus- und einschalten, dann „Gerät suchen“.")
+            return after["text"]
+
+        def done(result, error):
+            if error is not None:
+                self.status.setText(f"⚠ {error}")
+                return
+            if result.startswith("Abgebrochen"):
+                self.status.setText(result)
+                return
+            self.set_device(result)
+            self.status.setText("✔ Fertig. Die neue Firmware läuft.")
+
+        self.start(work, done, device=True)

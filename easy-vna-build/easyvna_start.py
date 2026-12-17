@@ -39,7 +39,7 @@ def selftest(out):
 def package_test(out):
     """Prüft die Oberfläche ohne Gerätezugriff."""
     from PySide6 import QtWidgets
-    from easyvna import app, meta
+    from easyvna import app, flasher, meta, updatepage
 
     try:
         import numpy as np
@@ -55,13 +55,17 @@ def package_test(out):
         window = app.Main()
         window.resize(1400, 860)
         window.show()
-        for i in range(len(window.pages)):
+        for i in range(len(window.pages)):  # alle Seiten zeichnen
             window.show_page(i)
             qt.processEvents()
             if window.grab().isNull():
                 raise RuntimeError(f"Seite {i} konnte nicht gezeichnet werden")
         if "LGPLv3" not in meta.ABOUT:
             raise RuntimeError("Lizenzhinweis fehlt")
+        fw = updatepage.bundled_firmware()
+        if fw is None:
+            raise RuntimeError("Firmware fehlt im Paket")
+        flasher.load_image(fw[1])
         window.grab().save(str(out / "lizenzseite.png"))
         (out / "pakettest.txt").write_text(f"OK: {len(window.pages)} Seiten, Lizenzhinweise", encoding="utf-8")
     except Exception:

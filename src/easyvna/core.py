@@ -114,6 +114,23 @@ class Device:
             raise IOError("Das Geraet hat nicht vollstaendig geantwortet.")
         return data
 
+    def firmware_text(self):
+        """Versionszeile der Firmware ('' bei anderer Firmware)."""
+        serial = self.vna.serial
+        old = serial.timeout
+        with serial.lock:
+            serial.timeout = 0.5
+            try:
+                serial.write(bytes(8))
+                time.sleep(0.1)
+                serial.reset_input_buffer()
+                serial.write(b"\rversion\r")
+                text = serial.read(300).decode("latin-1", "replace")
+                serial.reset_input_buffer()
+            finally:
+                serial.timeout = old
+        return next((line.strip() for line in text.splitlines() if "for LiteVNA" in line), "")
+
     def battery(self):
         """Akkuspannung in Volt (Register 0x5C der Easy-VNA-Firmware, Millivolt)."""
         return int.from_bytes(self._ask(bytes((0x11, 0x5C)), 2), "little") / 1000

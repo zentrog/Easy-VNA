@@ -8,9 +8,10 @@ import numpy as np
 from PySide6 import QtCore, QtGui, QtWidgets
 from PySide6.QtCore import Qt
 
-from . import advice, core, texts
+from . import advice, core, texts, update
 from .expert import ExpertPage
 from .pages import AboutPage, DevicePage, HelpPage, LookPage
+from .updatepage import UpdatePage
 from .widgets import button, label, text_window
 from .charts import Chart
 from .theme import T
@@ -852,6 +853,7 @@ class Main(QtWidgets.QMainWindow):
         self.cal = cal if cal is not None else core.Calibration.load_file()
         self.job = None
         self.connected = False
+        self.flashing = False
 
         root = QtWidgets.QWidget()
         self.setCentralWidget(root)
@@ -868,11 +870,12 @@ class Main(QtWidgets.QMainWindow):
         sl.addSpacing(14)
         self.stack = QtWidgets.QStackedWidget()
         self.pages = [AntennaPage(self), CablePage(self), FilterPage(self), CalPage(self), ExpertPage(self),
-                      DevicePage(self), LookPage(self), HelpPage(), AboutPage()]
+                      DevicePage(self), LookPage(self), HelpPage(), AboutPage(), UpdatePage(self)]
+        self.updates = self.pages[-1]
         self.nav = QtWidgets.QButtonGroup(self)
         for i, (name, page) in enumerate(zip(
                 ("Antenne abgleichen", "Kabel prüfen", "Filter / Durchgang", "Kalibrieren", "Experte", "Gerät",
-                 "Aussehen", "Verstehen", "Über Easy-VNA"), self.pages)):
+                 "Aussehen", "Verstehen", "Über Easy-VNA", "Firmware && Updates"), self.pages)):
             if isinstance(page, QtWidgets.QScrollArea):
                 self.stack.addWidget(page)
             else:  # auf kleinen Bildschirmen rollen statt abschneiden
@@ -886,6 +889,10 @@ class Main(QtWidgets.QMainWindow):
             sl.addWidget(b)
         self.nav.buttons()[0].setChecked(True)
         sl.addStretch()
+        self.hint = button("⬆ Neue Fassung verfügbar", lambda: self.nav.buttons()[len(self.pages) - 1].click())
+        self.hint.hide()
+        sl.addWidget(self.hint)
+        self.updates.found.connect(self.hint.setVisible)
         self.cal_state = label(wrap=True)
         self.dev_state = label(wrap=True)
         self.retry = button("Neu verbinden", self.connect_device)
@@ -914,6 +921,8 @@ class Main(QtWidgets.QMainWindow):
             w.update()
 
     def show_page(self, i):
+        if self.flashing:
+            return
         self.cancel()
         if self.stack.currentIndex() == 3:
             self.pages[3].abort()
@@ -944,6 +953,10 @@ class Main(QtWidgets.QMainWindow):
             self.job.stop = True
 
     def run(self, work, done, bar=None, failed=None, preview=None):
+        if self.updates.locked:  # der Anschluss gehoert gerade dem Flasher
+            if failed:
+                failed()
+            return
         if self.job:  # das laufende Haeppchen zuerst beenden lassen
             self.job.stop = True
             QtCore.QTimer.singleShot(150, lambda: self.run(work, done, bar, failed, preview))
@@ -983,8 +996,18 @@ class Main(QtWidgets.QMainWindow):
         job.thread.start()
 
     def connect_device(self):
+        if self.updates.locked:
+            return
         self.dev_state.setText("Verbinde …")
-        self.run(lambda job: True, lambda _r: None)
+
+        def read(_job):
+            return self.device.firmware_text()
+
+        def got(text):
+            if text is not None:
+                self.updates.set_device(text)
+
+        self.run(read, got)
 
     def problem(self, error):
         text = str(error)
@@ -995,6 +1018,10 @@ class Main(QtWidgets.QMainWindow):
         QtWidgets.QMessageBox.warning(self, "Easy-VNA PC", text)
 
     def closeEvent(self, event):
+        if self.flashing:
+            QtWidgets.QMessageBox.information(self, "Easy-VNA PC", "Die Firmware wird gerade geschrieben. Bitte warten.")
+            event.ignore()
+            return
         self.cancel()
         if self.job:
             self.job.thread.join(5)
@@ -1014,4 +1041,6 @@ def main():
     window.resize(1400, 860)
     window.showMaximized()
     QtCore.QTimer.singleShot(200, window.connect_device)
+    if update.auto_enabled():
+        QtCore.QTimer.singleShot(3000, lambda: window.updates.check(True))
     app.exec()

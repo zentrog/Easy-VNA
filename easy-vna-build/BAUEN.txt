@@ -3,8 +3,14 @@ Easy-VNA PC fuer Windows bauen
 Python 3.12 x64, dazu: pip install pyside6==6.12.1 numpy scipy pyserial pyinstaller==6.22.3 pefile
 Im Ordner easy-vna-build:
 
-python -m PyInstaller --noconfirm --windowed --name Easy-VNA --version-file version.txt --paths ..\src easyvna_start.py
+python -m PyInstaller --noconfirm --windowed --name Easy-VNA --version-file version.txt --paths ..\src --add-data "firmware;firmware" easyvna_start.py
 python paket_windows.py dist\Easy-VNA
 
 Pruefen ohne Geraet:  Easy-VNA.exe --pakettest <Ausgabeordner>
 Pruefen mit Geraet:   Easy-VNA.exe --selbsttest <Ausgabeordner>
+
+Im Ordner firmware liegen die aktuelle Firmware (.bin) und SHA256SUMS.txt.
+Installationsprogramm: ISCC.exe easyvna.iss
+
+Veroeffentlichen auf GitHub: Versions-Tag, Anhaenge Easy-VNA-Setup-x.y.exe,
+EasyVNA_LiteVNA64-Vx.y-DE.bin, SHA256SUMS.txt (beide Dateien), Quelltext und Bibliotheksquellen.

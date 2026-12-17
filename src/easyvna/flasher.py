@@ -1,0 +1,151 @@
+"""Geraet suchen und Firmware aufspielen (Zeenko-Bootloader, nur LiteVNA 64).
+
+Das Uebertragungsformat ist das des offenen NanoVNA-V2-Projekts (bootload_firmware.py,
+github.com/nanovna-v2/NanoVNA2-firmware). Der Bootloader selbst wird nie ueberschrieben:
+Abbilder beginnen bei 0x08004000. GPL v3 oder neuer.
+"""
+import hashlib
+import re
+import time
+from pathlib import Path
+
+import serial
+from serial.tools import list_ports
+
+USB_ID = "VID_04B4&PID_0008"
+FLASH_START = 0x08004000
+SETTINGS_START = 0x08050000
+BLOCK = 1200
+REGS = (0xF0, 0xF1, 0xF2, 0xF3, 0xF4)
+
+
+class FlashError(Exception):
+    """Meldung fuer den Anwender."""
+
+
+def ports():
+    """Alle Anschluesse mit der USB-Kennung des Geraets."""
+    found = []
+    for p in list_ports.comports():
+        if (p.vid, p.pid) == (0x04B4, 0x0008) or USB_ID in (p.hwid or "").upper():
+            found.append(p.device)
+    return found
+
+
+def _identity(s):
+    s.write(bytes(8))
+    time.sleep(0.05)
+    s.reset_input_buffer()
+    s.write(b"".join(bytes((0x10, r)) for r in REGS))
+    reply = s.read(len(REGS))
+    return dict(zip(REGS, reply)) if len(reply) == len(REGS) else None
+
+
+def _version(s):
+    """Versionstext der laufenden Easy-VNA-Firmware oder ''."""
+    s.write(bytes(8))
+    time.sleep(0.1)
+    s.reset_input_buffer()
+    s.write(b"\rversion\r")
+    text = s.read(300).decode("latin-1", "replace")
+    return next((line.strip() for line in text.splitlines() if "for LiteVNA" in line), "")
+
+
+def firmware_number(text):
+    """'... V1.1 Dec 17 ...' -> '1.1'; fremde Firmware -> ''."""
+    m = re.search(r"Easy-VNA.*?\bV(\d+(?:\.\d+)+)", text)
+    return m.group(1) if m else ""
+
+
+def probe(port):
+    """Zustand am Anschluss: dict(port, mode, variant, text) oder None. Aendert nichts am Geraet."""
+    try:
+        with serial.Serial(port, 115200, timeout=0.8, write_timeout=2) as s:
+            ident = _identity(s)
+            if ident is None:
+                return None
+            boot = ident[0xF3] == 0xFF
+            return {"port": port, "mode": "bootloader" if boot else "firmware", "variant": ident[0xF0],
+                    "text": "" if boot else _version(s)}
+    except (OSError, serial.SerialException):
+        return None
+
+
+def find(mode=None):
+    for port in ports():
+        info = probe(port)
+        if info and (mode is None or info["mode"] == mode):
+            return info
+    return None
+
+
+def enter_bootloader(port):
+    """Nur Easy-VNA-Firmware kennt den Befehl. True, wenn er angenommen wurde."""
+    try:
+        with serial.Serial(port, 115200, timeout=1, write_timeout=2) as s:
+            s.write(bytes(8))
+            time.sleep(0.2)
+            s.write(b"\rbootloader\r")
+            reply = s.read(200)
+    except (OSError, serial.SerialException):
+        return False
+    return b"entering bootloader" in reply
+
+
+def wait(mode, seconds, cancelled=lambda: False):
+    end = time.monotonic() + seconds
+    while time.monotonic() < end and not cancelled():
+        info = find(mode)
+        if info:
+            return info
+        time.sleep(0.7)
+    return None
+
+
+def check_image(image):
+    """Datei ablehnen, die nicht wie ein Programm fuer 0x08004000 aussieht."""
+    if not 1024 <= len(image) <= SETTINGS_START - FLASH_START:
+        raise FlashError("Die Datei hat keine plausible Größe für eine Firmware.")
+    stack = int.from_bytes(image[0:4], "little")
+    entry = int.from_bytes(image[4:8], "little")
+    if not 0x20000000 < stack <= 0x20038000 or not (FLASH_START <= entry < FLASH_START + len(image) and entry & 1):
+        raise FlashError("Die Datei ist keine Firmware für dieses Gerät.")
+
+
+def load_image(path):
+    """Firmware lesen und gegen die Pruefsummendatei daneben vergleichen."""
+    path = Path(path)
+    image = path.read_bytes()
+    sums = path.with_name("SHA256SUMS.txt")
+    want = None
+    if sums.is_file():
+        for line in sums.read_text(encoding="utf-8").splitlines():
+            parts = line.split()
+            if len(parts) == 2 and parts[1].lstrip("*") == path.name:
+                want = parts[0].lower()
+    if want != hashlib.sha256(image).hexdigest():
+        raise FlashError("Die Prüfsumme der Firmware stimmt nicht. Es wird nichts geschrieben.")
+    check_image(image)
+    return image
+
+
+def flash(port, image, progress=lambda p: None):
+    """Schreiben. Nur im Bootloader und nur bei Geraetevariante 2."""
+    check_image(image)
+    with serial.Serial(port, 115200, timeout=5, write_timeout=5) as s:
+        ident = _identity(s)
+        if ident is None or ident[0xF3] != 0xFF:
+            raise FlashError("Das Gerät ist nicht im Bootloader. Es wurde nichts geschrieben.")
+        if ident[0xF0] != 2:
+            raise FlashError("Dieses Gerät meldet eine andere Bauart. Es wurde nichts geschrieben.")
+        s.write(b"\x22\xe0" + FLASH_START.to_bytes(4, "little"))
+        for offset in range(0, len(image), BLOCK):
+            data = image[offset:offset + BLOCK]
+            packet = b"".join(b"\x28\xe4" + bytes((len(data[i:i + 255]),)) + data[i:i + 255]
+                              for i in range(0, len(data), 255))
+            s.write(packet + b"\x0d")
+            if len(s.read(1)) != 1:
+                raise FlashError("Das Schreiben wurde unterbrochen. Das Gerät im Bootloader lassen (nicht "
+                                 "ausschalten) und noch einmal auf „Firmware aufspielen“ klicken.")
+            progress(min(offset + BLOCK, len(image)) / len(image))
+        s.write(b"\x20\xef\x5e")  # Neustart in die neue Firmware
