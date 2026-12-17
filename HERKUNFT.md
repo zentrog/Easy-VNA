@@ -40,4 +40,4 @@ Bei Weitergabe sind die Bedingungen der GPLv3 einzuhalten. Zugehörigen Quelltex
 
 ## Einzelne Komponenten
 
-Siehe `Easy-VNA-LIZENZEN.md` für Lizenzzuordnung, Versionsangaben und Quelltextverweise.
+Siehe `LIZENZEN.md` für Lizenzzuordnung, Versionsangaben und Quelltextverweise.
