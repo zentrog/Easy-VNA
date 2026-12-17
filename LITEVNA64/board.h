@@ -44,6 +44,7 @@ int  lv_sd_write(const char *name, const void *data, uint32_t len);
 int  lv_sd_read(const char *name, void *data, uint32_t len);
 void dipstick_p2(int range);            /* console `p2` */
 void dipstick_p2_report(void);
+void dipstick_save(int what);          /* console `s1p` / `s2p` / `shot` */
 void dipstick_sd(int restore);         /* console `sdsave` / `sdload` */
 void lv_console_poll(void);            /* run a command the computer has sent, if any */
 void lv_console(const char *s);        /* text to the USB console */
@@ -55,6 +56,12 @@ void lv_backlight(int percent);
 int  lv_keys(void);                    /* jog directions held now (its push cannot be read on this board) */
 int  lv_touch_raw(int *a, int *b);     /* 1 if pressed, with the controller's two 12-bit readings */
 int  lv_vbat_mv(void);
+
+/* A new file STEMnnnn.EXT, written piece by piece. 0 done, errors as lv_sd_write */
+int  lv_sd_new(const char *stem, const char *ext, char name[13]);
+void lv_sd_put(const void *data, uint32_t len);
+int  lv_sd_end(void);
+void lv_sd_dump(const char *name);     /* console `sdget` */
 
 /* The clock: t = { year, month, day, hour, minute, second } */
 int  lv_clock_get(int t[6]);           /* 1 set, 0 not set yet, -1 no 32 kHz crystal */

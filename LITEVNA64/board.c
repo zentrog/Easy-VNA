@@ -23,6 +23,10 @@
 
 int sd_file_write(const char *name, const void *data, uint32_t len);
 int sd_file_read(const char *name, void *data, uint32_t len);
+int sd_stream_new(const char *stem, const char *ext, char name[13]);
+void sd_stream_put(const void *p, uint32_t n);
+int sd_stream_end(void);
+int sd_file_dump(const char *name, void (*out)(const uint8_t *, int, uint32_t));
 
 /* ---------- AetherVNA's main loop ---------- */
 void store_boot(void) {}
@@ -124,6 +128,25 @@ int lv_touch_raw(int *a, int *b)
     return 1;
 }
 int lv_vbat_mv(void) { return (int)(vbat_volts() * 1000.0f); }
+
+/* ---------- files on the SD card ---------- */
+int  lv_sd_new(const char *stem, const char *ext, char name[13]) { return sd_stream_new(stem, ext, name); }
+void lv_sd_put(const void *p, uint32_t n) { sd_stream_put(p, n); }
+int  lv_sd_end(void) { return sd_stream_end(); }
+static void dump_hex(const uint8_t *b, int n, uint32_t size)
+{
+    static const char hex[] = "0123456789abcdef";
+    char line[68]; int k = 0; (void)size;
+    for (int i = 0; i < n; i++) { line[k++] = hex[b[i] >> 4]; line[k++] = hex[b[i] & 15]; }
+    line[k++] = '\r'; line[k++] = '\n'; line[k] = 0;
+    con_puts(line);
+    service();
+}
+void lv_sd_dump(const char *name)                    /* console `sdget`: the file as hex */
+{
+    int e = sd_file_dump(name, dump_hex);
+    con_puts(e ? "sd error\r\n" : "end\r\n");
+}
 
 /* ---------- clock ---------- */
 static int month_days(int y, int mo)

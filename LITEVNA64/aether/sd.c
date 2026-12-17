@@ -215,6 +215,7 @@ static int fw_open(fw_t *f)
 static void fw_sector(fw_t *f)
 {
     if (f->err) return;
+    service();                                       /* long files: the watchdog */
     if (sd_write(clus_lba(f->clus) + f->sec, SEC)) { f->err = 1; return; }
     f->pos = 0; f->sec++;
 }
@@ -310,5 +311,57 @@ int sd_file_read(const char *name, void *data, uint32_t len)
     if (e) return e;
     fr_t r; if (fr_open(&r, name)) return -4;        /* not there */
     if (r.d.size != len || fr_bytes(&r, data, len)) return -3;
+    return 0;
+}
+
+static fw_t stream;
+static char stream_name[13];
+static uint8_t stream_open;
+/* stem (4 characters) + the first free number + ext, e.g. MESS0001.S2P */
+int sd_stream_new(const char *stem, const char *ext, char name[13])
+{
+    static uint16_t from = 1;
+    stream_open = 0;
+    int e = card_open();
+    if (e) return e;
+    uint16_t n = from;
+    for (int tries = 0;; tries++, n = (uint16_t)(n % 9999 + 1)) {
+        int k = 0;
+        for (; k < 4; k++) name[k] = stem[k];
+        for (int d = 1000; d; d /= 10) name[k++] = (char)('0' + n / d % 10);
+        name[k++] = '.';
+        for (int i = 0; i < 3 && ext[i]; i++) name[k++] = ext[i];
+        name[k] = 0;
+        dirent_t de;
+        int r = dir_find(name, &de);
+        if (r == -1) break;                          /* free */
+        if (r == -2 || tries >= 9999) return -3;
+        service();
+    }
+    from = 1;                                        /* the card may be another one next time */
+    for (int k = 0; k < 13; k++) stream_name[k] = name[k];
+    if (fw_open(&stream)) return -3;
+    stream_open = 1;
+    return 0;
+}
+void sd_stream_put(const void *p, uint32_t n) { if (stream_open) fw_bytes(&stream, p, n); }
+int sd_stream_end(void)
+{
+    if (!stream_open) return -3;
+    stream_open = 0;
+    return fw_close(&stream, stream_name) ? -3 : 0;
+}
+int sd_file_dump(const char *name, void (*out)(const uint8_t *, int, uint32_t))
+{
+    int e = card_open();
+    if (e) return e;
+    fr_t r; if (fr_open(&r, name)) return -4;
+    uint8_t b[32];
+    for (uint32_t left = r.d.size; left;) {
+        int n = left < sizeof b ? (int)left : (int)sizeof b;
+        if (fr_bytes(&r, b, (uint32_t)n)) return -3;
+        out(b, n, r.d.size);
+        left -= (uint32_t)n;
+    }
     return 0;
 }

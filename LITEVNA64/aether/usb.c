@@ -394,8 +394,11 @@ static void tx_kick(void)
 /* Called from the main loop only: run a received line, then accept the next. */
 void usb_take_line(void)
 {
-    if (!line_ready) return;
+    static uint8_t running;      /* DipStick: a command that measures polls the console; not the same line again */
+    if (!line_ready || running) return;
+    running = 1;
     console_line(rx_line);
+    running = 0;
     con_puts("ch> ");
     rx_len = 0; line_ready = 0;
     ep_set_rx(2, RX_VALID);

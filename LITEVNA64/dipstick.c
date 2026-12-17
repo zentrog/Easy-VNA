@@ -788,6 +788,15 @@ void dipstick_p2_report(void) {
     lv_console(line);
   }
 }
+// The console's `s1p`, `s2p`, `shot`
+void dipstick_save(int what) {
+  if (state != 1) return;
+  int e = what == 1 ? dt_save_s1p() : what == 2 ? dt_save_s2p() : dt_save_shot();
+  char line[40], *p = p2_str(line, e ? "sd error " : "saved ");
+  p = p2_str(p, dt_toast ? dt_toast : dt_file); p2_str(p, "\r\n");
+  lv_console(line);
+  U.dirty = true;
+}
 // The console's `sdsave` / `sdload`: the same as the two entries under Settings
 void dipstick_sd(int restore) {
   if (state != 1) return;

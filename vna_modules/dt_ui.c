@@ -55,6 +55,9 @@ enum { CK_DAY, CK_MONTH, CK_YEAR, CK_HOUR, CK_MIN, CK_SAVE, CK_COUNT };
 static int16_t p2_s11[P2_POINTS], p2_s21[P2_POINTS];
 static dt_p2_t p2m;
 static uint8_t p2_mk = P2_POINTS / 2, p2_hold, p2_step_no, p2_err;
+static const char *dt_toast;            // shown as the title until the next input
+static char dt_file[16];                // the last file written
+static dt_flush_t dt_out;               // where dt_render's picture goes (0: the screen)
 static int ck_t[6];              // year, month, day, hour, minute, second being edited
 static uint8_t ck_edit, ck_set;  // UP/DOWN change the row; the clock has been set
 #endif
@@ -90,7 +93,7 @@ static const struct { const char *name; freq_t f; } dt_loss_tbl[] = {
 // level down, under Advanced, so new ones never crowd the first screen.
 enum { M_CHECK, M_MULTI, M_TUNE, M_SWR, M_CABLE, M_SAVED, M_CAL, M_ADV, M_SETTINGS, M_COUNT };
 #ifdef DT_LITEVNA
-enum { A_SMITH, A_RX, A_COAXT, A_PORT2, A_COUNT };
+enum { A_SMITH, A_RX, A_COAXT, A_PORT2, A_S1P, A_COUNT };
 #else
 enum { A_SMITH, A_RX, A_COAXT, A_COUNT };
 #endif   // the SWR Chart is on the main menu: an SWR curve is a beginner's view too
@@ -459,6 +462,7 @@ static const char *const dt_adv_notes[] = {
   TR("A cable's impedance (Z0) from open and shorted readings, and its VF if you know the length.", "Impedanz Z0 eines Kabels aus Leerlauf und Kurzschluss, mit L\205nge auch der VF."),
 #ifdef DT_LITEVNA
   TR("Both ports: S11 and S21 from 50 kHz to 6.3 GHz, for filters, cables and attenuators.", "Beide Anschl\207sse: S11 und S21 von 50 kHz bis 6,3 GHz, f\207r Filter, Kabel und D\205mpfungsglieder."),
+  TR("A fresh sweep of the band, as a Touchstone file on the SD card.", "Frische Messung des Bandes als Touchstone-Datei auf die SD-Karte."),
 #endif
 };
 _Static_assert(sizeof dt_adv_notes / sizeof dt_adv_notes[0] == A_COUNT, "one note per Advanced entry");
@@ -469,7 +473,8 @@ static const char *dt_help_text(uint8_t view) {
 #ifdef DT_LITEVNA
   case V_PORT2:    return TR("#TWO PORTS\nS11 is what comes back into port 1, S21 what arrives at port 2.\n", "#ZWEI-PORT\nS11 ist, was zu Port 1 zur\207ckkommt, S21, was an Port 2 ankommt.\n")
                           TR("RANGE changes the frequencies, CAL calibrates that range. UP and DOWN on the jog move the marker, pushing it holds the picture.\n", "BEREICH w\205hlt die Frequenzen, KALIB. kalibriert diesen Bereich. Der Taster verschiebt den Marker, Dr\207cken h\205lt das Bild an.\n")
-                          TR("Only port 1 sends: for the other direction turn the part round.", "Nur Port 1 sendet: f\207r die Gegenrichtung das Bauteil umdrehen.");
+                          TR("Only port 1 sends: for the other direction turn the part round.\n", "Nur Port 1 sendet: f\207r die Gegenrichtung das Bauteil umdrehen.\n")
+                          TR("SD saves a S2P file and a picture. A tap on the status bar, right side, saves a picture on any screen.", "SD speichert S2P-Datei und Bild. Antippen der Statusleiste rechts speichert auf jeder Seite ein Bild.");
 #endif
   case V_ADV:      return TR("#ADVANCED\nThe screens here go further than SWR: the Smith chart and R + jX across the band, each with a marker, and Coax Test for a cable's impedance.\n", "#ERWEITERT\nDiese Seiten gehen \207ber SWR hinaus: Smith-Diagramm und R + jX \207ber das Band mit Marker sowie der Koax-Test f\207r die Kabelimpedanz.\n")
 #ifdef DT_LITEVNA
@@ -609,7 +614,99 @@ static void p2_model(void) {
     if (g >= 0.98f) p2_str(q, "> 99"); else p2_num(q, (1 + g) / (1 - g), 2);
   }
   p2m.mk_freq = freq; p2m.mk_s11 = s11; p2m.mk_swr = swr; p2m.mk_s21 = s21;
-  dt_set_keys(TR("BACK", "ZUR\212CK"), TR("RANGE", "BEREICH"), TR("CAL", "KALIB."), p2_hold ? TR("RUN", "WEITER") : TR("HOLD", "HALT"));
+  dt_set_keys(TR("BACK", "ZUR\212CK"), TR("RANGE", "BEREICH"), TR("CAL", "KALIB."), "SD");
+  M.keys[4] = p2_hold ? TR("RUN", "WEITER") : TR("HOLD", "HALT");
+}
+// ---------- files on the SD card ----------
+static void dt_render(void);
+static const char *ex_error(int e) {
+  return e == -1 ? TR("NO SD CARD", "KEINE SD-KARTE") : e == -2 ? TR("NOT FAT32", "NICHT FAT32") : TR("SD ERROR", "SD-FEHLER");
+}
+static char *ex_uint(char *p, uint64_t v) {
+  char t[21]; int k = 0;
+  do t[k++] = (char)('0' + (int)(v % 10)); while (v /= 10);
+  while (k) *p++ = t[--k];
+  *p = 0; return p;
+}
+static char *ex_float(char *p, float v) {        // " -0.123456"
+  *p++ = ' ';
+  if (v < 0) { *p++ = '-'; v = -v; }
+  if (!(v < 1e6f)) v = 1e6f;
+  uint32_t ip = (uint32_t)v, fr = (uint32_t)((v - (float)ip) * 1e6f + 0.5f);
+  if (fr >= 1000000) { ip++; fr -= 1000000; }
+  p = ex_uint(p, ip); *p++ = '.';
+  for (uint32_t d = 100000; d; d /= 10) *p++ = (char)('0' + fr / d % 10);
+  *p = 0; return p;
+}
+static void ex_line(const char *s) { lv_sd_put(s, strlen(s)); }
+static void ex_header(const char *cal) {
+  char line[80], *p; int t[6];
+  ex_line("! DipStick LiteVNA 64\r\n");
+  if (lv_clock_get(t) == 1) {
+    p = p2_str(line, "! "); p = ex_uint(p, t[0]); *p++ = '-'; p = dt_2(p, t[1]); *p++ = '-'; p = dt_2(p, t[2]);
+    *p++ = ' '; p = dt_2(p, t[3]); *p++ = ':'; p = dt_2(p, t[4]); p2_str(p, "\r\n"); ex_line(line);
+  }
+  ex_line(cal);
+}
+static int ex_end(void) {
+  int e = lv_sd_end();
+  dt_toast = e ? ex_error(e) : dt_file;
+  return e;
+}
+// Two ports: one complete sweep (or the held one). S12 and S22 are not measured: zeros.
+static int dt_save_s2p(void) {
+  if (U.view == V_PORT2 && !p2_hold) { while (!p2_step()) lv_console_poll(); }
+  if (!p2_have()) { dt_toast = TR("NOTHING MEASURED", "KEINE MESSUNG"); return -1; }
+  if (p2_bad()) { dt_toast = TR("NO SIGNAL", "MESSFEHLER"); return -1; }
+  int e = lv_sd_new("MESS", "S2P", dt_file);
+  if (e) { dt_toast = ex_error(e); return e; }
+  ex_header(p2_cal_ok() ? "! calibrated (ideal OSLT standards)\r\n" : "! NOT CALIBRATED: raw ratios\r\n");
+  ex_line("! S12 and S22 are not measured (written as 0)\r\n# HZ S RI R 50\r\n");
+  for (int i = 0; i < P2_POINTS; i++) {
+    char line[96], *p = ex_uint(line, p2_freq(i)); float v[4];
+    p2_get(i, v);
+    for (int k = 0; k < 4; k++) p = ex_float(p, v[k]);
+    p2_str(p, " 0 0 0 0\r\n"); ex_line(line);
+  }
+  return ex_end();
+}
+// One port: a fresh sweep of what DipStick is looking at
+static int dt_save_s1p(void) {
+  sweep(false);
+  if (sweep_failed) { dt_toast = TR("NO SIGNAL", "MESSFEHLER"); return -1; }
+  int e = lv_sd_new("MESS", "S1P", dt_file);
+  if (e) { dt_toast = ex_error(e); return e; }
+  ex_header((cal_status & CALSTAT_APPLY) ? "! calibrated\r\n" : "! NOT CALIBRATED: raw ratios\r\n");
+  ex_line("# HZ S RI R 50\r\n");
+  for (int i = 0; i < sweep_points; i++) {
+    char line[64], *p = ex_uint(line, getFrequency(i));
+    p = ex_float(p, measured[0][i][0]); p = ex_float(p, measured[0][i][1]);
+    p2_str(p, "\r\n"); ex_line(line);
+  }
+  return ex_end();
+}
+// The screen as a 16-bit BMP, drawn once more into the file
+static void dt_shot_flush(int y, int h, const uint16_t *buf) {
+  uint16_t *w = (uint16_t *)buf; (void)y;
+  for (int i = 0; i < DT_W * h; i++) w[i] = (uint16_t)(w[i] << 8 | w[i] >> 8);   // drawn byte-swapped for the panel
+  lv_sd_put(w, (uint32_t)DT_W * h * 2);
+}
+static void ex_le(uint8_t *p, uint32_t v) { p[0] = v; p[1] = v >> 8; p[2] = v >> 16; p[3] = v >> 24; }
+static int dt_save_shot(void) {
+  dt_toast = NULL;
+  int e = lv_sd_new("BILD", "BMP", dt_file);
+  if (!e) {
+    uint8_t h[66] = {'B', 'M'};
+    ex_le(h + 2, 66 + DT_W * DT_H * 2); ex_le(h + 10, 66); ex_le(h + 14, 40);
+    ex_le(h + 18, DT_W); ex_le(h + 22, (uint32_t)-DT_H);          // top line first
+    h[26] = 1; h[28] = 16; h[30] = 3; ex_le(h + 34, DT_W * DT_H * 2);
+    ex_le(h + 54, 0xF800); ex_le(h + 58, 0x07E0); ex_le(h + 62, 0x001F);
+    lv_sd_put(h, sizeof h);
+    dt_out = dt_shot_flush; dt_render(); dt_out = 0;
+    e = ex_end();
+  } else dt_toast = ex_error(e);
+  U.dirty = true;
+  return e;
 }
 static void dt_p2_enter(void) { p2_hold = 0; p2_open(); dt_go(V_PORT2, 0); }
 static void p2_hold_toggle(void) { if (!p2_hold && !p2_have()) return; if (!p2_hold) p2_values(); p2_hold = !p2_hold; U.dirty = true; }
@@ -639,7 +736,7 @@ void dt_p2_run(void) {
 }
 #endif
 
-static void dt_build_model(void) {
+static void dt_build_screen(void) {
   memset(&M, 0, sizeof M);
   M.theme = DT_THEME_IDX;
   M.battery = dt_battery_pct();
@@ -698,6 +795,8 @@ static void dt_build_model(void) {
 #ifdef DT_LITEVNA
     M.items[A_PORT2].label = TR("Two Ports", "Zwei-Port");
     M.items[A_PORT2].value = "S11, S21";
+    M.items[A_S1P].label = TR("S1P to SD", "S1P auf SD");
+    M.items[A_S1P].value = dt_band >= 0 ? dt_bands[dt_band].name : NULL;
 #endif
     M.n_items = A_COUNT;
     M.note = dt_adv_notes[U.sel < A_COUNT ? U.sel : 0];
@@ -1121,6 +1220,13 @@ static void dt_flush(int y, int h, const uint16_t *buf) {
   lcd_bulk(0, y, DT_DW, h);   // real pixels (the same as DT_W on the H4)
 }
 
+static void dt_build_model(void) {
+  dt_build_screen();
+#ifdef DT_LITEVNA
+  if (dt_toast) M.title = dt_toast;
+#endif
+}
+
 static void dt_render(void) {
   // DipStick's own drawing memory. (It used to borrow the classic plot's
   // trace_index, but that shrinks with the point count: about 4 KB at 201.)
@@ -1133,7 +1239,11 @@ static void dt_render(void) {
   DT_STEP(" model ok scr%d stars%d", M.screen, M.stars);
   dt_screen_build(&M);
   DT_STEP(" built %d prims ovf%d", dt_gfx_prim_count(), dt_gfx_overflow());
+  #ifdef DT_LITEVNA
+  dt_gfx_render(0, DT_H, spi_buffer, SPI_BUFFER_SIZE, dt_out ? dt_out : dt_flush);
+#else
   dt_gfx_render(0, DT_H, spi_buffer, SPI_BUFFER_SIZE, dt_flush);
+#endif
   DT_STEP(" rendered");
 #ifdef DT_DEBUG
   dt_dbg_renders++;
@@ -2018,6 +2128,7 @@ static void dt_select(void) {
     if (U.sel == A_COAXT) { U.cx_step = 0; U.cx_err = 0; if (!U.cx_lstep) U.cx_lstep = 1; dt_go(V_COAXT, 0); }
 #ifdef DT_LITEVNA
     else if (U.sel == A_PORT2) dt_p2_enter();
+    else if (U.sel == A_S1P) { dt_save_s1p(); U.dirty = true; }
 #endif
     else if (U.sel < A_COAXT) { U.chart_adv = 1; dt_chart_open(DT_CHART_SMITH + U.sel - A_SMITH); }
     break;
@@ -2170,7 +2281,8 @@ static void dt_key(int k) {
     if (k == 0) dt_back();
     if (k == 1) { p2_set_range(p2_range() + 1); p2_hold = 0; U.dirty = true; }
     if (k == 2) { p2_step_no = 0; p2_err = 0; dt_go(V_PORT2_CAL, 0); }
-    if (k == 3) p2_hold_toggle();
+    if (k == 3) { dt_save_s2p(); if (dt_toast == dt_file) { const char *t = dt_toast; dt_save_shot(); if (dt_toast == dt_file) dt_toast = t; } U.dirty = true; }
+    if (k == 4) p2_hold_toggle();
     break;
   case V_PORT2_CAL:
     if (k == 0) dt_back();
@@ -2335,6 +2447,9 @@ static void dt_touch(int lx, int ly) {
   int x, y;
   dt_touch_to_portrait(lx, ly, &x, &y);
   if (y < DT_STATUS_H && x < DT_W / 2) { dt_help_open(); return; }   // tap the title: help
+#ifdef DT_LITEVNA
+  if (y < DT_STATUS_H) { dt_save_shot(); return; }   // tap the status bar on the right: screenshot to SD
+#endif
   if (y >= DT_KEYS_Y) {
     dt_build_model();                              // key layout for this view
     int k = dt_key_at(&M, x);
@@ -2425,6 +2540,9 @@ static void dt_jog_hold(int d) {
 }
 
 static void dt_ui_input(void) {
+#ifdef DT_LITEVNA
+  if (dt_toast && operation_requested) { dt_toast = NULL; U.dirty = true; }
+#endif
   if (operation_requested & OP_LEVER) {
     uint16_t status = btn_check();
     if (status & EVT_BUTTON_SINGLE_CLICK) {
