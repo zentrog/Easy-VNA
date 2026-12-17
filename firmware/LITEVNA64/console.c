@@ -1,0 +1,108 @@
+/*
+ * DipStick for the LiteVNA 64: the USB console (a serial port, plain text).
+ * AetherVNA's usb.c hands each line typed to console_line(). Only what a
+ * DipStick user or tester needs is here; AetherVNA's measurement commands
+ * belong to AetherVNA's own firmware.
+ * GPL v3 or later, like DipStick and AetherVNA.
+ */
+#include "aether/hw.h"
+#include "board.h"
+
+#ifndef DT_BUILD
+#define DT_BUILD "unknown"
+#endif
+
+static void clock_line(void)
+{
+    int t[6], r = lv_clock_get(t);
+    if (r < 0) { con_puts("error: no clock crystal\r\n"); return; }
+    if (!r) { con_puts("time not set; use: time 2026-12-31 23:59:00\r\n"); return; }
+    char s[] = "0000-00-00 00:00:00\r\n";
+    static const uint8_t at[6] = { 0, 5, 8, 11, 14, 17 };
+    for (int i = 0; i < 6; i++) for (int k = (i ? 1 : 3), v = t[i]; k >= 0; k--, v /= 10) s[at[i] + k] = (char)('0' + v % 10);
+    con_puts(s);
+}
+/* "2026-12-31 23:59[:00]": numbers in order, anything else separates them */
+static void clock_set(const char *a)
+{
+    int t[6] = { 0 }, n = 0;
+    while (*a && n < 6) {
+        if (*a < '0' || *a > '9') { a++; continue; }
+        int v = 0; while (*a >= '0' && *a <= '9' && v < 100000) v = v * 10 + (*a++ - '0');
+        t[n++] = v;
+    }
+    if (n < 5 || lv_clock_set(t)) con_puts("error: use: time 2026-12-31 23:59:00\r\n");
+    else clock_line();
+}
+
+static int streq(const char *a, const char *b) { while (*a && *a == *b) a++, b++; return *a == *b; }
+
+void console_line(char *line)
+{
+    while (*line == ' ') line++;
+    char *e = line;
+    while (*e && *e != ' ') e++;
+    char *args = *e ? e + 1 : e;
+    *e = 0;
+    if (!*line) return;
+    if (streq(line, "help")) {
+        con_puts("version     what is running\r\n"
+                 "capture     the screen as text (AetherVNA's host/screenshot.py makes a PNG)\r\n"
+                 "usb         what the USB link has been through\r\n"
+                 "time        clock: \"time\" shows it, \"time 2026-12-31 23:59:00\" sets it\r\n"
+                 "sweep       failed and doubtful points of the last sweep\r\n"
+                 "p2 [0-5]    open the two-port screen (with a range)\r\n"
+                 "p2info      its readings\r\n"
+                 "s1p | s2p   measurement as a Touchstone file on the SD card\r\n"
+                 "shot        screenshot (BMP) on the SD card\r\n"
+                 "sdget NAME  a file from the card, as hex\r\n"
+                 "sdsave      calibrations to the SD card\r\n"
+                 "sdload      calibrations from the SD card\r\n"
+                 "erase       forget every Easy-VNA setting and calibration\r\n"
+                 "bootloader  restart ready for a firmware file\r\n"
+                 "reset       restart\r\n");
+    }
+    else if (streq(line, "version")) con_puts("Easy-VNA for LiteVNA 64 (DO1ANB, based on DipStick) " DT_BUILD " " __DATE__ " " __TIME__ " (hardware layer: AetherVNA)\r\n");
+    else if (streq(line, "usb")) usb_report();
+    else if (streq(line, "time")) { while (*args == ' ') args++; if (*args) clock_set(args); else clock_line(); }
+    else if (streq(line, "sweep")) dipstick_sweep_report();
+    else if (streq(line, "p2")) { while (*args == ' ') args++; dipstick_p2(*args >= '0' && *args <= '5' ? *args - '0' : -1); }
+    else if (streq(line, "p2info")) dipstick_p2_report();
+    else if (streq(line, "s1p")) dipstick_save(1);
+    else if (streq(line, "s2p")) dipstick_save(2);
+    else if (streq(line, "shot")) dipstick_save(0);
+    else if (streq(line, "sdget")) { while (*args == ' ') args++; lv_sd_dump(args); }
+    else if (streq(line, "sdsave")) dipstick_sd(0);
+    else if (streq(line, "sdload")) dipstick_sd(1);
+    else if (streq(line, "capture")) dipstick_screenshot();
+    else if (streq(line, "erase")) { dipstick_erase_all(); con_puts("erased; restart to begin afresh\r\n"); }
+    else if (streq(line, "bootloader") || streq(line, "reset")) {
+        if (jog_pressed()) { con_puts("error: the jog is pressed; a reset now would start the ROM bootloader\r\n"); return; }
+        if (streq(line, "bootloader")) { con_puts("entering bootloader\r\n"); enter_bootloader(); }
+        con_flush(); SCB_AIRCR = 0x05FA0004;
+    }
+#ifdef LV_INFO_ONLY
+    else if (streq(line, "dump")) {                  // info file only: dump <hex address> <hex length>, flash and option bytes, read only
+        uint32_t v[2] = {0, 0};
+        for (int i = 0; i < 2; i++) {
+            while (*args == ' ') args++;
+            for (; *args && *args != ' '; args++) {
+                char c = *args; uint32_t d = c >= '0' && c <= '9' ? (uint32_t)(c - '0') : c >= 'a' && c <= 'f' ? (uint32_t)(c - 'a' + 10) : c >= 'A' && c <= 'F' ? (uint32_t)(c - 'A' + 10) : 0;
+                v[i] = (v[i] << 4) | d;
+            }
+        }
+        uint32_t a = v[0], end = v[0] + v[1];
+        int in_flash = a >= 0x08000000u && end <= 0x08100000u && end >= a, in_ob = a >= 0x1FFFF800u && end <= 0x1FFFF830u && end >= a;
+        if (!in_flash && !in_ob) { con_puts("error: outside the flash and the option bytes\r\n"); return; }
+        static const char hex[] = "0123456789abcdef";
+        while (a < end) {
+            char out[70]; int n = 0;
+            for (int i = 0; i < 32 && a < end; i++, a++) { uint8_t b = *(volatile uint8_t *)a; out[n++] = hex[b >> 4]; out[n++] = hex[b & 15]; }
+            out[n++] = '\r'; out[n++] = '\n'; out[n] = 0;
+            con_puts(out); con_flush(); wdt_feed();
+        }
+        con_puts("end\r\n");
+    }
+#endif
+    else { con_puts(line); con_puts("?\r\n"); }
+}

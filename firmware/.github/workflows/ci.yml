@@ -1,0 +1,110 @@
+# Every push and pull request: build the H4 firmware (the linker stops the
+# build if flash or fixed RAM go over their limits), build DipStick Lite for
+# the 2.8" NanoVNA-H, and run both PC simulators.
+name: Build and test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install the ARM toolchain
+        run: sudo apt-get update && sudo apt-get install -y gcc-arm-none-eabi
+
+      - name: Build NanoVNA-H4 firmware
+        run: make -j"$(nproc)" TARGET=F303
+
+      - name: Size report
+        run: |
+          arm-none-eabi-size build/H4.elf
+          heap=$(grep -oP '0x[0-9a-f]+(?=\s+__heap_base__ = )' build/H4.map | head -1)
+          ram=$(( heap - 0x20000000 ))
+          bin=$(stat -c %s build/H4.bin)
+          echo "### Size" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Firmware: $bin bytes (limit 186368, before the calibration area)" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Fixed RAM: $ram bytes (limit 32768, guaranteed on 128 KB-reporting H4s)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Run the simulator tests
+        working-directory: tools/sim
+        env:
+          ASAN_OPTIONS: detect_leaks=0
+        run: |
+          gcc -O1 -g -w -fsanitize=address,undefined -fno-sanitize=object-size -fno-sanitize-recover=undefined -I../.. -I../../vna_modules -o dt_sim dt_sim.c \
+              ../../vna_modules/dt_screens.c ../../vna_modules/dt_gfx.c ../../vna_modules/dt_fonts.c -lm
+          mkdir -p out
+          ./dt_sim --check h4_golden.txt | tee sim.log
+          grep -q "ALL PASSED" sim.log
+
+      - name: Run the simulator tests for the NanoVNA V2_2 port (DT_V2)
+        working-directory: tools/sim
+        env:
+          ASAN_OPTIONS: detect_leaks=0
+        run: |
+          gcc -O1 -g -w -fsanitize=address,undefined -fno-sanitize=object-size -fno-sanitize-recover=undefined -DDT_V2 -I../.. -I../../vna_modules -o dt_sim_v2 dt_sim.c \
+              ../../vna_modules/dt_screens.c ../../vna_modules/dt_gfx.c ../../vna_modules/dt_fonts.c -lm
+          mkdir -p out
+          ./dt_sim_v2 | tee sim_v2.log
+          grep -q "ALL PASSED" sim_v2.log
+
+      - name: Run the simulator tests for the NanoVNA-F V2 port (DT_FV2)
+        working-directory: tools/sim
+        env:
+          ASAN_OPTIONS: detect_leaks=0
+        run: |
+          gcc -O1 -g -w -fsanitize=address,undefined -fno-sanitize=object-size -fno-sanitize-recover=undefined -DDT_V2 -DDT_FV2 -DDT_SCALE2=3 -I../.. -I../../vna_modules -I../../NANOVNA_F_V2 -o dt_sim_fv2 dt_sim.c \
+              ../../vna_modules/dt_screens.c ../../vna_modules/dt_gfx.c ../../NANOVNA_F_V2/dt_fonts_x15.c -lm
+          mkdir -p out
+          ./dt_sim_fv2 | tee sim_fv2.log
+          grep -q "ALL PASSED" sim_fv2.log
+
+      - name: Run the DipStick Lite simulator tests
+        working-directory: tools/sim
+        env:
+          ASAN_OPTIONS: detect_leaks=0
+        run: |
+          gcc -O1 -g -w -fsanitize=address,undefined -fno-sanitize=object-size -fno-sanitize-recover=undefined -o dtl_sim dtl_sim.c -lm
+          mkdir -p out_lite
+          ./dtl_sim --check lite_golden.txt | tee sim_lite.log
+          grep -q "ALL PASSED" sim_lite.log
+
+      - name: Run the calibration storage tests (H and H4 flash layouts)
+        working-directory: tools/sim
+        run: |
+          gcc -O1 -w -Istub -I../.. -I../../vna_modules -o storage_test storage_test.c -lm
+          gcc -O1 -w -DNANOVNA_F303 -Istub -I../.. -I../../vna_modules -o storage_test_h4 storage_test.c -lm
+          ./storage_test
+          ./storage_test_h4
+
+      - name: Build DipStick Lite (NanoVNA-H)
+        run: |
+          cp build/H4.bin H4.bin
+          make clean
+          make -j"$(nproc)" TARGET=F072
+          arm-none-eabi-size build/H.elf
+          echo "- DipStick Lite: $(stat -c %s build/H.bin) bytes" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: DipStick Lite size report and symbol contract
+        run: tools/check_lite.sh build/H.elf
+
+      - name: Build DipStick Lite debug image (dtlog, dtstack)
+        run: make -j"$(nproc)" TARGET=F072 DT_DEBUG=1 BUILDDIR=build_dbg
+
+      - name: Keep the firmware and screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: firmware-and-screens
+          path: |
+            H4.bin
+            build/H.bin
+            tools/sim/out/
+            tools/sim/out_lite/
+          retention-days: 14
