@@ -387,6 +387,9 @@ static void dt_saved_delete(int i) {
 
 // Save the current Antenna Check result; returns its list position or -1
 static int dt_saved_add(void) {
+#ifdef DT_LITEVNA
+  if (sweep_failed) return -1;                     // the status bar says why
+#endif
   if (!U.have || !(U.res.flags & DTM_VALID) || (U.res.flags & DTM_OPEN) || dt_band < 0) return -1;
   int n = dt_saved_count();
   uint16_t seq = 0;
@@ -442,13 +445,21 @@ _Static_assert(sizeof dt_adv_notes / sizeof dt_adv_notes[0] == A_COUNT, "one not
 static const char *dt_help_text(uint8_t view) {
   switch (view) {
   case V_ADV:      return TR("#ADVANCED\nThe screens here go further than SWR: the Smith chart and R + jX across the band, each with a marker, and Coax Test for a cable's impedance.\n", "#ERWEITERT\nDiese Seiten gehen \207ber SWR hinaus: Smith-Diagramm und R + jX \207ber das Band mit Marker sowie der Koax-Test f\207r die Kabelimpedanz.\n")
+#ifdef DT_LITEVNA
+                          TR("Nothing here is needed to check an antenna. Antenna Check does that. Hold the jog left, or press MENU, to return to the main menu.", "Zum Pr\207fen einer Antenne nicht n\206tig, das macht die Antennenpr\207fung. Taster links halten oder MEN\212 f\207hrt zum Hauptmen\207.");
+#else
                           TR("Nothing here is needed to check an antenna. Antenna Check does that. Hold the push, or press MENU, to return to the main menu.", "Zum Pr\207fen einer Antenne nicht n\206tig, das macht die Antennenpr\207fung. Taster halten oder MEN\212 f\207hrt zum Hauptmen\207.");
+#endif
   case V_MENU:     return
 #ifdef DT_FV2
                           "#GETTING AROUND\nThe left and right keys move (hold one to keep going), the middle key opens. Hold the middle key to go back. Where a screen says jog, it means those keys.\n"
                           "You can also tap rows and the keys along the bottom. Tap a title with a ? for its help page.\n"
 #else
+#ifdef DT_LITEVNA
+                          TR("#GETTING AROUND\nJog left or right moves. Hold right to open, hold left to go back. You can also tap rows and the keys along the bottom. A title with a ? has help.\n", "#BEDIENUNG\nTaster links/rechts bewegt. Rechts halten \206ffnet, links halten geht zur\207ck. Zeilen und Tasten sind antippbar. Titel mit ? \206ffnet die Hilfe.\n")
+#else
                           TR("#GETTING AROUND\nRoll the jog to move (hold it to keep going), push it to open. Hold the push to go back. You can also tap rows and the keys along the bottom. Tap a title with a ? for its help page.\n", "#BEDIENUNG\nTaster kippen bewegt (halten l\205uft weiter), dr\207cken \206ffnet, lange dr\207cken geht zur\207ck. Zeilen und Tasten sind antippbar. Titel mit ? \206ffnet die Hilfe.\n")
+#endif
 #endif
 #ifdef DT_V2
                           TR("#FIRST TIME\nCalibrate once per range with the OPEN, SHORT and LOAD from the box. Until then no reading can be trusted.", "#ERSTER START\nJeden Bereich einmal mit OFFEN, KURZSCHLUSS und DUMMYLOAD aus dem Zubeh\206r kalibrieren. Vorher ist kein Wert verl\205sslich.");
@@ -458,7 +469,11 @@ static const char *dt_help_text(uint8_t view) {
   // (a paragraph must stay under 200 characters, and a page must fit above the keys: the simulator checks both)
   case V_CHECK:    return TR("#ANTENNA CHECK\nThe big number is the SWR at your TARGET, rated GOOD / OK / HIGH and with up to five squares. BEST SWR is the lowest point of the sweep and where it is.\n", "#ANTENNENPR\212FUNG\nDie gro\213e Zahl ist das SWR am ZIEL: GUT / OK / HOCH, bis zu f\207nf Quadrate. BESTES SWR ist der tiefste Punkt der Messung.\n")
                           TR("#TARGET AND MODE\nMODE is what you'll use the band for (CW, DIGITAL, SSB, AM, FM). TARGET moves to the middle of that part of the band plan for your ITU region (Settings).\n", "#ZIEL UND BETRIEBSART\nBETRIEBSART: CW, DIGITAL, SSB, AM, FM. Das ZIEL springt in die Mitte dieses Bandplan-Teils (ITU-Region).\n")
+#ifdef DT_LITEVNA
+                          TR("Hold the jog right or tap MODE for the next mode. Jog left or right nudges the TARGET, or tap it to type a frequency.\n", "Taster rechts halten: n\205chste Art. Kippen verschiebt das ZIEL, Antippen: Eingabe.\n")
+#else
                           TR("Push the jog or tap MODE for the next mode. Roll the jog to nudge the TARGET, or tap it to type an exact frequency; RESET there puts it back.\n", "Taster dr\207cken: n\205chste Art. Kippen verschiebt das ZIEL, Antippen: Eingabe.\n")
+#endif
                           TR("#TRIMMING\nSHORTEN: the dip is below your target, so the antenna is too long. LENGTHEN: it is too short.\n", "#ABGLEICH\nK\212RZEN: Dip unter dem Ziel, Antenne zu lang. VERL\210NGERN: zu kurz.\n")
                           TR("#KEYS\nThe arrows step bands, BAND opens the list, SAVE keeps the result to compare later.", "#TASTEN\nPfeile wechseln das Band, BAND \206ffnet die Liste, SPEICHERN sichert.");
   case V_MULTI:    return TR("#MULTI-BAND SCAN\nSweeps every band of a group, one at a time, and shows the best SWR and its frequency in each. Good for fan dipoles, EFHWs and verticals.\nGROUP picks HF, VHF/UHF, LoRa or other services. Select a band to open it in Antenna Check.", "#MULTIBAND-SCAN\nMisst jedes Band einer Gruppe nacheinander und zeigt bestes SWR und Frequenz. Gut f\207r F\205cherdipole, EFHW und Vertikals.\nGRUPPE w\205hlt HF, VHF/UHF, LoRa oder andere. Ein Band antippen \206ffnet die Pr\207fung.");
@@ -490,6 +505,10 @@ static void dt_build_model(void) {
   M.theme = DT_THEME_IDX;
   M.battery = dt_battery_pct();
   M.cal = -1;
+#ifdef DT_LITEVNA
+  M.meas = !U.have ? 0 : sweep_failed ? 1 : sweep_doubt ? 2 : 0;
+  M.meas_n = sweep_failed ? sweep_failed : sweep_doubt;
+#endif
   M.sel = U.sel;
   M.z75 = (DT_CFG_FLAGS & DT_FLAG_Z75) != 0;
   M.help = dt_help_text(U.view) != NULL;
@@ -644,6 +663,7 @@ static void dt_build_model(void) {
     M.cal_step = U.cal_step; M.cal_done_mask = U.cal_done; M.cal_warn = U.cal_warn; M.cal_busy = U.cal_busy;
     M.key_wide_last = 1;
     if (U.cal_busy)      dt_set_keys(TR("BACK", "ZUR\212CK"), TR("MEASURING", "MISST..."), NULL, NULL);
+    else if (U.cal_warn == 5) dt_set_keys(TR("BACK", "ZUR\212CK"), TR("MEASURE AGAIN", "NEU MESSEN"), NULL, NULL);
     else if (U.cal_warn == 4) dt_set_keys(TR("BACK", "ZUR\212CK"), TR("IGNORE", "TROTZDEM"), TR("REDO OPEN", "NOCHMAL"), NULL);
     else if (U.cal_warn) dt_set_keys(TR("BACK", "ZUR\212CK"), TR("IGNORE", "TROTZDEM"), TR("MEASURE AGAIN", "NEU MESSEN"), NULL);
     else                 dt_set_keys(TR("BACK", "ZUR\212CK"), TR("MEASURE", "MESSEN"), NULL, NULL);
@@ -779,7 +799,11 @@ static void dt_build_model(void) {
       M.swr = dt_swr_point(k);
       M.mk_f = getFrequency(k);
     }
+    #ifdef DT_LITEVNA
+    M.note = !M.cal ? TR("NO CAL: readings are rough", "OHNE KAL: Werte nur grob") : TR("Jog: marker. Hold right: next chart", "Kippen: Marker. Rechts halten: Diagramm");
+#else
     M.note = !M.cal ? TR("NO CAL: readings are rough", "OHNE KAL: Werte nur grob") : TR("Jog moves the marker. Push: next chart", "Kippen: Marker. Dr\207cken: n\205chstes Diagramm");
+#endif
     dt_set_keys(U.chart_adv ? TR("BACK", "ZUR\212CK") : TR("MENU", "MEN\212"), DT_KEY_DOWN, DT_KEY_UP, TR("CHART", "DIAGR."));
     break;
   }
@@ -1142,6 +1166,10 @@ static void dt_cal_measure(void) {
   cal_collect(dt_cal_type[U.cal_step]);
   U.cal_busy = 0;
   U.cal_warn = dt_cal_check(U.cal_step);
+#ifdef DT_LITEVNA
+  if (sweep_failed) U.cal_warn = 5;                 // never stored
+  else if (!U.cal_warn && sweep_doubt) U.cal_warn = 6;
+#endif
   if (!U.cal_warn) dt_cal_advance();
   U.dirty = true;
 }
@@ -1464,6 +1492,9 @@ static void dt_chart_open(int chart) {
 }
 
 static void dt_open_check(void) {
+#ifdef DT_LITEVNA
+  U.have = false;                                  // what is there was measured for something else
+#endif
   if (dt_band >= 0) dt_select_band(dt_band);       // reloads the best calibration for the band
   else dt_enter();
   dt_go(V_CHECK, 0);
@@ -1471,6 +1502,9 @@ static void dt_open_check(void) {
 
 static void dt_open_band(int b) {
   U.cmp_seq = 0;
+#ifdef DT_LITEVNA
+  U.have = false;                                  // old band's sweep is not this band's
+#endif
   if (dt_band_cal_slot(b) < 0) {                   // no calibration covers it: calibrate first
     dt_band = b;
     int sel = 3;
@@ -1624,6 +1658,9 @@ static void dt_tune_move(int dir) {
 
 // Back to a full sweep: the band in use, or the first calibration
 static void dt_tune_leave(void) {
+#ifdef DT_LITEVNA
+  U.have = false;
+#endif
   set_sweep_points(SWEEP_POINTS_MAX);
   if (dt_band >= 0) dt_select_band(dt_band);
   else { int s = dt_any_cal_slot(); if (s >= 0) load_properties(s); }
@@ -1676,7 +1713,11 @@ static void dt_kp_enter(uint32_t unit) {
   if (!U.kp[0]) { dt_go(V_TUNE, 0); return; }      // nothing typed: back unchanged
   if (f < DT_KP_MIN || f > FREQUENCY_MAX) {
 #ifdef DT_V2
+    #ifdef DT_LITEVNA
+    U.kp_err = f && f < DT_KP_MIN ? TR("Too low: 50 kHz or more", "Zu niedrig: ab 50 kHz") : TR("Too high for this unit", "Zu hoch f\207r dieses Ger\205t");
+#else
     U.kp_err = f && f < DT_KP_MIN ? TR("Too low: 10 kHz or more", "Zu niedrig: ab 10 kHz") : TR("Too high for this unit", "Zu hoch f\207r dieses Ger\205t");
+#endif
 #else
     U.kp_err = f && f < DT_KP_MIN ? TR("Too low: 10 kHz or more", "Zu niedrig: ab 10 kHz") : TR("Too high for the H4", "Zu hoch f\207r den H4");
 #endif
@@ -1888,7 +1929,7 @@ static void dt_key(int k) {
   case V_CAL_STEP:
     if (U.cal_busy) break;
     if (k == 0) dt_back();
-    else if (U.cal_warn && k == 1) dt_cal_advance();
+    else if (U.cal_warn && U.cal_warn != 5 && k == 1) dt_cal_advance();
     else if (U.cal_warn == 4) dt_cal_redo_open();
     else dt_cal_measure();
     break;

@@ -105,7 +105,9 @@ static void ep0_send(const uint8_t *d, uint16_t n, uint16_t wlen)
     ep0_data = d; ep0_left = n; ep0_zlp = (n % EP0_SIZE == 0 && n < wlen);
     ep0_send_next();
 }
-static void ep0_stall(void) { ep_set_tx(0, TX_STALL); ep_set_rx(0, RX_STALL); }
+static uint32_t n_stall; static uint16_t stall_req;   /* requests refused, and the last one (type << 8 | request) */
+static void ep0_stall(void) { n_stall++; ep_set_tx(0, TX_STALL); ep_set_rx(0, RX_STALL); }
+static uint8_t ep0_seen;
 
 static uint8_t str_buf[2 + 2 * 32];
 static const uint8_t *string_desc(int idx, uint16_t *len)
@@ -177,6 +179,7 @@ static void handle_setup(void)
     } else if (type == 0x01 && req == 11) {            /* SET_INTERFACE */
         ep0_send(0, 0, 0); return;
     }
+    stall_req = (uint16_t)(type << 8 | req);
     ep0_stall();
 }
 
@@ -269,7 +272,7 @@ static void usb_restart(void)
     USB_CFG = 0x0000;                                /* pull-up on: connect */
     n_restart++; restart_run++;
 }
-void usb_poll(void)
+static void usb_poll_once(void)
 {
     if (enum_wd && !configured && ms_ticks - enum_t > 1500) {
         enum_wd = 0;
@@ -311,6 +314,7 @@ void usb_poll(void)
     int ep = ists & 0x0F;
     uint16_t r = USB_EPT(ep);
     if (ep == 0) {
+        ep0_seen = 1;
         if (r & EP_CTR_TX) {
             ep_clear(0, EP_CTR_TX);
             if (pending_addr) { USB_DEVADDR = 0x80 | pending_addr; pending_addr = 0; }
@@ -341,6 +345,23 @@ void usb_poll(void)
         if (!line_ready) ep_set_rx(2, RX_VALID);         /* else NAK until the line has run */
     } else if (ep == 3 && (r & EP_CTR_TX)) {
         ep_clear(3, EP_CTR_TX);
+    }
+}
+
+/* Windows sends control requests back to back when it opens or sets up the
+ * port. The main loop may be 20 ms away (a measurement), which was too late:
+ * the second request was refused with STALL. So after anything on endpoint 0,
+ * stay here until it has been quiet for 3 ms (30 ms at the most). */
+void usb_poll(void)
+{
+    ep0_seen = 0;
+    usb_poll_once();
+    if (!ep0_seen) return;
+    uint32_t start = DWT_CYCCNT, last = start;
+    while (DWT_CYCCNT - last < 3u * 48000u && DWT_CYCCNT - start < 30u * 48000u) {
+        ep0_seen = 0;
+        usb_poll_once();
+        if (ep0_seen) last = DWT_CYCCNT;
     }
 }
 
@@ -392,6 +413,7 @@ void usb_reconnect(void) { con_flush(); usb_restart(); }   /* console `usb resta
 void usb_report(void)                                /* console `usb`: what the link has been through */
 {
     con_puts("resets "); con_udec(n_reset); con_puts(" suspends "); con_udec(n_susp); con_puts(" wakeups "); con_udec(n_wake);
+    con_puts(" stalls "); con_udec(n_stall); con_puts(" last 0x"); con_hex(stall_req, 4);
     con_puts(" restarts "); con_udec(n_restart); con_puts(" noise-resets "); con_udec(n_noise); con_puts(" host "); con_udec(usb_host_seen); con_puts(" configured "); con_udec(configured);
     con_puts(" trim "); con_udec((CRM_CTRL >> 2) & 0x3F); con_puts(" (boot "); con_udec((hick_trim_boot >> 2) & 0x3F); con_puts(") cal "); con_udec((CRM_CTRL >> 8) & 0xFF);
     con_puts(" acc 0x"); con_hex(ACC_CTRL1, 4);

@@ -39,6 +39,7 @@ void lv_blit_swapped(int x, int y, int w, int h, uint16_t *px);   /* px: bytes s
 void lv_fill(int x, int y, int w, int h, uint16_t c);
 void lv_text(int x, int y, const char *s, uint16_t fg, uint16_t bg, int scale);
 int  lv_text_width(const char *s, int scale);
+void lv_console(const char *s);        /* text to the USB console */
 void lv_capture(int on);               /* copy everything drawn to the USB console (a screenshot) */
 void lv_backlight(int percent);
 
@@ -55,4 +56,5 @@ void lv_bootloader(void);              /* restart in Zeenko's bootloader, ready 
 /* dipstick.c */
 void dipstick_poll(void);              /* one turn of DipStick: draw, sweep, read the inputs */
 void dipstick_screenshot(void);
+void dipstick_sweep_report(void);
 void dipstick_erase_all(void);

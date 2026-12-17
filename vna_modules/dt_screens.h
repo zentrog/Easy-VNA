@@ -137,6 +137,8 @@ typedef struct {
   uint8_t cal_done_mask;       // bit per finished step
   uint8_t cal_save_bad;        // the calibration did not read back from flash
   uint8_t cal_warn;            // 0 none, else what the part reads like: 1 open, 2 short, 3 load; 4 the OPEN step was a load
+  uint8_t meas;                // status bar: 0 fine, 1 points without a reading, 2 doubtful points
+  uint16_t meas_n;             // calibration step: how many (cal_warn 5 no reading, 6 doubtful)
   uint8_t cal_busy;            // measuring now
   const char *cal_name;        // e.g. "HF ALL"
   uint32_t cal_lo, cal_hi;
@@ -181,7 +183,11 @@ int dt_chart_hit(const dt_model_t *m, int x, int y);
 
 // Frequency keypad: 3 x 4 grid of 1-9, ".", 0, backspace
 #define DT_KP_LEN     10
+#ifdef DT_LITEVNA
+#define DT_KP_MIN     50000                             // the unit measures from 50 kHz
+#else
 #define DT_KP_MIN     10000                             // 10 kHz
+#endif
 #define DT_KP_Y       128
 #define DT_KP_ROW_H   76
 // Key under a touch: '0'-'9', '.', '<' (backspace) or 0 for none

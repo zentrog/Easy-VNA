@@ -114,9 +114,10 @@ static void status_bar(const dt_model_t *m) {
   }
   if (m->cal >= 0) {
     const char *s = m->cal == 2 ? TR("STARTER", "STARTER") : m->cal ? TR("CAL OK", "KAL OK") : TR("NO CAL", "OHNE KAL");
+    if (m->meas) s = m->meas == 1 ? TR("NO SIGNAL", "MESSFEHLER") : TR("DOUBTFUL", "UNSICHER");
     w = dt_text_width(&dt_font_small, s) + 12;
     r -= w;
-    dt_text(r + 6, 5, &dt_font_small, m->cal == 1 ? T->text : T->warn, DT_LEFT, s);
+    dt_text(r + 6, 5, &dt_font_small, m->cal == 1 && !m->meas ? T->text : T->warn, DT_LEFT, s);
     dt_vline(r, 0, h, 1, T->border);
   }
   if (m->band) {
@@ -686,7 +687,12 @@ static void build_cal_step(const dt_model_t *m) {
     dt_rect(35, y + 31, 2, 2, T->bg);
     const char *msg = NULL;
     int warn = m->cal_warn;
-    if (warn == 4) {
+    if (warn == 5 || warn == 6) {
+      dt_text(60, y + 12, &dt_font_big, T->warn, DT_LEFT, warn == 5 ? TR("Reading failed", "Messfehler") : TR("Reading doubtful", "Messung unsicher"));
+      p = dt_fmt_uint(b, m->meas_n);
+      cat(p, warn == 5 ? TR(" points without a reading. Measure again.", " Punkte ohne Messwert. Neu messen.")
+                       : TR(" points doubtful. Check PORT 1, measure again.", " Punkte unsicher. PORT 1 pr\207fen, neu messen."));
+    } else if (warn == 4) {
       bool alike = m->cal_step == 2;                 // found at the LOAD step: which of the two was wrong is not known
       dt_text(60, y + 12, &dt_font_big, T->warn, DT_LEFT, alike ? TR("OPEN and LOAD match", "OFFEN = DUMMYLOAD?") : TR("OPEN read like a LOAD", "OFFEN wie DUMMYLOAD"));
       msg = alike ? TR("One of them was the wrong part. Put the OPEN on PORT 1 and press REDO OPEN.", "Ein Teil war falsch. OFFEN an PORT 1 schrauben, dann NOCHMAL dr\207cken.")

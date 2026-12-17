@@ -282,12 +282,20 @@ static void cal_interpolate(freq_t f, float c[3][2]) {
     }
 }
 
+// The last complete sweep: points without any reading, points the hardware
+// layer warned about (clipping, weak reference, lost samples) and which warnings
+static uint16_t sweep_failed, sweep_doubt;
+static uint8_t sweep_doubt_flags;
+
 // One sweep into measured[0]. Returns false if the jog or a touch cut it short.
 static bool sweep(bool break_on_operation) {
   int n = sweep_points;
   bool apply = (cal_status & CALSTAT_APPLY) != 0;
   bool same_grid = cal_frequency0 == frequency0 && cal_frequency1 == frequency1 && cal_sweep_points == n;
   float last[2] = {0, 0};                              // the last good raw reading
+  bool have_last = false;
+  uint16_t failed = 0, doubt = 0;
+  uint8_t flags = 0;
   lv_sweep_begin();
   for (int i = 0; i < n; i++) {
     // A computer setting up the USB link must be answered within milliseconds, and a reading
@@ -297,9 +305,16 @@ static bool sweep(bool break_on_operation) {
     float d[2];
     int ok = lv_measure_s11(f, &d[0], &d[1]);
     for (int retry = 0; ok < 0 && retry < 2; retry++) ok = lv_measure_s11(f, &d[0], &d[1]);
-    if (ok < 0) { d[0] = last[0]; d[1] = last[1]; }    // no reading: the point before it, never a made-up perfect match
-    else { last[0] = d[0]; last[1] = d[1]; }
-    if (apply) {
+    bool blank = false;
+    if (ok < 0) {                                      // no reading: the point before it
+      failed++;
+      if (have_last) { d[0] = last[0]; d[1] = last[1]; }
+      else { d[0] = 1; d[1] = 0; blank = true; }       // none yet: total reflection, never a made-up match
+    } else {
+      last[0] = d[0]; last[1] = d[1]; have_last = true;
+      if (ok > 0) { doubt++; flags |= (uint8_t)ok; }
+    }
+    if (apply && !blank) {
       float c[3][2];
       if (same_grid) memcpy(c, (float[3][2]){{cal_data[0][i][0], cal_data[0][i][1]}, {cal_data[1][i][0], cal_data[1][i][1]},
                                              {cal_data[2][i][0], cal_data[2][i][1]}}, sizeof c);
@@ -312,6 +327,7 @@ static bool sweep(bool break_on_operation) {
       if (operation_requested) return false;
     }
   }
+  sweep_failed = failed; sweep_doubt = doubt; sweep_doubt_flags = flags;
   return true;
 }
 static void dt_sweep_now(freq_t lo, freq_t hi, uint16_t points) {
@@ -726,6 +742,21 @@ void dipstick_screenshot(void) {
   lv_capture(1);
   dt_render();
   lv_capture(0);
+}
+
+// The console's `sweep`
+void dipstick_sweep_report(void) {
+  char line[64], *p = line;
+  const struct { const char *name; unsigned v; } f[] = {
+    {"points ", sweep_points}, {" failed ", sweep_failed}, {" doubtful ", sweep_doubt}, {" flags ", sweep_doubt_flags}};
+  for (int i = 0; i < 4; i++) {
+    for (const char *s = f[i].name; *s;) *p++ = *s++;
+    char num[6]; int k = 0; unsigned v = f[i].v;
+    do num[k++] = (char)('0' + v % 10); while (v /= 10);
+    while (k) *p++ = num[--k];
+  }
+  *p++ = '\r'; *p++ = '\n'; *p = 0;
+  lv_console(line);
 }
 
 // The console's `erase`: everything DipStick keeps in flash (before going back to another firmware)
