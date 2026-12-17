@@ -4,7 +4,7 @@ Easy-VNA ist eine **geänderte Fassung** freier Software. Geändert von **Andrea
 (andreas.bodyn@gmx.de), Stand **17. Dezember 2026**.
 
 Die ursprünglichen Autoren haben diese Fassung weder geprüft noch unterstützen sie sie.
-Easy-VNA ist eine inoffizielle Portierung. Fehler bitte an Andreas Bodyn melden, nicht an die Originale.
+Easy-VNA ist eine eigene Version von DO1ANB auf Basis von DipStick, nicht vom DipStick-Team. Fehler bitte an Andreas Bodyn melden, nicht an die Originale.
 
 ## Grundlage
 

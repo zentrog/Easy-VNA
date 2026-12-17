@@ -809,7 +809,7 @@ static void build_about(const dt_model_t *m) {
   y += 10;
 #if defined(DT_V2)
   y += wrap(18, y, DT_W - 36, &dt_font_body, T->strong,
-            TR("Unofficial port. Questions to DO1ANB.", "Inoffizielle Portierung. Fragen an DO1ANB."), 18) + 4;
+            TR("Unofficial port. Questions to DO1ANB.", "Eigene Version, nicht vom DipStick-Team. Fragen an DO1ANB."), 18) + 4;
 #endif
   y += wrap(18, y, DT_W - 36, &dt_font_body, T->para,
 #if defined(DT_FV3)

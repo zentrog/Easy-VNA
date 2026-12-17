@@ -668,7 +668,6 @@ static void boot_logo(void) {
   centred(272, "Easy-VNA", LOGO_GREEN, 4);
   centred(316, "Messen und verstehen", C_TEXT, 1);
   centred(336, "LiteVNA 64  " DT_BUILD, C_MUTED, 1);
-  centred(356, TR("Unofficial DipStick port", "Inoffizielle DipStick-Portierung"), C_MUTED, 1);
   centred(440, "Andreas Bodyn  DO1ANB", C_MUTED, 1);
 }
 

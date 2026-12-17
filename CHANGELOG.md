@@ -1,5 +1,9 @@
 # Änderungen
 
+## 1.10 (17.12.2026)
+- Verständlichere Herkunftsangabe: „Eigene Version von DO1ANB auf Basis von DipStick“.
+- Firmware 1.4: Der Hinweis steht nicht mehr auf dem Startbild, nur noch auf der Info-Seite.
+
 ## 1.9 (17.12.2026)
 - Fehler aus 1.7 behoben: Beim Aufspielen der Firmware schaltet das Programm das Gerät wieder selbst um.
   Die Anleitung mit dem Multifunktionstaster erscheint nur noch, wenn das wirklich nicht klappt.

@@ -2,7 +2,7 @@
 
 NAME = "Easy-VNA"
 APP = "Easy-VNA PC"
-VERSION = "1.9"
+VERSION = "1.10"
 REPO = "zentrog/Easy-VNA"
 DATE = "17.12.2026"
 AUTHOR = "Andreas Bodyn"
@@ -11,7 +11,7 @@ MAIL = "andreas.bodyn@gmx.de"
 
 ABOUT = f"""<h3>{APP} {VERSION} ({DATE})</h3>
 <p>Deutsche Bearbeitung und Weiterentwicklung: <b>{AUTHOR}, {CALL}</b><br>{MAIL}</p>
-<p><b>Inoffizielle Portierung.</b> Easy-VNA ist keine Ausgabe des DipStick-Projekts. Fragen und Fehler
+<p><b>Eigene Version von DO1ANB.</b> Easy-VNA baut auf DipStick auf, kommt aber nicht vom DipStick-Team. Fragen und Fehler
 bitte an mich (Knopf „Feedback senden“), nicht an die Originale.</p>
 <p><b>Grundlage dieses Programms</b></p>
 <ul>

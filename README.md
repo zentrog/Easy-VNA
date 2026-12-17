@@ -7,7 +7,7 @@ Amateurfunk und CB-Funk.
 ![Antenne abgleichen](docs/bilder/antenne.png)
 *Die Bilder zeigen Beispieldaten.*
 
-> **Inoffizielle Portierung.** Easy-VNA ist keine Ausgabe des DipStick-Projekts. Fragen und Fehler bitte an
+> **Eigene Version von DO1ANB.** Easy-VNA baut auf DipStick auf, kommt aber nicht vom DipStick-Team. Fragen und Fehler bitte an
 > DO1ANB, nicht an die Originale.
 > *Easy-VNA is an unofficial port. Support goes through DO1ANB, not through the DipStick project.*
 
