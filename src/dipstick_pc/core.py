@@ -98,19 +98,88 @@ def sweep(device, start, stop, points, progress=None, cancelled=lambda: False):
     return freqs, s11, s21
 
 
+def sweep_advanced(device, start, stop, points, averages=1, discard=0, log=False, progress=None,
+                   cancelled=lambda: False):
+    """Mehrfach messen, Ausreisser verwerfen, mitteln; wahlweise logarithmische Abschnitte."""
+    if log:
+        n = max(1, round(points / CHUNK))
+        edges = np.geomspace(start, stop, n + 1)
+        per = max(11, points // n)
+        parts = [(edges[k], edges[k + 1] - 1000 if k < n - 1 else stop, per) for k in range(n)]
+    else:
+        parts = [(start, stop, points)]
+    runs = []
+    for r in range(averages):
+        fs, a, b = [], [], []
+        for k, (lo, hi, pts) in enumerate(parts):
+            got = sweep(device, lo, hi, pts,
+                        (lambda p, r=r, k=k: progress((r + (k + p) / len(parts)) / averages)) if progress else None,
+                        cancelled)
+            if got is None:
+                return None
+            fs.append(got[0])
+            a.append(got[1])
+            b.append(got[2])
+        runs.append((np.concatenate(fs), np.concatenate(a), np.concatenate(b)))
+    f = runs[0][0]
+    out = []
+    for n in (1, 2):
+        stack = np.array([r[n] for r in runs])
+        keep = max(1, len(runs) - discard)
+        order = np.argsort(np.abs(stack - stack.mean(axis=0)), axis=0)[:keep]
+        out.append(np.take_along_axis(stack, order, axis=0).mean(axis=0))
+    return f, out[0], out[1]
+
+
+def load_touchstone(path):
+    """S1P oder S2P lesen -> (Frequenzen, S11, S21)."""
+    scale, mode, ref, rows = 1e9, "MA", 50.0, []
+    for line in Path(path).read_text(encoding="latin-1").splitlines():
+        line = line.split("!")[0].strip()
+        if not line:
+            continue
+        if line.startswith("#"):
+            t = line[1:].upper().split()
+            scale = next((v for k, v in (("GHZ", 1e9), ("MHZ", 1e6), ("KHZ", 1e3), ("HZ", 1)) if k in t), 1e9)
+            mode = next((m for m in ("RI", "MA", "DB") if m in t), "MA")
+            if "R" in t[:-1]:
+                ref = float(t[t.index("R") + 1])
+            continue
+        rows.append([float(x) for x in line.split()])
+    if not rows or ref != 50.0:
+        raise ValueError("Keine lesbaren 50-Ohm-Messdaten in der Datei.")
+
+    def cplx(x, y):
+        if mode == "RI":
+            return x + 1j * y
+        mag = 10 ** (x / 20) if mode == "DB" else x
+        return mag * np.exp(1j * np.radians(y))
+
+    t = np.array(rows).T
+    f = t[0] * scale
+    s11 = cplx(t[1], t[2])
+    s21 = cplx(t[3], t[4]) if len(t) >= 5 else np.zeros_like(s11)
+    return f, s11, s21
+
+
 def interp(x, xp, fp):
     return np.interp(x, xp, fp.real) + 1j * np.interp(x, xp, fp.imag)
 
 
 class Calibration:
-    """Offen/Kurzschluss/Dummyload an Port 1, wahlweise Durchgang und Isolation."""
+    """Offen/Kurzschluss/Dummyload an Port 1, wahlweise Isolation und Durchgang."""
 
-    KEYS = ("freq", "open", "short", "load", "through", "isolation")
+    KEYS = ("freq", "open", "short", "load", "through", "isolation", "thrurefl")
+    # Werte der Normale; 0 bedeutet ideal
+    STD = {"load_r": 50.0, "load_l_nh": 0.0, "load_c_pf": 0.0, "open_c_ff": 0.0, "open_ps": 0.0,
+           "short_l_ph": 0.0, "short_ps": 0.0}
 
     def __init__(self):
         self.freq = None
         self.open = self.short = self.load = None
-        self.through = self.isolation = None
+        self.through = self.isolation = self.thrurefl = None
+        self.std = dict(self.STD)
+        self.note = ""
 
     @property
     def valid(self):
@@ -125,44 +194,96 @@ class Calibration:
 
     def check(self):
         """Grobe Verwechslungen der Normale erkennen; gibt Text oder None zurueck."""
-        if np.median(abs(self.open - self.load)) < 0.3 * np.median(abs(self.open - self.short)):
-            return "OFFEN und DUMMYLOAD sehen fast gleich aus. War das richtige Teil dran?"
-        if np.median(abs(self.short - self.load)) < 0.3 * np.median(abs(self.open - self.short)):
-            return "KURZSCHLUSS und DUMMYLOAD sehen fast gleich aus. War das richtige Teil dran?"
-        if np.median(abs(self.open - self.short)) < 1e-3:
+        ref = np.median(abs(self.open - self.short))
+        if ref < 1e-3:
             return "OFFEN und KURZSCHLUSS sind gleich. Bitte neu kalibrieren."
+        if np.median(abs(self.open - self.load)) < 0.3 * ref:
+            return "OFFEN und DUMMYLOAD sehen fast gleich aus. War das richtige Teil dran?"
+        if np.median(abs(self.short - self.load)) < 0.3 * ref:
+            return "KURZSCHLUSS und DUMMYLOAD sehen fast gleich aus. War das richtige Teil dran?"
         return None
+
+    def ideal(self, f):
+        """Wahre Reflexion der drei Normale bei den Frequenzen f."""
+        v = self.std
+        w = 2 * np.pi * f
+        zo = 1j * w * v["open_c_ff"] * 1e-15 * 50
+        g_open = (1 - zo) / (1 + zo) * np.exp(-2j * w * v["open_ps"] * 1e-12)
+        zs = 1j * w * v["short_l_ph"] * 1e-12 / 50
+        g_short = (zs - 1) / (zs + 1) * np.exp(-2j * w * v["short_ps"] * 1e-12)
+        zl = v["load_r"] / (1 + 1j * w * v["load_r"] * v["load_c_pf"] * 1e-12) + 1j * w * v["load_l_nh"] * 1e-9
+        g_load = (zl - 50) / (zl + 50)
+        return g_open, g_short, g_load
+
+    def terms(self):
+        """Fehlerterme an den Kalibrierpunkten: m = e00 + g*m*e11 - g*delta."""
+        gs = self.ideal(self.freq)
+        ms = (self.open, self.short, self.load)
+        mat = np.stack([np.stack([np.ones_like(m), g * m, -g], axis=1) for g, m in zip(gs, ms)], axis=1)
+        e00, e11, delta = np.linalg.solve(mat, np.stack(ms, axis=1)[..., None])[..., 0].T
+        return e00, e11, delta
 
     def apply(self, freqs, s11, s21):
         if not self.valid:
             return s11, s21
-        e00 = self.load
-        a = self.open - e00
-        b = self.short - e00
-        e11 = (a + b) / (a - b)
-        track = a * (1 - e11)
-        e00, e11, track = (interp(freqs, self.freq, v) for v in (e00, e11, track))
-        out11 = (s11 - e00) / (track + e11 * (s11 - e00))
+        e00, e11, delta = (interp(freqs, self.freq, v) for v in self.terms())
+        den = s11 * e11 - delta
+        out11 = (s11 - e00) / den
         out21 = s21
         if self.two_port:
             thru = interp(freqs, self.freq, self.through)
             iso = interp(freqs, self.freq, self.isolation)
-            out21 = (s21 - iso) / (thru - iso)
+            if self.thrurefl is None:
+                out21 = (s21 - iso) / (thru - iso)
+            else:  # beruecksichtigt die Anpassung beider Anschluesse
+                track = e00 * e11 - delta
+                g7 = interp(freqs, self.freq, self.thrurefl) - e00
+                e22 = g7 / (g7 * e11 + track)
+                e10e32 = (thru - iso) * (1 - e11 * e22)
+                out21 = (s21 - iso) / e10e32 * (track / den)
         return out11, out21
 
     def save(self, path=None):
         path = path or data_dir() / "kalibrierung.npz"
-        np.savez(path, **{k: getattr(self, k) for k in self.KEYS if getattr(self, k) is not None})
+        extra = {k: self.std[k] for k in self.std}
+        np.savez(path, note=np.array(self.note), **extra,
+                 **{k: getattr(self, k) for k in self.KEYS if getattr(self, k) is not None})
 
     @classmethod
     def load_file(cls, path=None):
         path = Path(path or data_dir() / "kalibrierung.npz")
         c = cls()
-        if path.exists():
-            with np.load(path) as z:
-                for k in cls.KEYS:
-                    if k in z:
-                        setattr(c, k, z[k])
+        if not path.exists():
+            return c
+        if path.suffix.lower() == ".cal":
+            return cls.load_saver(path)
+        with np.load(path) as z:
+            for k in cls.KEYS:
+                if k in z:
+                    setattr(c, k, z[k])
+            for k in c.std:
+                if k in z:
+                    c.std[k] = float(z[k])
+            if "note" in z:
+                c.note = str(z["note"])
+        return c
+
+    @classmethod
+    def load_saver(cls, path):
+        """Kalibrierdatei von NanoVNA-Saver (.cal) einlesen."""
+        rows = []
+        for line in Path(path).read_text(encoding="utf-8").splitlines():
+            if line.strip() and line.lstrip()[0].isdigit():
+                rows.append([float(x) for x in line.split()])
+        if not rows:
+            raise ValueError("In der Datei stehen keine Kalibrierdaten.")
+        t = np.array(rows).T
+        c = cls()
+        c.freq = t[0]
+        pairs = [t[i] + 1j * t[i + 1] for i in range(1, len(t) - 1, 2)]
+        c.short, c.open, c.load = pairs[:3]
+        if len(pairs) >= 6:
+            c.through, c.thrurefl, c.isolation = pairs[3:6]
         return c
 
 
@@ -225,20 +346,22 @@ def antenna_report(freqs, gamma, band=None):
         while b < len(s) - 1 and ok[b + 1]:
             b += 1
         rows.append(("SWR unter 2", f"{fmt_freq(freqs[a])} bis {fmt_freq(freqs[b])}"))
-    rows.append(("Impedanz dort", f"{num(z.real)} Ω {'+' if z.imag >= 0 else '−'} j{num(abs(z.imag))} Ω"))
+    rows.append(("Widerstand dort (ideal 50 Ohm)", f"{num(z.real)} Ohm"))
+    rows.append(("Blindanteil dort (ideal 0 Ohm)", f"{num(abs(z.imag))} Ohm, "
+                 + ("wirkt wie eine Spule" if z.imag >= 0 else "wirkt wie ein Kondensator")))
 
     hint = ""
     edge = i < 2 or i > len(s) - 3
     if edge or s[i] > 4:
-        hint = ("Im gemessenen Bereich liegt keine klare Resonanz. Prüfe Stecker und Kabel, "
-                "oder miss unter „Frei“ einen breiteren Bereich.")
+        hint = ("Im gemessenen Bereich gibt es keine deutliche Delle. Prüfe zuerst Stecker und Kabel. Sind die in "
+                "Ordnung, klicke auf „Frei“ und miss einen viel breiteren Bereich.")
     elif band:
         mid = (lo + hi) / 2
         pct = abs(mid - freqs[i]) / mid * 100
         if freqs[i] < lo:
-            hint = f"Resonanz liegt unter dem Band: Die Antenne ist zu lang. Um etwa {num(pct)} % kürzen."
+            hint = f"Resonanz liegt unter dem Band: Die Antenne ist zu lang. Um etwa {num(pct)} Prozent kürzen."
         elif freqs[i] > hi:
-            hint = f"Resonanz liegt über dem Band: Die Antenne ist zu kurz. Um etwa {num(pct)} % verlängern."
+            hint = f"Resonanz liegt über dem Band: Die Antenne ist zu kurz. Um etwa {num(pct)} Prozent verlängern."
         else:
             hint = "Die Resonanz liegt im Band."
     return verdict, level, rows, hint
@@ -271,8 +394,9 @@ def cable_report(freqs, gamma, vf):
     if h[i] < 0.08:
         return (dist, h, "Kein deutliches Kabelende", 0,
                 [("Größte Reflexion", f"{num(h[i] * 100)} %")],
-                "Das Kabel ist sauber mit 50 Ω abgeschlossen, oder es ist sehr kurz bzw. stark gedämpft. "
-                "Für eine Längenmessung das ferne Ende offen lassen.")
+                "Es kommt kaum ein Echo zurück. Entweder hängt am fernen Ende ein passender Abschluss mit 50 Ohm, "
+                "oder das Kabel ist sehr kurz oder verschluckt sehr viel. Um die Länge zu messen, das ferne Ende "
+                "offen lassen.")
     d = float(dist[i])
     if low.real > 0.5:
         end = "offen"
@@ -288,7 +412,8 @@ def cable_report(freqs, gamma, vf):
                 band = np.abs(freqs - f) <= max(f * 0.1, 8e6)
                 loss = -20 * math.log10(max(float(np.mean(np.abs(gamma[band]))), 1e-4)) / 2
                 rows.append((f"Dämpfung bei {int(f / 1e6)} MHz", f"{num(max(loss, 0.0))} dB"))
-    hint = "Die Länge hängt vom gewählten Kabeltyp (Verkürzungsfaktor) ab."
+    hint = ("Die Länge stimmt nur, wenn oben der richtige Kabeltyp gewählt ist. Er bestimmt, wie schnell das "
+            "Signal im Kabel läuft (Verkürzungsfaktor).")
     return dist, h, f"Ende bei {num(d, 2)} m", 0, rows, hint
 
 

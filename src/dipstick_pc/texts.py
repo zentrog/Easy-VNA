@@ -1,0 +1,92 @@
+"""Lange Erklaerungen fuer Einsteiger: je Seite, Grundlagen und Woerterbuch."""
+
+PAGE = {
+    "antenne": (
+        "Du willst wissen, ob dein Funkgerät die Leistung auch wirklich in die Antenne bekommt. Das Messgerät "
+        "schickt dafür ein sehr schwaches Signal durch das Kabel zur Antenne und hört, wie viel davon "
+        "zurückkommt. Das macht es nacheinander auf vielen Frequenzen rund um dein Band.\n\n"
+        "Im Diagramm läuft die Frequenz von links nach rechts. Die grün hinterlegte Fläche ist dein Band. Die "
+        "Kurve ist das SWR: je tiefer, desto besser. Die gestrichelte Linie bei 2 ist die Grenze, unter der du "
+        "sorglos senden kannst.\n\n"
+        "So gehst du vor: Funkgerät abstecken, Antennenkabel an PORT 1, Band anklicken, Antennenart wählen, "
+        "messen. Rechts steht dann, was du tun kannst. Wenn du etwas an der Antenne änderst, drücke vorher "
+        "„Kurve merken“. So siehst du die alte und die neue Messung übereinander.\n\n"
+        "„Alle Bänder prüfen“ misst nacheinander jedes Band und sagt dir, auf welchen die Antenne zu gebrauchen "
+        "ist. Das ist praktisch, wenn du eine unbekannte Antenne in die Hand bekommst."),
+    "kabel": (
+        "Ein Signal braucht Zeit, um durch ein Kabel zu laufen. Am offenen oder kurzgeschlossenen Ende wird es "
+        "zurückgeworfen wie ein Echo. Aus der Laufzeit des Echos rechnet das Programm die Entfernung aus.\n\n"
+        "So findest du heraus, wie lang ein Kabel auf der Rolle ist, oder wo in einem verlegten Kabel der Fehler "
+        "sitzt. Dafür muss das Programm wissen, wie schnell das Signal in deinem Kabel läuft. Das beschreibt der "
+        "Verkürzungsfaktor: 0,66 bedeutet 66 Prozent der Lichtgeschwindigkeit. Wähle den passenden Kabeltyp; "
+        "der Wert steht auch im Datenblatt des Kabels.\n\n"
+        "Die Dämpfung sagt, wie viel Leistung das Kabel verschluckt. 3 Dezibel Dämpfung bedeuten: Am Ende kommt "
+        "nur noch die Hälfte an."),
+    "filter": (
+        "Hier misst du Dinge, durch die ein Signal hindurch soll: Filter, Dämpfungsglieder, Mantelwellensperren, "
+        "Kabel oder Verstärker (nur mit vorgeschaltetem Dämpfungsglied, sonst kann das Messgerät Schaden "
+        "nehmen).\n\nDas Messgerät schickt aus PORT 1 ein Signal hinein und misst, was an PORT 2 wieder "
+        "herauskommt. 0 Dezibel heißt, alles kommt durch. Je weiter die Kurve nach unten geht, desto stärker "
+        "wird dort gesperrt.\n\nDamit die Werte stimmen, muss vorher mit PORT 2 kalibriert worden sein."),
+    "experte": (
+        "Hier hast du alle Messgrößen. Stelle oben den Frequenzbereich ein, drücke „Messen“ und wähle über jedem "
+        "Diagramm, was es zeigen soll. Ein Klick ins Diagramm setzt den gewählten Marker; rechts stehen dann "
+        "alle Werte an dieser Stelle. Der Knopf „?“ erklärt die jeweilige Größe.\n\n"
+        "Messpunkte: Mehr Punkte zeigen feinere Einzelheiten, dauern aber länger. Mittelung: mehrmals messen und "
+        "den Durchschnitt bilden macht verrauschte Kurven ruhiger; „verwerfen“ lässt die größten Ausreißer weg.\n\n"
+        "Referenz: die aktuelle Kurve festhalten oder eine gespeicherte Datei dazuladen, um zu vergleichen."),
+    "kalibrieren": (
+        "Jedes Kabel und jeder Stecker verändert das Signal ein wenig. Damit das Messgerät nur deine Antenne "
+        "misst und nicht den Weg dorthin, zeigst du ihm vorher bekannte Fälle: ein offenes Ende, einen "
+        "Kurzschluss und einen Abschlusswiderstand mit 50 Ohm (Dummyload). Aus den Abweichungen rechnet das "
+        "Programm heraus, was die Stecker und Kabel verfälschen.\n\nWichtig: Die Teile dort anschrauben, wo du "
+        "später den Prüfling anschraubst. Das Ergebnis wird gespeichert und beim nächsten Start wieder benutzt."),
+}
+
+BASICS = [
+    ("Was ist das SWR?",
+     "Dein Funkgerät schickt Leistung über das Kabel zur Antenne. Passt die Antenne nicht dazu, kommt ein Teil "
+     "davon zurück, läuft wieder ins Funkgerät und wird dort zu Wärme. Das Stehwellenverhältnis (SWR) sagt, wie "
+     "schlecht es passt.\n\nSWR 1,0: nichts kommt zurück, das ist ideal.\nSWR 1,5: 4 Prozent kommen zurück, sehr gut.\n"
+     "SWR 2,0: 11 Prozent kommen zurück, in Ordnung.\nSWR 3,0: 25 Prozent kommen zurück, nur mit Antennentuner.\n"
+     "SWR über 5: etwas ist kaputt oder völlig falsch."),
+    ("Was ist Resonanz?",
+     "Jede Antenne hat eine Frequenz, auf der sie von selbst am besten schwingt, so wie eine Gitarrensaite einen "
+     "Ton hat. Im Diagramm ist das die tiefste Stelle der SWR-Kurve.\n\nLiegt diese Delle links von deinem Band, "
+     "also bei zu niedriger Frequenz, ist die Antenne zu lang. Liegt sie rechts davon, ist sie zu kurz.\n\n"
+     "Merke: Lange Saite, tiefer Ton. Lange Antenne, tiefe Frequenz."),
+    ("Wie gleiche ich eine Antenne ab?",
+     "1. Die Antenne so aufbauen, wie sie später bleiben soll: gleicher Ort, gleiche Höhe.\n2. Messen und die "
+     "Delle suchen.\n3. „Kurve merken“ drücken.\n4. Die Länge ein kleines Stück ändern, bei Drahtantennen zunächst "
+     "nur umklappen statt abschneiden.\n5. Wieder messen und vergleichen.\n6. Wiederholen, bis die Delle mitten in "
+     "deinem Band liegt.\n\nBleibt die Delle zwar an der richtigen Stelle, aber nicht tief genug, liegt es nicht "
+     "an der Länge. Dann helfen eine bessere Masse, Radials, mehr Höhe oder ein Anpassglied."),
+    ("Warum muss ich kalibrieren?",
+     "Stecker und Kabel verfälschen die Messung. Beim Kalibrieren zeigst du dem Gerät ein offenes Ende, einen "
+     "Kurzschluss und 50 Ohm. Daraus rechnet es alles davor heraus.\n\nKalibriere immer dort, wo du danach misst. "
+     "Benutzt du ein Messkabel, dann am Ende dieses Kabels. Danach Kabel und Adapter nicht mehr tauschen."),
+    ("Sicherheit beim Messen",
+     "Funkgerät abstecken. Niemals senden, während das Messgerät angeschlossen ist: Die Sendeleistung zerstört "
+     "es sofort.\nAntennen können sich statisch aufladen. Vor dem Anstecken den Innenleiter kurz gegen den "
+     "äußeren Schirm überbrücken.\nAbstand zu Stromleitungen halten und nie bei Gewitter arbeiten.\nIn der Nähe "
+     "starker Sender nicht messen."),
+    ("Kabel und Dämpfung",
+     "Jedes Kabel verschluckt Leistung, umso mehr, je länger es ist und je höher die Frequenz. Ein langes dünnes "
+     "Kabel lässt das SWR am Funkgerät besser aussehen, als die Antenne wirklich ist. Ab 2 Meter und 70 Zentimeter "
+     "Wellenlänge lohnt sich ein dickes, verlustarmes Kabel."),
+    ("Mantelwellen",
+     "Strom soll im Kabel innen laufen. Läuft er außen auf dem Schirm, wird das Kabel selbst zur Antenne. Das "
+     "stört den Empfang und die Messung ändert sich, sobald du das Kabel anfasst. Abhilfe: eine Mantelwellensperre "
+     "direkt an der Antenne, zum Beispiel einige Windungen Kabel durch einen Ferritring."),
+    ("Wörterbuch",
+     "Frequenz: wie oft das Signal pro Sekunde schwingt. 1 Megahertz (MHz) sind eine Million Schwingungen.\n"
+     "Band: ein Frequenzbereich, der für einen Zweck freigegeben ist. „80 m“ nennt die Wellenlänge.\n"
+     "Ohm (Ω): Einheit für Widerstand. Funkgeräte und Kabel sind auf 50 Ohm gebaut.\n"
+     "Impedanz: Widerstand für Wechselstrom, mit Wirkanteil (R) und Blindanteil (X).\n"
+     "Dezibel (dB): Vergleichsmaß. 3 dB sind der Faktor 2, 10 dB der Faktor 10 bei der Leistung.\n"
+     "PORT 1: der Anschluss, der sendet und das Echo misst. PORT 2: der Anschluss, der nur empfängt.\n"
+     "S11: fachlich für „was an PORT 1 zurückkommt“. S21: „was von PORT 1 an PORT 2 ankommt“.\n"
+     "Sweep: ein Messdurchlauf über viele Frequenzen.\nMarker: eine Lesemarke im Diagramm.\n"
+     "Referenz: eine festgehaltene Kurve zum Vergleichen.\n"
+     "Dummyload: ein Abschlusswiderstand mit 50 Ohm, der alles schluckt und nichts abstrahlt."),
+]

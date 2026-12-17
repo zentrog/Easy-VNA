@@ -8,187 +8,13 @@ import numpy as np
 from PySide6 import QtCore, QtGui, QtWidgets
 from PySide6.QtCore import Qt
 
-from . import advice, core
+from . import advice, core, texts
+from .expert import ExpertPage
+from .pages import DevicePage, HelpPage, LookPage
+from .widgets import button, label, text_window
+from .charts import Chart
+from .theme import T
 from .core import fmt_freq, num
-
-BG, PANEL, LINE = "#0d1410", "#141f18", "#27382d"
-TEXT, DIM, ACCENT = "#e6f4ea", "#8fae9a", "#3ddc84"
-WARN, BAD, BLUE = "#ffc857", "#ff6b6b", "#5ab0ff"
-LEVEL = (ACCENT, WARN, BAD)
-
-STYLE = f"""
-QWidget {{ background:{BG}; color:{TEXT}; font-size:11pt; }}
-QLabel {{ background:transparent; }}
-#side, #card, #card > QWidget, #card QScrollArea QWidget {{ background:{PANEL}; }}
-#card {{ border:1px solid {LINE}; border-radius:10px; }}
-#title {{ font-size:20pt; font-weight:600; }}
-#dim {{ color:{DIM}; }}
-QPushButton {{ background:{PANEL}; border:1px solid {LINE}; border-radius:8px; padding:8px 16px; }}
-QPushButton:hover {{ border-color:{ACCENT}; }}
-QPushButton:checked {{ background:{ACCENT}; color:{BG}; border-color:{ACCENT}; font-weight:600; }}
-#card QPushButton:checked {{ background:{ACCENT}; color:{BG}; }}
-QPushButton:disabled {{ color:#56685c; border-color:{LINE}; }}
-QPushButton#go {{ background:{ACCENT}; color:{BG}; font-size:14pt; font-weight:700; padding:12px 34px; }}
-QPushButton#go:disabled {{ background:{LINE}; color:{DIM}; }}
-QPushButton#nav {{ text-align:left; padding:14px 16px; font-size:13pt; border:none; }}
-QPushButton#nav:checked {{ background:{ACCENT}; color:{BG}; }}
-QComboBox, QDoubleSpinBox {{ background:{PANEL}; border:1px solid {LINE}; border-radius:6px; padding:6px 10px; min-width:110px; }}
-QRadioButton {{ background:transparent; spacing:10px; font-size:12pt; padding:4px; }}
-QRadioButton::indicator {{ width:14px; height:14px; border-radius:8px; border:2px solid {DIM}; }}
-QRadioButton::indicator:checked {{ background:{ACCENT}; border-color:{ACCENT}; }}
-QProgressBar {{ background:{PANEL}; border:none; border-radius:4px; max-height:8px; min-height:8px; }}
-QProgressBar::chunk {{ background:{ACCENT}; border-radius:4px; }}
-"""
-
-
-def label(text="", name="", wrap=False):
-    w = QtWidgets.QLabel(text)
-    if name:
-        w.setObjectName(name)
-    w.setWordWrap(wrap)
-    return w
-
-
-def button(text, slot=None, name="", checkable=False):
-    b = QtWidgets.QPushButton(text)
-    if name:
-        b.setObjectName(name)
-    b.setCheckable(checkable)
-    b.setCursor(Qt.CursorShape.PointingHandCursor)
-    if slot:
-        b.clicked.connect(lambda _=False: slot())
-    return b
-
-
-def nice_step(span, count):
-    raw = span / max(count, 1)
-    mag = 10 ** np.floor(np.log10(raw))
-    for m in (1, 2, 5, 10):
-        if raw <= m * mag:
-            return m * mag
-    return 10 * mag
-
-
-class Chart(QtWidgets.QWidget):
-    """Ein Diagramm mit Fadenkreuz. Kurven: (Name, Werte, Farbe)."""
-
-    def __init__(self):
-        super().__init__()
-        self.setMouseTracking(True)
-        self.setMinimumHeight(300)
-        self.x = None
-        self.curves = []
-        self.ylim = (1, 5)
-        self.band = None
-        self.limit = None
-        self.unit = ""
-        self.xfmt = fmt_freq
-        self.hover = None
-        self.empty = "Noch keine Messung"
-
-    def set(self, x, curves, ylim, unit="", band=None, limit=None, xfmt=fmt_freq):
-        self.x, self.curves, self.ylim = x, curves, ylim
-        self.unit, self.band, self.limit, self.xfmt = unit, band, limit, xfmt
-        self.update()
-
-    def clear(self):
-        self.x, self.curves = None, []
-        self.update()
-
-    def plot_rect(self):
-        return QtCore.QRectF(70, 30, self.width() - 90, self.height() - 70)
-
-    def mouseMoveEvent(self, e):
-        self.hover = e.position()
-        self.update()
-
-    def leaveEvent(self, _):
-        self.hover = None
-        self.update()
-
-    def paintEvent(self, _):
-        p = QtGui.QPainter(self)
-        p.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
-        p.fillRect(self.rect(), QtGui.QColor(PANEL))
-        r = self.plot_rect()
-        if self.x is None:
-            p.setPen(QtGui.QColor(DIM))
-            p.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter, self.empty)
-            return
-        x0, x1 = float(self.x[0]), float(self.x[-1])
-        y0, y1 = self.ylim
-
-        def px(v):
-            return r.left() + (v - x0) / (x1 - x0) * r.width()
-
-        def py(v):
-            return r.bottom() - (v - y0) / (y1 - y0) * r.height()
-
-        if self.band:
-            a, b = max(self.band[0], x0), min(self.band[1], x1)
-            if b > a:
-                p.fillRect(QtCore.QRectF(px(a), r.top(), px(b) - px(a), r.height()), QtGui.QColor(61, 220, 132, 30))
-        step = nice_step(y1 - y0, 6)
-        v = np.ceil(y0 / step) * step
-        while v <= y1 + step / 100:
-            p.setPen(QtGui.QColor(LINE))
-            p.drawLine(QtCore.QPointF(r.left(), py(v)), QtCore.QPointF(r.right(), py(v)))
-            p.setPen(QtGui.QColor(DIM))
-            text = f"{v:g}".replace(".", ",")
-            p.drawText(QtCore.QRectF(0, py(v) - 10, r.left() - 8, 20),
-                       Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter, text)
-            v += step
-        for k in range(5):
-            v = x0 + (x1 - x0) * k / 4
-            p.setPen(QtGui.QColor(LINE))
-            p.drawLine(QtCore.QPointF(px(v), r.top()), QtCore.QPointF(px(v), r.bottom()))
-            p.setPen(QtGui.QColor(DIM))
-            left = min(max(px(v) - 70, 0), self.width() - 140)
-            p.drawText(QtCore.QRectF(left, r.bottom() + 8, 140, 20), Qt.AlignmentFlag.AlignCenter, self.xfmt(v))
-        p.drawText(QtCore.QPointF(8, 18), self.unit)
-        if self.limit is not None and y0 <= self.limit <= y1:
-            pen = QtGui.QPen(QtGui.QColor(WARN), 1.5, Qt.PenStyle.DashLine)
-            p.setPen(pen)
-            p.drawLine(QtCore.QPointF(r.left(), py(self.limit)), QtCore.QPointF(r.right(), py(self.limit)))
-        p.save()
-        p.setClipRect(r)
-        xs = px(self.x)
-        for _name, ys, color in self.curves:
-            yy = py(np.clip(ys, y0 - (y1 - y0), y1 + (y1 - y0)))
-            p.setPen(QtGui.QPen(QtGui.QColor(color), 2.2))
-            p.drawPolyline(QtGui.QPolygonF([QtCore.QPointF(a, b) for a, b in zip(xs, yy)]))
-        p.restore()
-        lx = r.right()
-        for name, _ys, color in reversed(self.curves):
-            w = p.fontMetrics().horizontalAdvance(name)
-            lx -= w
-            p.setPen(QtGui.QColor(color))
-            p.drawText(QtCore.QPointF(lx, 18), name)
-            lx -= 24
-        if self.hover is not None and r.contains(self.hover):
-            xv = x0 + (self.hover.x() - r.left()) / r.width() * (x1 - x0)
-            i = int(np.argmin(np.abs(self.x - xv)))
-            p.setPen(QtGui.QPen(QtGui.QColor(DIM), 1))
-            p.drawLine(QtCore.QPointF(px(self.x[i]), r.top()), QtCore.QPointF(px(self.x[i]), r.bottom()))
-            lines = [self.xfmt(self.x[i])] + [f"{n}: {num(float(ys[i]), 2)}" for n, ys, _ in self.curves]
-            fm = p.fontMetrics()
-            w = max(fm.horizontalAdvance(t) for t in lines) + 20
-            h = fm.height() * len(lines) + 12
-            bx = px(self.x[i]) + 12
-            if bx + w > r.right():
-                bx -= w + 24
-            box = QtCore.QRectF(bx, r.top() + 8, w, h)
-            p.setBrush(QtGui.QColor(BG))
-            p.drawRoundedRect(box, 6, 6)
-            p.setPen(QtGui.QColor(TEXT))
-            for k, t in enumerate(lines):
-                p.drawText(QtCore.QPointF(bx + 10, box.top() + 6 + fm.ascent() + k * fm.height()), t)
-            for _n, ys, color in self.curves:
-                if y0 <= ys[i] <= y1:
-                    p.setBrush(QtGui.QColor(color))
-                    p.setPen(Qt.PenStyle.NoPen)
-                    p.drawEllipse(QtCore.QPointF(px(self.x[i]), py(ys[i])), 4, 4)
-
 
 class Wiring(QtWidgets.QWidget):
     """Bild: was wird wo angeschlossen."""
@@ -210,22 +36,22 @@ class Wiring(QtWidgets.QWidget):
 
         def box(rect, text, color):
             p.setPen(QtGui.QPen(QtGui.QColor(color), 2))
-            p.setBrush(QtGui.QColor(PANEL))
+            p.setBrush(QtGui.QColor(T.panel))
             p.drawRoundedRect(rect, 8, 8)
-            p.setPen(QtGui.QColor(TEXT))
+            p.setPen(QtGui.QColor(T.text))
             p.drawText(rect, Qt.AlignmentFlag.AlignCenter, text)
 
-        box(QtCore.QRectF(2, 2, 110, h), "LiteVNA", ACCENT)
+        box(QtCore.QRectF(2, 2, 110, h), "LiteVNA", T.accent)
         for n, (name, what) in enumerate((("PORT 1", self.port1), ("PORT 2", self.port2))):
             if not what:
                 continue
             y = 26 if n == 0 else 70
-            p.setPen(QtGui.QPen(QtGui.QColor(ACCENT if n == 0 else BLUE), 3))
+            p.setPen(QtGui.QPen(QtGui.QColor(T.accent if n == 0 else T.blue), 3))
             p.drawLine(112, y, 300, y)
-            p.setPen(QtGui.QColor(DIM))
+            p.setPen(QtGui.QColor(T.dim))
             p.drawText(122, y - 6, name)
             w = p.fontMetrics().horizontalAdvance(what) + 30
-            box(QtCore.QRectF(300, y - 17, w, 34), what, ACCENT if n == 0 else BLUE)
+            box(QtCore.QRectF(300, y - 17, w, 34), what, T.accent if n == 0 else T.blue)
 
 
 class Result(QtWidgets.QScrollArea):
@@ -265,20 +91,18 @@ class Result(QtWidgets.QScrollArea):
 
     def show_result(self, verdict, level, rows, hint, steps=()):
         self.verdict.setText(verdict)
-        self.verdict.setStyleSheet(f"font-size:18pt; font-weight:700; color:{LEVEL[level]};")
+        self.level = level
+        self.verdict.setStyleSheet(f"font-size:{T.size + 7}pt; font-weight:700; color:{T.level(level)};")
         self.empty_layout(self.grid)
         self.empty_layout(self.steps)
         if steps:
-            title = label("Das kannst du tun")
-            title.setStyleSheet(f"font-size:13pt; font-weight:700; color:{ACCENT}; margin-top:6px;")
+            title = label("Das kannst du tun", "section")
             self.steps.addWidget(title)
             for n, text in enumerate(steps, 1):
                 self.steps.addWidget(label(f"{n}.  {text}", wrap=True))
         for name, value in rows:
             head = label(name, "dim")
-            head.setStyleSheet(f"color:{DIM}; margin-top:8px;")
-            val = label(value, wrap=True)
-            val.setStyleSheet("font-size:13pt;")
+            val = label(value, "lead", wrap=True)
             self.grid.addWidget(head)
             self.grid.addWidget(val)
         self.hint.setText(hint)
@@ -302,7 +126,11 @@ class Page(QtWidgets.QWidget):
         outer = QtWidgets.QVBoxLayout(self)
         outer.setContentsMargins(24, 18, 24, 18)
         outer.setSpacing(12)
-        outer.addWidget(label(self.title, "title"))
+        head = QtWidgets.QHBoxLayout()
+        head.addWidget(label(self.title, "title"))
+        head.addStretch()
+        head.addWidget(button("Was passiert hier?", lambda: app.explain(self.key)))
+        outer.addLayout(head)
         outer.addWidget(label(self.steps, "dim", wrap=True))
         self.wiring = Wiring(*self.ports)
         outer.addWidget(self.wiring)
@@ -402,7 +230,7 @@ class Page(QtWidgets.QWidget):
                               "Links auf „Kalibrieren“ gehen.")
         else:
             self.note.setText("")
-        self.note.setStyleSheet(f"color:{WARN};")
+        self.note.setStyleSheet(f"color:{T.warn};")
         self.go.setText("Abbrechen")
 
         def work(job):
@@ -461,12 +289,18 @@ class Page(QtWidgets.QWidget):
 
 
 class AntennaPage(Page):
+    key = "antenne"
     title = "Antenne abgleichen"
-    steps = ("1.  Funkgerät abstecken, Antenne (mit Kabel) an PORT 1.     2.  Band und Antennenart wählen.     "
-             "3.  „Messen“ drücken.")
+    steps = (
+             "1.  Funkgerät vom Antennenkabel abziehen. Niemals senden, solange das Messgerät dran ist.\n"
+             "2.  Das Antennenkabel an PORT 1 des Messgeräts schrauben (das ist der Anschluss, der auch beim Kalibrieren benutzt wurde).\n"
+             "3.  Dein Band anklicken, deine Antennenart wählen und unten auf „Messen“ drücken.\n"
+             )
     ports = ("Antennenkabel → Antenne",)
-    intro = ("Band wählen und messen. Du bekommst ein Urteil, die Resonanzfrequenz und den Hinweis, "
-             "ob die Antenne zu lang oder zu kurz ist.\n\nSWR 1 ist ideal, bis 2 ist gut.")
+    intro = ("Wähle dein Band und drücke „Messen“. Danach steht hier in ganzen Sätzen, ob du senden kannst, "
+             "auf welcher Frequenz die Antenne am besten arbeitet und ob du sie länger oder kürzer machen "
+             "musst.\n\nDas Stehwellenverhältnis (SWR) sagt, wie gut die Antenne passt: 1 ist ideal, bis 2 "
+             "ist gut, ab 3 solltest du nicht mit voller Leistung senden.")
 
     def __init__(self, app):
         super().__init__(app)
@@ -497,6 +331,10 @@ class AntennaPage(Page):
         self.length.setSpecialValueText("unbekannt")
         for text, widget in (("Antennenart", self.kind), ("Wunschfrequenz", self.goal),
                              ("Heutige Länge (gesamt)", self.length)):
+            if widget is self.length:
+                row.addStretch()
+                self.options.addLayout(row)
+                row = QtWidgets.QHBoxLayout()
             row.addWidget(label(text))
             row.addWidget(widget)
             row.addSpacing(16)
@@ -508,6 +346,46 @@ class AntennaPage(Page):
         self.keep = button("Kurve merken", self.remember, checkable=True)
         self.views.addWidget(self.keep)
         self.chips(["SWR", "Rückflussdämpfung", "Impedanz"], self.set_view, self.views)
+        self.all = button("Alle Bänder prüfen", self.all_bands)
+        self.layout().itemAt(self.layout().count() - 1).layout().insertWidget(2, self.all)
+
+    def all_bands(self):
+        if self.app.busy():
+            return
+        cal = self.app.cal
+        self.all.setEnabled(False)
+
+        def work(job):
+            out = []
+            bands = [b for b in core.BANDS if b[0] != "CB 1–80"]
+            for n, (name, lo, hi, _w) in enumerate(bands):
+                got = core.sweep(self.app.device, lo * 1e6, hi * 1e6, 51, None, job.cancelled)
+                if got is None:
+                    return None
+                f, a, b = got
+                ok = cal.covers(f[0], f[-1])
+                if ok:
+                    a, b = cal.apply(f, a, b)
+                s = core.swr(a)
+                out.append((name, float(s.min()), float(s.max()), ok))
+                job.progress((n + 1) / len(bands))
+            return out
+
+        def done(rows):
+            self.all.setEnabled(True)
+            if not rows:
+                return
+            good = [r[0] for r in rows if r[2] <= 2]
+            part = [r[0] for r in rows if r[1] <= 2 < r[2]]
+            tuner = [r[0] for r in rows if 2 < r[1] <= 3]
+            text = ("Im ganzen Band gut: " + (", ".join(good) or "keines") + "\nIn einem Teil gut: "
+                    + (", ".join(part) or "keines") + "\nNur mit Antennentuner: " + (", ".join(tuner) or "keines"))
+            table = [(name + ("" if ok else " (nicht kalibriert)"),
+                      f"SWR {core.swr_text(lo)} bis {core.swr_text(hi)}") for name, lo, hi, ok in rows]
+            self.result.show_result("Alle Bänder geprüft", 0, table, text,
+                                    ["Für den Abgleich das gewünschte Band anklicken und messen."])
+
+        self.app.run(work, done, self.bar, lambda: self.all.setEnabled(True))
 
     def remember(self):
         self.memory = self.data if self.keep.isChecked() else None
@@ -557,18 +435,18 @@ class AntennaPage(Page):
         if self.view == 0:
             s = core.swr(s11)
             top = 3.5 if s.min() < 2 and s.max() < 3.5 else min(10.0, max(4.0, float(np.ceil(np.percentile(s, 90)))))
-            curves = [("SWR", s, ACCENT)]
+            curves = [("SWR", s, "accent")]
             if self.memory is not None and len(self.memory[0]) == len(f) and self.memory[0][0] == f[0]:
-                curves.insert(0, ("vorher", core.swr(self.memory[1]), DIM))
+                curves.insert(0, ("vorher", core.swr(self.memory[1]), "ref"))
             self.chart.set(f, curves, (1, top), "SWR (tiefer ist besser)", band, 2.0)
         elif self.view == 1:
             rl = -20 * np.log10(np.maximum(np.abs(s11), 1e-4))
             top = float(np.ceil((rl.max() + 2) / 10) * 10)
-            self.chart.set(f, [("Rückflussdämpfung", rl, ACCENT)], (0, top), "dB (mehr ist besser)", band, 9.54)
+            self.chart.set(f, [("Rückflussdämpfung", rl, "accent")], (0, top), "dB (mehr ist besser)", band, 9.54)
         else:
             z = core.impedance(s11)
             lim = float(min(500, max(100, np.percentile(np.abs(z), 95))))
-            self.chart.set(f, [("R (Wirkanteil)", z.real, ACCENT), ("X (Blindanteil)", z.imag, BLUE)],
+            self.chart.set(f, [("R (Wirkanteil)", z.real, "accent"), ("X (Blindanteil)", z.imag, "blue")],
                            (-lim, lim), "Ω", band)
         verdict, level, rows, _hint = core.antenna_report(f, s11, band)
         watts = core.BANDS[self.band][3] if band else 100
@@ -584,12 +462,17 @@ class AntennaPage(Page):
 
 
 class CablePage(Page):
+    key = "kabel"
     title = "Kabel prüfen"
-    steps = ("1.  Kabel an PORT 1 anschließen, das ferne Ende offen lassen.     2.  Kabeltyp wählen.     "
-             "3.  „Messen“ drücken (dauert etwa 25 Sekunden).")
+    steps = (
+             "1.  Ein Ende des Kabels an PORT 1 schrauben. Am anderen Ende darf nichts angeschlossen sein.\n"
+             "2.  Den Kabeltyp wählen (steht oft auf dem Kabelmantel).\n"
+             "3.  Unten auf „Messen“ drücken. Die Messung dauert etwa 25 Sekunden.\n"
+             )
     ports = ("Kabel → fernes Ende offen",)
-    intro = ("Misst die Länge eines Kabels oder findet, in welcher Entfernung ein Kurzschluss oder "
-             "Bruch liegt. Messbar bis etwa 180 m.")
+    intro = ("Hier misst du, wie lang ein Kabel ist, oder findest heraus, in welcher Entfernung es "
+             "unterbrochen oder kurzgeschlossen ist. Das funktioniert bis etwa 180 Meter.\n\nDas Messgerät "
+             "schickt ein Signal hinein und misst, wie lange das Echo vom Ende braucht.")
 
     def __init__(self, app):
         super().__init__(app)
@@ -613,7 +496,7 @@ class CablePage(Page):
         found = dist[int(np.argmax(h))]
         show = max(5.0, min(float(found) * 1.6, float(dist[-1])))
         n = int(np.searchsorted(dist, show))
-        self.chart.set(dist[:n], [("Reflexion", h[:n] * 100, ACCENT)],
+        self.chart.set(dist[:n], [("Reflexion", h[:n] * 100, "accent")],
                        (0, max(20.0, float(h[:n].max()) * 115)), "Reflexion in %",
                        xfmt=lambda v: f"{num(v)} m")
         todo = ["Stimmt die Länge mit dem echten Kabel überein? Wenn die Stelle viel näher liegt, ist das Kabel "
@@ -624,16 +507,22 @@ class CablePage(Page):
 
 
 class FilterPage(Page):
+    key = "filter"
     title = "Filter und Durchgang messen"
-    steps = ("1.  Eingang des Prüflings an PORT 1, Ausgang an PORT 2.     2.  Bereich einstellen.     "
-             "3.  „Messen“ drücken.")
+    steps = (
+             "1.  Den Eingang des Teils, das du prüfen willst, an PORT 1 anschließen und den Ausgang an PORT 2.\n"
+             "2.  Den Frequenzbereich wählen, in dem du etwas wissen willst.\n"
+             "3.  Unten auf „Messen“ drücken.\n"
+             )
     ports = ("Eingang Prüfling", "Ausgang Prüfling")
-    intro = ("Zeigt, wie viel Signal durch ein Filter, Kabel oder Dämpfungsglied kommt. "
-             "0 dB heißt: alles kommt an. −20 dB heißt: nur noch ein Hundertstel der Leistung.")
+    intro = ("Hier siehst du, wie viel Signal durch ein Filter, ein Kabel oder ein Dämpfungsglied "
+             "hindurchkommt.\n\n0 Dezibel (dB) heißt: alles kommt an. −3 dB heißt: die Hälfte der "
+             "Leistung kommt an. −20 dB heißt: nur noch ein Hundertstel.")
 
     def __init__(self, app):
         super().__init__(app)
-        self.presets = [("Kurzwelle", 1, 60), ("2 m", 100, 200), ("70 cm", 380, 500), ("Alles bis 900", 1, 900)]
+        self.presets = [("Kurzwelle", 1, 60), ("2-Meter-Band", 100, 200), ("70-Zentimeter-Band", 380, 500),
+                        ("Alles bis 900 MHz", 1, 900)]
         self.chips([p[0] for p in self.presets], self.preset)
         _w, self.boxes = self.range_row(1, 60)
 
@@ -657,14 +546,17 @@ class FilterPage(Page):
         db, verdict, level, rows = core.filter_report(f, s21)
         low = float(max(-90, np.floor((db.min() - 5) / 10) * 10))
         top = float(max(5, np.ceil((db.max() + 3) / 5) * 5))
-        self.chart.set(f, [("Durchgang", db, ACCENT)], (low, top), "dB")
+        self.chart.set(f, [("Durchgang", db, "accent")], (low, top), "dB")
         self.result.show_result(verdict, level, rows, "Mit der Maus über die Kurve fahren, um Werte abzulesen.")
 
 
 STEPS = [
-    ("open", "OFFEN anschließen", "Das Normal „OFFEN“ an PORT 1 schrauben."),
-    ("short", "KURZSCHLUSS anschließen", "Das Normal „KURZSCHLUSS“ an PORT 1 schrauben."),
-    ("load", "DUMMYLOAD anschließen", "Den 50-Ω-Dummyload an PORT 1 schrauben."),
+    ("open", "OFFEN anschließen", "Schraube das Teil mit der Aufschrift „OPEN“ an PORT 1. Innen ist der Anschluss "
+     "offen, es zeigt dem Gerät: hier kommt alles zurück."),
+    ("short", "KURZSCHLUSS anschließen", "Schraube das Teil „SHORT“ an PORT 1. Es verbindet den Innenleiter "
+     "mit dem Schirm."),
+    ("load", "DUMMYLOAD anschließen", "Schraube den Dummyload („LOAD“, ein Abschluss mit 50 Ohm) an PORT 1. "
+     "Er schluckt das Signal vollständig."),
     ("isolation", "Dummyload bleibt dran",
      "Der Dummyload bleibt an PORT 1. An PORT 2 nichts anschließen (oder einen zweiten Dummyload)."),
     ("through", "DURCHGANG anschließen", "PORT 1 und PORT 2 mit dem Kabel oder Verbinder verbinden."),
@@ -689,9 +581,9 @@ class CalPage(QtWidgets.QWidget):
         box.setContentsMargins(34, 30, 34, 30)
         box.setSpacing(16)
         self.head = label(wrap=True)
-        self.head.setStyleSheet("font-size:22pt; font-weight:700;")
+        self.head.setObjectName("big")
         self.text = label(wrap=True)
-        self.text.setStyleSheet("font-size:14pt;")
+        self.text.setObjectName("lead")
         box.addWidget(self.head)
         box.addWidget(self.text)
         self.wiring = Wiring("")
@@ -723,7 +615,79 @@ class CalPage(QtWidgets.QWidget):
         row.addStretch()
         box.addLayout(row)
         outer.addWidget(card, 1)
+        adv = QtWidgets.QHBoxLayout()
+        adv.addWidget(label("Für Fortgeschrittene:", "dim"))
+        for text, slot in (("Werte der Normale", self.standards), ("In Datei speichern", self.save_file),
+                           ("Aus Datei laden", self.load_file), ("Kalibrierung löschen", self.delete)):
+            adv.addWidget(button(text, slot))
+        adv.addStretch()
+        adv.addWidget(button("Was passiert hier?", lambda: app.explain("kalibrieren")))
+        outer.addLayout(adv)
         self.overview()
+
+    NAMES = {"load_r": "Dummyload: Widerstand (Ω)", "load_l_nh": "Dummyload: Induktivität (nH)",
+             "load_c_pf": "Dummyload: Kapazität (pF)", "open_c_ff": "Offen: Streukapazität (fF)",
+             "open_ps": "Offen: Laufzeit (ps)", "short_l_ph": "Kurzschluss: Induktivität (pH)",
+             "short_ps": "Kurzschluss: Laufzeit (ps)"}
+
+    def standards(self):
+        d = QtWidgets.QDialog(self)
+        d.setWindowTitle("Werte der Kalibriernormale")
+        form = QtWidgets.QFormLayout(d)
+        form.addRow(label("Nur ändern, wenn für deine Teile genaue Werte bekannt sind. Die Vorgaben bedeuten "
+                          "„ideale Teile“ und passen für den Amateurfunk auf Kurzwelle.", wrap=True))
+        boxes = {}
+        for key, name in self.NAMES.items():
+            boxes[key] = QtWidgets.QDoubleSpinBox()
+            boxes[key].setRange(-10000, 10000)
+            boxes[key].setDecimals(3)
+            boxes[key].setValue(self.app.cal.std[key])
+            form.addRow(name, boxes[key])
+        ok = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.StandardButton.Ok
+                                        | QtWidgets.QDialogButtonBox.StandardButton.Cancel)
+        ok.accepted.connect(d.accept)
+        ok.rejected.connect(d.reject)
+        form.addRow(ok)
+        if d.exec():
+            self.app.cal.std = {k: b.value() for k, b in boxes.items()}
+            if self.app.cal.valid:
+                self.app.cal.save()
+            self.overview("Werte übernommen.")
+
+    def save_file(self):
+        if not self.app.cal.valid:
+            self.overview("Es gibt noch nichts zu speichern.")
+            return
+        path, _ = QtWidgets.QFileDialog.getSaveFileName(self, "Kalibrierung speichern", "kalibrierung.npz",
+                                                        "Kalibrierung (*.npz)")
+        if path:
+            self.app.cal.save(path)
+
+    def load_file(self):
+        path, _ = QtWidgets.QFileDialog.getOpenFileName(
+            self, "Kalibrierung laden", "", "Kalibrierung (*.npz *.cal);;Alle Dateien (*)")
+        if not path:
+            return
+        try:
+            cal = core.Calibration.load_file(path)
+            if not cal.valid:
+                raise ValueError("Die Datei enthält keine vollständige Kalibrierung.")
+        except Exception as exc:  # fremde Dateien koennen beliebig kaputt sein
+            self.overview(f"⚠ Laden fehlgeschlagen: {exc}")
+            return
+        self.app.cal = cal
+        cal.save()
+        self.app.update_status()
+        self.overview("Kalibrierung aus Datei geladen.")
+
+    def delete(self):
+        answer = QtWidgets.QMessageBox.question(self, "Kalibrierung löschen",
+                                                "Die gespeicherte Kalibrierung wirklich löschen?")
+        if answer == QtWidgets.QMessageBox.StandardButton.Yes:
+            (core.data_dir() / "kalibrierung.npz").unlink(missing_ok=True)
+            self.app.cal = core.Calibration()
+            self.app.update_status()
+            self.overview()
 
     def overview(self, message=""):
         self.step = -1
@@ -773,7 +737,7 @@ class CalPage(QtWidgets.QWidget):
         self.go.setText("Misst …")
 
         def work(job):
-            freqs, values = [], []
+            freqs, values, extra = [], [], []
             for n, (a, b, points) in enumerate(segments):
                 got = core.sweep(self.app.device, a, b, points,
                                  lambda p, n=n: job.progress((n + p) / len(segments)), job.cancelled)
@@ -781,7 +745,10 @@ class CalPage(QtWidgets.QWidget):
                     return None
                 freqs.append(got[0])
                 values.append(got[2] if key in ("isolation", "through") else got[1])
-            return np.concatenate(freqs), np.concatenate(values)
+                if key == "through":
+                    extra.append(got[1])
+            return (np.concatenate(freqs), np.concatenate(values),
+                    np.concatenate(extra) if extra else None)
 
         self.app.run(work, self.measured, self.bar, self.show_step)
 
@@ -790,6 +757,8 @@ class CalPage(QtWidgets.QWidget):
             return
         self.new.freq = data[0]
         setattr(self.new, STEPS[self.step][0], data[1])
+        if data[2] is not None:
+            self.new.thrurefl = data[2]
         if self.step == 2:
             problem = self.new.check()
             if problem:
@@ -801,6 +770,7 @@ class CalPage(QtWidgets.QWidget):
         if self.step < self.count():
             self.show_step()
             return
+        self.new.std = dict(self.app.cal.std)
         self.app.cal = self.new
         self.new.save()
         self.app.update_status()
@@ -811,48 +781,6 @@ class CalPage(QtWidgets.QWidget):
         self.app.cancel()
         self.new = None
         self.overview()
-
-
-class Para(QtWidgets.QLabel):
-    """Umbrochener Absatz, der immer seine volle Hoehe bekommt."""
-
-    def __init__(self, text):
-        super().__init__(text)
-        self.setWordWrap(True)
-
-    def resizeEvent(self, e):
-        super().resizeEvent(e)
-        self.setMinimumHeight(self.heightForWidth(self.width()))
-
-
-class HelpPage(QtWidgets.QScrollArea):
-    def __init__(self):
-        super().__init__()
-        self.setWidgetResizable(True)
-        self.setFrameShape(QtWidgets.QFrame.Shape.NoFrame)
-        inner = QtWidgets.QWidget()
-        self.setWidget(inner)
-        box = QtWidgets.QVBoxLayout(inner)
-        box.setContentsMargins(24, 18, 24, 18)
-        box.setSpacing(14)
-        box.setSizeConstraint(QtWidgets.QLayout.SizeConstraint.SetMinimumSize)
-        box.addWidget(label("Verstehen", "title"))
-        for head, text in advice.HELP:
-            card = QtWidgets.QFrame()
-            card.setObjectName("card")
-            card.setMaximumWidth(950)
-            cl = QtWidgets.QVBoxLayout(card)
-            cl.setContentsMargins(20, 14, 20, 16)
-            h = label(head)
-            h.setStyleSheet(f"font-size:15pt; font-weight:700; color:{ACCENT};")
-            cl.addWidget(h)
-            for line in text.split("\n"):  # je Zeile ein Feld: Qt schneidet lange Bloecke sonst ab
-                if line:
-                    cl.addWidget(Para(line))
-                else:
-                    cl.addSpacing(10)
-            box.addWidget(card)
-        box.addStretch()
 
 
 class Job(QtCore.QObject):
@@ -884,7 +812,7 @@ class Main(QtWidgets.QMainWindow):
     def __init__(self, device=None, cal=None):
         super().__init__()
         self.setWindowTitle("DipStick PC")
-        self.setStyleSheet(STYLE)
+        self.setStyleSheet(T.stylesheet())
         self.device = device or core.Device()
         self.cal = cal if cal is not None else core.Calibration.load_file()
         self.job = None
@@ -900,16 +828,24 @@ class Main(QtWidgets.QMainWindow):
         side.setFixedWidth(270)
         sl = QtWidgets.QVBoxLayout(side)
         sl.setContentsMargins(14, 18, 14, 16)
-        head = label("DipStick PC")
-        head.setStyleSheet(f"font-size:19pt; font-weight:800; color:{ACCENT}; background:transparent;")
+        head = label("DipStick PC", "brand")
         sl.addWidget(head)
         sl.addSpacing(14)
         self.stack = QtWidgets.QStackedWidget()
-        self.pages = [AntennaPage(self), CablePage(self), FilterPage(self), CalPage(self), HelpPage()]
+        self.pages = [AntennaPage(self), CablePage(self), FilterPage(self), CalPage(self), ExpertPage(self),
+                      DevicePage(self), LookPage(self), HelpPage()]
         self.nav = QtWidgets.QButtonGroup(self)
         for i, (name, page) in enumerate(zip(
-                ("Antenne abgleichen", "Kabel prüfen", "Filter / Durchgang", "Kalibrieren", "Verstehen"), self.pages)):
-            self.stack.addWidget(page)
+                ("Antenne abgleichen", "Kabel prüfen", "Filter / Durchgang", "Kalibrieren", "Experte", "Gerät",
+                 "Aussehen", "Verstehen"), self.pages)):
+            if isinstance(page, QtWidgets.QScrollArea):
+                self.stack.addWidget(page)
+            else:  # auf kleinen Bildschirmen rollen statt abschneiden
+                area = QtWidgets.QScrollArea()
+                area.setWidgetResizable(True)
+                area.setFrameShape(QtWidgets.QFrame.Shape.NoFrame)
+                area.setWidget(page)
+                self.stack.addWidget(area)
             b = button(name, lambda i=i: self.show_page(i), "nav", True)
             self.nav.addButton(b)
             sl.addWidget(b)
@@ -926,6 +862,22 @@ class Main(QtWidgets.QMainWindow):
         row.addWidget(self.stack, 1)
         self.update_status()
 
+    def explain(self, key):
+        title = {"antenne": "Antenne abgleichen", "kabel": "Kabel prüfen", "filter": "Filter und Durchgang",
+                 "experte": "Experte", "kalibrieren": "Kalibrieren"}[key]
+        self.dialog = text_window(self, title, texts.PAGE[key])
+
+    def apply_theme(self):
+        self.setStyleSheet(T.stylesheet())
+        self.update_status()
+        for page in self.pages[:3]:
+            r = page.result
+            if hasattr(r, "level"):
+                r.verdict.setStyleSheet(f"font-size:{T.size + 7}pt; font-weight:700; color:{T.level(r.level)};")
+            page.wiring.update()
+        for w in self.findChildren(QtWidgets.QWidget):
+            w.update()
+
     def show_page(self, i):
         self.cancel()
         if self.stack.currentIndex() == 3:
@@ -936,16 +888,16 @@ class Main(QtWidgets.QMainWindow):
         if self.cal.valid:
             ports = "PORT 1 + 2" if self.cal.two_port else "PORT 1"
             self.cal_state.setText(f"● Kalibriert ({ports})")
-            self.cal_state.setStyleSheet(f"color:{ACCENT}; background:transparent;")
+            self.cal_state.setStyleSheet(f"color:{T.accent}; background:transparent;")
         else:
             self.cal_state.setText("● Nicht kalibriert")
-            self.cal_state.setStyleSheet(f"color:{WARN}; background:transparent;")
+            self.cal_state.setStyleSheet(f"color:{T.warn}; background:transparent;")
         if self.connected:
             self.dev_state.setText(f"● LiteVNA verbunden ({self.device.port})")
-            self.dev_state.setStyleSheet(f"color:{ACCENT}; background:transparent;")
+            self.dev_state.setStyleSheet(f"color:{T.accent}; background:transparent;")
         else:
             self.dev_state.setText("● Kein Gerät")
-            self.dev_state.setStyleSheet(f"color:{BAD}; background:transparent;")
+            self.dev_state.setStyleSheet(f"color:{T.bad}; background:transparent;")
         self.retry.setVisible(not self.connected)
 
     # --- Hintergrundarbeit ----------------------------------------------
@@ -1013,6 +965,7 @@ class Main(QtWidgets.QMainWindow):
 
 
 def main():
+    T.load()
     app = QtWidgets.QApplication(sys.argv)
     app.setStyle("Fusion")
     translator = QtCore.QTranslator(app)
