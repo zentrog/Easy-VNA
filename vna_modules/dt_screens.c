@@ -106,7 +106,7 @@ static void status_bar(const dt_model_t *m) {
   }
   if (logo) {
     dt_rect(0, 0, 26, h - 1, T->accent);
-    dt_text(13, 4, &dt_font_bodyb, T->on_accent, DT_CENTER, "DT");
+    dt_text(13, 4, &dt_font_bodyb, T->on_accent, DT_CENTER, "EV");
     x = 26;
   }
   int w = dt_text_width(&dt_font_small, m->title) + 14;
@@ -800,9 +800,10 @@ static void build_about(const dt_model_t *m) {
   status_bar(m);
   dt_rect(18, 44, 60, 60, T->accent);
   dt_text(48, 60, &dt_font_big, T->on_accent, DT_CENTER, "DT");
-  dt_text(92, 42, &dt_font_title, T->strong, DT_LEFT, "DipStick");
-  dt_text(92, 72, &dt_font_body, T->text, DT_LEFT, TR("by Dude Tested", "von Dude Tested"));
-  dt_text(92, 94, &dt_font_small, T->muted, DT_LEFT, m->version ? m->version : "");
+  dt_text(92, 42, &dt_font_title, T->strong, DT_LEFT, "Easy-VNA");
+  dt_text(92, 72, &dt_font_body, T->text, DT_LEFT, "Andreas Bodyn  DO1ANB");
+  dt_text(92, 92, &dt_font_small, T->muted, DT_LEFT, m->version ? m->version : "");
+  dt_text(92, 105, &dt_font_small, T->muted, DT_LEFT, "andreas.bodyn@gmx.de");
   int y = 120;
   dt_hline(0, y, DT_W, 1, T->border);
   y += 10;
@@ -812,24 +813,17 @@ static void build_about(const dt_model_t *m) {
 #elif defined(DT_FV2)
             "Free and open source (GPL). This port is its own firmware for the NanoVNA-F V2; DipStick was built on NanoVNA-D by DiSlord, from the original NanoVNA by edy555.", 18) + 8;
 #elif defined(DT_V2)
-            TR("Free and open source (GPL). This port runs on the NanoVNA V2 firmware (nanovna-v2); DipStick was built on NanoVNA-D by DiSlord, from the original NanoVNA by edy555.", "Freie Software (GPL). Portierung auf die NanoVNA-V2-Firmware; DipStick basiert auf NanoVNA-D von DiSlord, nach dem NanoVNA von edy555."), 18) + 8;
+            TR("Free software (GPL v3+). Based on DipStick by Dude Tested, LiteVNA 64 port by Erik Salo, NanoVNA-D by DiSlord, NanoVNA by edy555, AetherVNA.", "Freie Software (GPL v3+). Basiert auf DipStick von Dude Tested, LiteVNA-64-Fassung von Erik Salo, NanoVNA-D von DiSlord, NanoVNA von edy555, AetherVNA."), 18) + 8;
 #else
             TR("Free and open source (GPL). Built on NanoVNA-D by DiSlord, from the original NanoVNA by edy555.", "Freie, quelloffene Software (GPL). Basiert auf NanoVNA-D von DiSlord, nach dem Original-NanoVNA von edy555."), 18) + 8;
 #endif
   y += wrap(18, y, DT_W - 36, &dt_font_small, T->muted,
             TR("Text: Atkinson Hyperlegible, Braille Institute (SIL OFL). Presets: ideas from NanoAnalyzer by pcpackrat.", "Schrift: Atkinson Hyperlegible, Braille Institute (SIL OFL). Voreinstellungen: Ideen aus NanoAnalyzer von pcpackrat."), 15) + 10;
-  dt_text(DT_W / 2, y, &dt_font_body, T->strong, DT_CENTER, TR("Enjoying DipStick? Scan to say thanks:", "Gef\205llt dir DipStick? Sag Danke:"));
+  dt_text(DT_W / 2, y, &dt_font_body, T->strong, DT_CENTER, TR("Thank the original author:", "Danke an den Original-Autor:"));
   y += 22;
   const int scale = 4, side = (dt_qr_coffee.n + 4) * scale, gap = (DT_W - 2 * side) / 3;
-  qr_block(gap, y, &dt_qr_coffee, scale, TR("Buy me a coffee", "Spendier Kaffee"));
+  qr_block(gap, y, &dt_qr_coffee, scale, TR("Coffee: Dude Tested", "Kaffee: Dude Tested"));
   qr_block(DT_W - gap - side, y, &dt_qr_youtube, scale, "YouTube: Dude Tested");
-  if (m->stamp) {                              // easter egg: 5 taps on this screen
-    int sw = DT_W - 16, sh = 64, sx = 8, sy = 124;   // over the credits text
-    dt_rect(sx, sy, sw, sh, T->bg);
-    dt_frame(sx, sy, sw, sh, 3, T->accent);
-    dt_frame(sx + 6, sy + 6, sw - 12, sh - 12, 1, T->accent);
-    dt_text(DT_W / 2, sy + (sh - dt_font_big.height) / 2, &dt_font_big, T->accent_text, DT_CENTER, TR("DUDE APPROVED", "DUDE-GEPR\212FT"));
-  }
   soft_keys(m);
 }
 

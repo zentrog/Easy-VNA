@@ -100,7 +100,7 @@ enum { A_SMITH, A_RX, A_COAXT, A_COUNT };
 #endif   // the SWR Chart is on the main menu: an SWR curve is a beginner's view too
 #define DT_VERSION "DT-1.16"      // shown on the About screen (H4 and V2 builds)
 #define DT_FV2_VERSION "V0.17"    // the NanoVNA-F V2 port's own version (the same number is in NANOVNA_F_V2/Makefile)
-#define DT_LITEVNA_VERSION "V0.1"  // the LiteVNA 64 port's own version (the same number is in LITEVNA64/compile.sh)
+#define DT_LITEVNA_VERSION "V1.0"  // the LiteVNA 64 port's own version (the same number is in LITEVNA64/compile.sh)
 #if defined(DT_FV2)
 #ifdef DT_FV3                     // NanoVNA-F V3: its own version number (the same number is in NANOVNA_F_V2/Makefile)
 #undef DT_FV2_VERSION
@@ -642,7 +642,7 @@ static char *ex_float(char *p, float v) {        // " -0.123456"
 static void ex_line(const char *s) { lv_sd_put(s, strlen(s)); }
 static void ex_header(const char *cal) {
   char line[80], *p; int t[6];
-  ex_line("! DipStick LiteVNA 64\r\n");
+  ex_line("! Easy-VNA LiteVNA 64\r\n");
   if (lv_clock_get(t) == 1) {
     p = p2_str(line, "! "); p = ex_uint(p, t[0]); *p++ = '-'; p = dt_2(p, t[1]); *p++ = '-'; p = dt_2(p, t[2]);
     *p++ = ' '; p = dt_2(p, t[3]); *p++ = ':'; p = dt_2(p, t[4]); p2_str(p, "\r\n"); ex_line(line);

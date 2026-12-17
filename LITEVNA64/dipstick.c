@@ -635,7 +635,7 @@ static void stop(const char *a, const char *b) {
 
 static void start(void) {
   int hw = lv_init();
-  if (hw & LV_NO_CLOCK) { stop(TR("No reference clock", "Kein Referenztakt"), TR("DipStick cannot measure without it.", "DipStick kann ohne ihn nicht messen.")); return; }
+  if (hw & LV_NO_CLOCK) { stop(TR("No reference clock", "Kein Referenztakt"), TR("Easy-VNA cannot measure without it.", "Easy-VNA kann ohne ihn nicht messen.")); return; }
 #ifdef LV_INFO_ONLY
   // The "info" file (sh compile.sh info): writes nothing to flash. It is linked with its stack at the
   // top of 224 KB of RAM, as the stock firmware is, so if this screen shows at all, the bootloader
@@ -702,7 +702,7 @@ static void start(void) {
   state = 2;
   return;
 #endif
-  centred(220, "DipStick", C_ACCENT, 3);
+  centred(220, "Easy-VNA", C_ACCENT, 3);
   centred(260, "LiteVNA 64", C_MUTED, 1);
   if (hw & LV_NO_SYNTH) {                   // carry on: the screens can still be tried
     centred(300, TR("Signal source does not answer", "Signalquelle antwortet nicht"), C_BAD, 1);

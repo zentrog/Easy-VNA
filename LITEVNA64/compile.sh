@@ -6,9 +6,9 @@
 # Works in any POSIX shell, Git Bash on Windows included; `make` runs the same script.
 set -e
 cd "$(dirname "$0")"
-VERSION=V0.1
+VERSION=V1.0
 CROSS=${CROSS:-arm-none-eabi-}
-OUT=build/LiteVNA64_DipStick-$VERSION
+OUT=build/EasyVNA_LiteVNA64-$VERSION
 # Sprache: deutsch ist Vorgabe, "DT_LANG=en sh compile.sh" baut die englische Fassung
 LANGDEF=
 if [ "${DT_LANG:-de}" = de ]; then LANGDEF=-DDT_LANG_DE; SUF=-DE; else SUF=; fi
@@ -16,7 +16,7 @@ OUT=$OUT$SUF
 CPU="-mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard"
 COMMON="$CPU $LANGDEF -O2 -ffunction-sections -fdata-sections -fsingle-precision-constant -Wall -Wextra -DPOINTS_MAX=161"
 # AetherVNA's files: as its own Makefile builds them
-AETHER="$COMMON -ffreestanding -fno-builtin -Werror -DGIT_VERSION=\"dipstick\""
+AETHER="$COMMON -ffreestanding -fno-builtin -Werror -DGIT_VERSION=\"easyvna\""
 # DipStick's files: as the NanoVNA-F V2 port builds them
 DT="$COMMON -fno-strict-aliasing -Wno-unused-parameter -Wno-unused-function -Wno-unused-variable -std=gnu11 \
     -DDT_V2 -DDT_LITEVNA -DDT_HOST_PORT_ARROW -DDT_BUILD=\"$VERSION\" -I. -I.. -I../vna_modules"
