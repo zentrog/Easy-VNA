@@ -13,7 +13,7 @@ from . import advice, chrome, core, logo, meta, texts, update
 from .expert import ExpertPage
 from .guidepage import GuidePage
 from .pages import AboutPage, DevicePage, HelpPage, LookPage
-from . import feedback
+from . import feedback, tone
 from .updatepage import UpdatePage
 from .widgets import button, label, text_window
 from .charts import Chart
@@ -369,16 +369,116 @@ class AntennaPage(Page):
             row.addSpacing(16)
         row.addStretch()
         self.options.addLayout(row)
-        self.kind.currentIndexChanged.connect(lambda _=0: self.data and self.redraw())
-        self.goal.valueChanged.connect(lambda _=0: self.data and self.redraw())
-        self.length.valueChanged.connect(lambda _=0: self.data and self.redraw())
+        for changed in (self.kind.currentIndexChanged, self.goal.valueChanged, self.length.valueChanged):
+            changed.connect(lambda _=0: self.data and not self.tone_on and self.redraw())
         self.keep = button("Kurve merken", self.remember, checkable=True)
         self.views.addWidget(self.keep)
         self.chips(["SWR", "Rückflussdämpfung", "Impedanz"], self.set_view, self.views)
+        self.tone_on = False
+        self.tone = button("♪ Abstimmen mit Piepton", self.toggle_tone, checkable=True)
+        self.tone.setToolTip("Der PC piept: je höher der Ton, desto besser das SWR auf deiner Wunschfrequenz.")
+        self.tone.setVisible(tone.available())
+        row.insertWidget(row.count() - 1, self.tone)  # oben, damit man ihn ohne Scrollen sieht
         self.all = button("Alle Bänder prüfen", self.all_bands)
         self.layout().itemAt(self.layout().count() - 1).layout().insertWidget(2, self.all)
 
+    # --- Abstimmen nach Gehoer ------------------------------------------
+    def target(self):
+        """Frequenz in Hz, auf der abgestimmt wird: Wunschfrequenz, sonst Mitte."""
+        if self.goal.value():
+            return self.goal.value() * 1e6
+        lo, hi = self.limits() or (self.boxes[0].value() * 1e6, self.boxes[1].value() * 1e6)
+        return (lo + hi) / 2
+
+    def toggle_tone(self):
+        if not self.tone.isChecked():
+            self.stop_tone()
+            return
+        if self.app.busy():
+            self.tone.setChecked(False)
+            self.note.setText("Es läuft noch eine Messung. Bitte erst beenden.")
+            return
+        self.tone_on = True
+        target = self.target()
+        calibrated = self.app.cal.covers(target * 0.999, target * 1.001)
+        self.note.setText("" if calibrated else "⚠ Hier ist nicht kalibriert – der Ton zeigt nur grob die Richtung.")
+        self.note.setStyleSheet(f"color:{T.warn};")
+        self.tone.setText("■ Ton beenden")
+        self.result.show_result("Ton läuft …", 0, [], f"Gemessen wird nur auf {num(target / 1e6, 3)} MHz. "
+                                "Je höher der Ton, desto besser.\n\nSo kannst du an der Antenne schrauben, ohne auf "
+                                "den Bildschirm zu schauen. Eine andere Frequenz stellst du oben unter "
+                                "„Wunschfrequenz“ ein.")
+        self.tone_step()
+
+    def tone_step(self):
+        if not self.tone_on:
+            return
+        target = self.target()  # neu lesen: die Wunschfrequenz darf sich aendern
+
+        def work(job):
+            got = core.sweep(self.app.device, target * 0.999, target * 1.001, 5, None, job.cancelled)
+            if got is None:
+                return None
+            f, s11, s21 = got
+            if self.app.cal.covers(f[0], f[-1]):
+                s11, s21 = self.app.cal.apply(f, s11, s21)
+            return float(core.swr(s11[2]))
+
+        def done(s):
+            if s is None or not self.tone_on:
+                self.stop_tone()
+                return
+            self.result.verdict.setText(f"SWR {core.swr_text(s)}")
+            self.result.verdict.setStyleSheet(f"font-size:{T.size + 24}pt; font-weight:800; "
+                                              f"color:{T.level(0 if s <= 2 else 1 if s <= 3 else 2)};")
+            tone.beep(s)
+            QtCore.QTimer.singleShot(250, self.tone_step)
+
+        self.app.run(work, done, None, self.stop_tone)
+
+    def stop_tone(self):
+        if self.tone_on:
+            self.tone_on = False
+            self.app.cancel()
+            self.result.reset()
+            self.note.setText("")
+            if self.data is not None:
+                self.redraw()
+        self.tone.setChecked(False)
+        self.tone.setText("♪ Abstimmen mit Piepton")
+
+    def after_tone(self, action):
+        """Ton beenden und danach weitermachen, sobald das Geraet frei ist."""
+        self.stop_tone()
+
+        def wait():
+            if self.app.busy():
+                QtCore.QTimer.singleShot(50, wait)
+            else:
+                action()
+
+        wait()
+
+    def toggle_once(self):
+        if self.tone_on:
+            self.after_tone(self.measure)
+        else:
+            super().toggle_once()
+
+    def toggle_live(self):
+        if self.tone_on:
+            self.after_tone(super().toggle_live)
+        else:
+            super().toggle_live()
+
+    def hideEvent(self, e):
+        self.stop_tone()
+        super().hideEvent(e)
+
     def all_bands(self):
+        if self.tone_on:
+            self.after_tone(self.all_bands)
+            return
         if self.app.busy():
             return
         cal = self.app.cal
@@ -435,6 +535,7 @@ class AntennaPage(Page):
         self.memory = None
         self.keep.setChecked(False)
         self.keep.setText("Kurve merken")
+        self.stop_tone()
         self.goal.setValue(0)
         self.app.cancel()
         self.reset()

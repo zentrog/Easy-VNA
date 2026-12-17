@@ -276,12 +276,16 @@ class UpdatePage(QtWidgets.QScrollArea):
     # --- Firmware -------------------------------------------------------
     def flash(self):
         fw = self.firmware_choice()
-        if fw is None or not self.release_device():
+        if fw is None:
             return
         version, path = fw
         if QtWidgets.QMessageBox.question(
                 self, "Firmware aufspielen", f"Firmware {version} jetzt auf das Gerät schreiben?"
         ) != QtWidgets.QMessageBox.StandardButton.Yes:
+            return
+        # erst NACH der Frage freigeben: waehrend sie offen ist, verbindet sich das Programm sonst
+        # wieder, belegt den Anschluss und der Schaltbefehl kommt nie beim Geraet an
+        if not self.release_device():
             return
         release = self.release
 
@@ -292,11 +296,16 @@ class UpdatePage(QtWidgets.QScrollArea):
                 file = update.download(release, release["firmware"][1], task.step.emit)
             image = flasher.load_image(file)
             task.say.emit("Gerät wird gesucht …")
-            info = flasher.find()
-            if info and info["mode"] == "firmware":
+            info, end = flasher.find(), time.monotonic() + 8
+            while not info and flasher.ports() and time.monotonic() < end and not task.stop:
+                time.sleep(0.5)  # Anschluss da, aber noch belegt
+                info = flasher.find()
+            for _versuch in range(2):
+                if task.stop or not info or info["mode"] != "firmware":
+                    break
                 task.say.emit("Gerät wird in den Bootloader geschaltet …")
                 flasher.enter_bootloader(info["port"])
-                info = flasher.wait("bootloader", 15, lambda: task.stop)
+                info = flasher.wait("bootloader", 15, lambda: task.stop) or flasher.find()
             if not task.stop and (not info or info["mode"] != "bootloader"):
                 # nur wenn es vom PC aus nicht geklappt hat: Anleitung fuer den Handgriff
                 task.manual.emit(True)

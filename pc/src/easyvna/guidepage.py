@@ -3,14 +3,13 @@
 import html
 import re
 import sys
-import threading
 import time
 
 import numpy as np
 from PySide6 import QtCore, QtGui, QtWidgets
 from PySide6.QtCore import Qt
 
-from . import cables, core, guides, meta, t2lt
+from . import cables, core, guides, meta, t2lt, tone
 from .charts import Chart
 from .theme import T
 from .widgets import Para, button, label, spin
@@ -79,7 +78,6 @@ class GuidePage(QtWidgets.QWidget):
         self.result = None
         self.old = None           # Vergleichskurve aus dem Tagebuch: (f, swr, Datum)
         self.tone_on = False
-        self.beeping = False
         outer = QtWidgets.QVBoxLayout(self)
         outer.setContentsMargins(26, 18, 26, 18)
         self.views = QtWidgets.QStackedWidget()
@@ -140,7 +138,7 @@ class GuidePage(QtWidgets.QWidget):
         row = QtWidgets.QHBoxLayout()
         self.go = button("Messen", self.measure, "go")
         row.addWidget(self.go)
-        self.tone = button("Abstimmen nach Gehör", self.toggle_tone, checkable=True)
+        self.tone = button("♪ Abstimmen mit Piepton", self.toggle_tone, checkable=True)
         self.tone.setToolTip("Der PC piept: je höher der Ton, desto besser das SWR auf deiner Wunschfrequenz.")
         row.addWidget(self.tone)
         row.addStretch()
@@ -398,34 +396,17 @@ class GuidePage(QtWidgets.QWidget):
             self.verdict.setText(f"SWR {guides.swr_text(s)} auf {guides.mhz(target)}")
             self.verdict.setStyleSheet(f"font-size:{T.size + 20}pt; font-weight:800; "
                                        f"color:{T.level(0 if s <= 2 else 1 if s <= 3 else 2)};")
-            self.beep(s)
+            tone.beep(s)
             QtCore.QTimer.singleShot(250, lambda: self.tone_step(target))
 
         self.app.run(work, done, None, self.stop_tone)
-
-    def beep(self, s):
-        if sys.platform != "win32" or self.beeping:
-            return
-        import winsound
-
-        pitch = int(250 + 1750 / max(1.0, s) ** 1.5)
-
-        def play():
-            try:
-                winsound.Beep(pitch, 150)
-            except RuntimeError:  # kein Tongeraet
-                pass
-            self.beeping = False
-
-        self.beeping = True
-        threading.Thread(target=play, daemon=True).start()
 
     def stop_tone(self):
         if self.tone_on:
             self.tone_on = False
             self.app.cancel()
         self.tone.setChecked(False)
-        self.tone.setText("Abstimmen nach Gehör")
+        self.tone.setText("♪ Abstimmen mit Piepton")
 
     def hideEvent(self, e):
         self.stop_tone()

@@ -1,5 +1,11 @@
 # Änderungen
 
+## 1.9 (17.12.2026)
+- Fehler aus 1.7 behoben: Beim Aufspielen der Firmware schaltet das Programm das Gerät wieder selbst um.
+  Die Anleitung mit dem Multifunktionstaster erscheint nur noch, wenn das wirklich nicht klappt.
+- „♪ Abstimmen mit Piepton“ jetzt direkt auf „Antenne abgleichen“ (vorher nur in den Assistenten versteckt).
+  Gemessen wird auf der Wunschfrequenz, ohne Angabe in der Bandmitte; je höher der Ton, desto besser.
+
 ## 1.8 (17.12.2026)
 - Feedback direkt aus dem Programm, ohne Mailprogramm
 - Firmware 1.3: Startbild und Info-Seite nennen die inoffizielle Portierung; Hinweis, dass der Rückweg zur

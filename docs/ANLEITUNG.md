@@ -43,7 +43,9 @@ Links auf „Assistenten“ klicken und das Thema wählen. Jeder Assistent erkl�
 - Sperre, Verlust im Übertrager und Sperrkreis brauchen eine Kalibrierung mit PORT 2.
 - Antennen: „Ins Antennen-Tagebuch“ speichert die Messung. Bei der nächsten Messung erscheint die alte Kurve zum Vergleich.
 - „Bericht als PDF“ speichert Ergebnis, Werte und Diagramm.
-- „Abstimmen nach Gehör“: je höher der Ton, desto besser das SWR.
+- „♪ Abstimmen mit Piepton“ (auf „Antenne abgleichen“ und in den Antennen-Assistenten): je höher der Ton,
+  desto besser das SWR. Auf „Antenne abgleichen“ zuerst das Band anklicken und, wenn du willst, die
+  Wunschfrequenz eintragen; sonst wird in der Bandmitte gemessen. Der Ton kommt aus dem PC, also Lautsprecher an.
 
 ## 7. T2LT berechnen
 Unter „Assistenten“ → „T2LT berechnen“ Frequenz, Kabel, Wickelrohr und Zuleitung eintragen. Alle Maße sind Startwerte: etwas länger schneiden, aufhängen wie später im Betrieb und mit dem Assistenten „T2LT“ abgleichen.
