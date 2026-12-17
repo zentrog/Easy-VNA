@@ -14,7 +14,7 @@ LANGDEF=
 if [ "${DT_LANG:-de}" = de ]; then LANGDEF=-DDT_LANG_DE; SUF=-DE; else SUF=; fi
 OUT=$OUT$SUF
 CPU="-mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard"
-COMMON="$CPU $LANGDEF -O2 -ffunction-sections -fdata-sections -fsingle-precision-constant -Wall -Wextra"
+COMMON="$CPU $LANGDEF -O2 -ffunction-sections -fdata-sections -fsingle-precision-constant -Wall -Wextra -DPOINTS_MAX=161"
 # AetherVNA's files: as its own Makefile builds them
 AETHER="$COMMON -ffreestanding -fno-builtin -Werror -DGIT_VERSION=\"dipstick\""
 # DipStick's files: as the NanoVNA-F V2 port builds them
@@ -28,7 +28,7 @@ OBJS=
 for f in main gpio usb vna lcd font5x7 sd rtc; do
   ${CROSS}gcc $AETHER -c aether/$f.c -o build/$f.o; OBJS="$OBJS build/$f.o"
 done
-for f in board console dipstick; do
+for f in board port2 console dipstick; do
   ${CROSS}gcc $DT -c $f.c -o build/$f.o; OBJS="$OBJS build/$f.o"
 done
 for f in dt_screens dt_gfx dt_fonts dt_fonts_de; do

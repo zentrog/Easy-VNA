@@ -1,0 +1,140 @@
+/*
+ * DipStick for the LiteVNA 64: two ports (S11 and S21), 50 kHz to 6.3 GHz.
+ *
+ * Kept apart from DipStick's own one-port code, which counts in 32-bit hertz
+ * and stops at 3 GHz. Measurement and calibration are AetherVNA's (aether/vna.c,
+ * one-path SOLT with ideal standards). The LiteVNA measures from port 1 only:
+ * S12 and S22 need the part turned round.
+ * GPL v3 or later.
+ */
+#include "aether/hw.h"
+#include "aether/vna.h"
+#include "board.h"
+
+_Static_assert(POINTS_MAX == P2_POINTS, "compile.sh: -DPOINTS_MAX must match P2_POINTS");
+
+static const uint64_t ranges[P2_RANGES][2] = {
+    { 50000u, 6300000000ull }, { 1000000u, 60000000u }, { 50000000u, 200000000u },
+    { 380000000u, 520000000u }, { 2300000000u, 2600000000u }, { 5000000000ull, 6000000000ull },
+};
+
+/* The saved calibration: its own sectors at the top of the saved-data area */
+#define CAL_ADDR  0x0807C000u
+#define CAL_SIZE  0x4000u
+#define CAL_MAGIC 0x32503244u                        /* "D2P2" */
+typedef struct { uint32_t magic, rev, range, points, sum; } head_t;
+
+static uint8_t range, loaded, have;
+static int next, bad, bad_last;
+
+static void use_range(void)
+{
+    sweep_cfg.start = ranges[range][0];
+    sweep_cfg.stop = ranges[range][1];
+    sweep_cfg.points = P2_POINTS;
+}
+int p2_range(void) { return range; }
+uint64_t p2_freq(int i) { return ranges[range][0] + (ranges[range][1] - ranges[range][0]) * (uint32_t)i / (P2_POINTS - 1); }
+int p2_cal_ok(void) { use_range(); return cal_valid(); }
+
+static uint32_t sum_of(const cpx *p, int n, uint32_t s)
+{
+    const uint32_t *w = (const uint32_t *)p;
+    for (int i = 0; i < 2 * n; i++) s = (s << 1 | s >> 31) ^ w[i];
+    return s;
+}
+/* per point: open, short, load s11; load s21 (isolation); thru s11, s21 */
+static void rec_get(int i, cpx r[6])
+{
+    cpx x;
+    cal_std_get(CAL_OPEN, i, &r[0], &x);
+    cal_std_get(CAL_SHORT, i, &r[1], &x);
+    cal_std_get(CAL_LOAD, i, &r[2], &r[3]);
+    cal_std_get(CAL_THRU, i, &r[4], &r[5]);
+}
+static int cal_save(void)
+{
+    if (!lv_flash_erase(CAL_ADDR, CAL_SIZE)) return 0;
+    head_t h = { CAL_MAGIC, CAPTURE_REV, range, P2_POINTS, 0 };
+    for (int i = 0; i < P2_POINTS; i++) {
+        cpx r[6]; rec_get(i, r);
+        h.sum = sum_of(r, 6, h.sum);
+        if (!lv_flash_write(CAL_ADDR + sizeof h + (uint32_t)i * sizeof r, r, sizeof r)) return 0;
+    }
+    return lv_flash_write(CAL_ADDR, &h, sizeof h);   /* last: a cut-off save stays invalid */
+}
+static void cal_load(void)
+{
+    const head_t *h = (const head_t *)CAL_ADDR;
+    const cpx *d = (const cpx *)(CAL_ADDR + sizeof *h);
+    if (h->magic != CAL_MAGIC || h->rev != CAPTURE_REV || h->points != P2_POINTS || h->range >= P2_RANGES) return;
+    if (sum_of(d, 6 * P2_POINTS, 0) != h->sum) return;
+    range = (uint8_t)h->range;
+    use_range();
+    cal_reset();
+    for (int i = 0; i < P2_POINTS; i++, d += 6) {
+        cpx z = c_mk(0, 0);
+        cal_std_put(CAL_OPEN, i, d[0], z);
+        cal_std_put(CAL_SHORT, i, d[1], z);
+        cal_std_put(CAL_LOAD, i, d[2], d[3]);
+        cal_std_put(CAL_THRU, i, d[4], d[5]);
+    }
+    cal_solve();
+}
+
+static void restart(void) { next = 0; bad = 0; have = 0; bad_last = 0; }
+void p2_open(void)
+{
+    if (!loaded) { loaded = 1; cal_load(); }
+    use_range();
+    restart();                                       /* DipStick's sweeps reuse pts[0] */
+}
+void p2_set_range(int r)
+{
+    range = (uint8_t)((r % P2_RANGES + P2_RANGES) % P2_RANGES);
+    use_range();
+    restart();
+}
+
+int p2_step(void)
+{
+    use_range();
+    if (next == 0) { lv_sweep_begin(); bad = 0; }
+    for (uint32_t t0 = lv_ms(); lv_usb_busy() && lv_ms() - t0 < 3000;) {}
+    int avg = sweep_cfg.avg;
+    sweep_cfg.avg = 1;                               /* a live view: one capture a point */
+    int e = measure_point(next, p2_freq(next));
+    sweep_cfg.avg = (uint8_t)avg;
+    service();
+    point_t *p = &pts[next];
+    if (e < 0 || (p->flags & (PF_LOWREF | PF_MISSED | PF_RANGE))) bad++;
+    else if (cal_valid()) cal_apply(next, &p->s11, &p->s21);
+    if (++next < P2_POINTS) return 0;
+    next = 0; have = 1; bad_last = bad;
+    return 1;
+}
+int p2_have(void) { return have; }
+int p2_next(void) { return next; }
+int p2_bad(void) { return bad_last; }
+void p2_get(int i, float v[4])
+{
+    v[0] = pts[i].s11.re; v[1] = pts[i].s11.im; v[2] = pts[i].s21.re; v[3] = pts[i].s21.im;
+}
+
+int p2_cal_measure(int step)
+{
+    static const uint8_t which[4] = { CAL_OPEN, CAL_SHORT, CAL_LOAD, CAL_THRU };
+    if (step < 0 || step > 3) return -1;
+    use_range();
+    if (step == 0) cal_reset();
+    int avg = sweep_cfg.avg;
+    sweep_cfg.avg = 2;
+    int e = cal_measure(which[step]);
+    sweep_cfg.avg = (uint8_t)avg;
+    restart();
+    if (e) return -1;
+    for (int i = 0; i < P2_POINTS; i++) if (pts[i].flags & (PF_LOWREF | PF_MISSED | PF_RANGE)) return -2;
+    if (step < 3) return 0;
+    if (cal_solve()) return -3;
+    return cal_save() ? 0 : -4;
+}

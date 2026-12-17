@@ -6,7 +6,9 @@
 #define FREQ_MIN     50000u
 #define FREQ_MAX     6300000000ull
 #define BAND_SPLIT   100000000u          /* MS5351M below, MAX2871 pair from here */
+#ifndef POINTS_MAX
 #define POINTS_MAX   401
+#endif
 #define IF_HZ        12000u
 #define SEG_N        2000                /* 41 IF cycles at 24 MHz / 41 */
 #define IF_STEP      41                  /* (41 * i) mod 2000 is the IF phase index */

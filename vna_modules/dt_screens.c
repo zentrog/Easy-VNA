@@ -81,6 +81,10 @@ char *dt_fmt_freq(char *p, uint32_t hz) {
 static const dt_theme_t *T;
 // Curve points for dt_polyline (it copies them), kept off the small UI thread stack
 static int16_t dt_pts[2 * (DT_CHART_MAX + 1)];
+#ifdef DT_LITEVNA
+#define P2_DRAW_MAX 161
+static int16_t p2_pts[2 * P2_DRAW_MAX];
+#endif
 
 static void status_bar(const dt_model_t *m) {
   char buf[8];
@@ -1319,6 +1323,57 @@ static void build_coaxt(const dt_model_t *m) {
 }
 
 //------------------------------------------------------------------------------
+#ifdef DT_LITEVNA
+// One graph: tenths of a dB between top and bottom, a line every 'div'
+static void p2_graph(const dt_p2_t *p, int y, const int16_t *v, int top, int bottom, int div, const char *name, dt_color_t c) {
+  char buf[8];
+  dt_frame(DT_P2_X, y, DT_P2_W + 1, DT_P2_H + 1, 1, T->border);
+  for (int db = top; db >= bottom; db -= div) {
+    int gy = y + (top - db) * DT_P2_H / (top - bottom);
+    if (db != top && db != bottom) dt_hline(DT_P2_X + 1, gy, DT_P2_W - 1, 1, db == 0 ? T->border : T->rule);
+    char *q = buf; if (db < 0) *q++ = '-';
+    *dt_fmt_uint(q, db < 0 ? -db : db) = 0;
+    dt_text(DT_P2_X - 4, gy - 7, &dt_font_small, T->muted, DT_RIGHT, dt_strdup(buf));
+  }
+  dt_vline(DT_P2_X + DT_P2_W / 2, y + 1, DT_P2_H - 1, 1, T->rule);
+  dt_text(DT_P2_X + 5, y + 3, &dt_font_small, T->muted, DT_LEFT, name);
+  if (p->have && p->n > 1) {
+    int k = 0;
+    for (int i = 0; i < p->n && i < P2_DRAW_MAX; i++) {
+      int d = v[i], hi = top * 10, lo = bottom * 10;
+      d = d > hi ? hi : d < lo ? lo : d;
+      p2_pts[k++] = (int16_t)(DT_P2_X + i * DT_P2_W / (p->n - 1));
+      p2_pts[k++] = (int16_t)(y + (hi - d) * DT_P2_H / (hi - lo));
+    }
+    dt_polyline(p2_pts, k / 2, 2, c);
+    dt_vline(DT_P2_X + p->mk * DT_P2_W / (p->n - 1), y + 1, DT_P2_H - 1, 1, T->accent);
+  }
+}
+
+static void build_port2(const dt_model_t *m) {
+  const dt_p2_t *p = m->p2;
+  if (p->step) {
+    dt_text(18, DT_STATUS_H + 16, &dt_font_body, T->muted, DT_LEFT, p->head);
+    dt_text(18, DT_STATUS_H + 46, &dt_font_big, T->text, DT_LEFT, p->what);
+    dt_hline(14, DT_STATUS_H + 84, DT_W - 28, 1, T->rule);
+    wrap(18, DT_STATUS_H + 96, DT_W - 36, &dt_font_body, T->para, p->note, 18);
+    if (p->msg) wrap(18, DT_STATUS_H + 220, DT_W - 36, &dt_font_body, T->warn, p->msg, 18);
+    return;
+  }
+  dt_text(8, DT_STATUS_H + 6, &dt_font_small, T->text, DT_LEFT, p->range);
+  dt_text(DT_W - 8, DT_STATUS_H + 6, &dt_font_small, p->cal ? T->good : T->warn, DT_RIGHT, p->cal ? TR("CAL OK", "KAL OK") : TR("NO CAL", "OHNE KAL"));
+  dt_text(8, DT_STATUS_H + 24, &dt_font_small, p->msg ? T->warn : T->muted, DT_LEFT,
+          p->msg ? p->msg : p->hold ? TR("held", "angehalten") : !p->have ? TR("first sweep ...", "erste Messung ...") : TR("running", "l\205uft"));
+  p2_graph(p, DT_P2_Y1, p->s11, 0, -40, 10, "S11 dB", T->trace_color);
+  p2_graph(p, DT_P2_Y2, p->s21, 20, -80, 20, "S21 dB", T->good);
+  // the marker's numbers under the graphs
+  dt_text(8, DT_P2_Y2 + DT_P2_H + 6, &dt_font_small, T->accent_text, DT_LEFT, p->mk_freq);
+  dt_text(DT_W - 8, DT_P2_Y2 + DT_P2_H + 6, &dt_font_small, T->text, DT_RIGHT, p->mk_s21);
+  dt_text(8, DT_P2_Y2 + DT_P2_H + 22, &dt_font_small, T->text, DT_LEFT, p->mk_s11);
+  dt_text(DT_W - 8, DT_P2_Y2 + DT_P2_H + 22, &dt_font_small, T->text, DT_RIGHT, p->mk_swr);
+}
+#endif
+
 void dt_screen_build(const dt_model_t *m) {
   T = &dt_themes[m->theme < DT_THEME_COUNT ? m->theme : 0];
   dt_gfx_begin(T->bg);
@@ -1335,5 +1390,8 @@ void dt_screen_build(const dt_model_t *m) {
     case DT_SCR_CABLE:    status_bar(m); build_cable(m); break;
     case DT_SCR_HELP:     status_bar(m); build_help(m); break;
     case DT_SCR_COAXT:    status_bar(m); build_coaxt(m); break;
+#ifdef DT_LITEVNA
+    case DT_SCR_PORT2:    status_bar(m); build_port2(m); soft_keys(m); break;
+#endif
   }
 }

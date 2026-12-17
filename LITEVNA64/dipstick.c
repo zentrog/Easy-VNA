@@ -614,6 +614,8 @@ bool dt_ui_active(void);
 bool dt_ui_draw(uint16_t redraw);
 void dt_ui_start(void);
 void dt_ui_enter(void);
+bool dt_p2_active(void);
+void dt_p2_run(void);
 #include "../vna_modules/dt_analyzer.c"
 #include "../vna_modules/dt_ui.c"
 
@@ -731,7 +733,11 @@ void dipstick_poll(void) {
     return;
   }
   if (lv_usb_busy()) return;
-  bool completed = sweep(true);
+  bool completed = false;
+  if (dt_p2_active()) dt_p2_run();                     // its own sweep, on its own screen
+  else {
+    completed = sweep(true);
+  }
   input_poll();
   dt_ui_input();
   operation_requested = OP_NONE;
@@ -763,6 +769,25 @@ void dipstick_sweep_report(void) {
   lv_console(line);
 }
 
+// The console's `p2` / `p2info`
+void dipstick_p2(int range) {
+  if (state != 1) return;
+  dt_p2_enter();
+  if (range >= 0) p2_set_range(range);
+}
+void dipstick_p2_report(void) {
+  char line[80], *p = line;
+  p = p2_str(p, "range "); p = dt_fmt_uint(p, p2_range()); p = p2_str(p, " cal "); p = dt_fmt_uint(p, p2_cal_ok());
+  p = p2_str(p, " have "); p = dt_fmt_uint(p, p2_have()); p = p2_str(p, " bad "); p = dt_fmt_uint(p, p2_bad()); p2_str(p, "\r\n");
+  lv_console(line);
+  if (!p2_have()) return;
+  for (int i = 0; i < P2_POINTS; i += 20) {
+    float v[4]; p2_get(i, v);
+    p = dt_fmt_uint(line, (uint32_t)(p2_freq(i) / 1000)); p = p2_str(p, " kHz  S11 "); p = p2_num(p, p2_db(v[0], v[1]), 1);
+    p = p2_str(p, "  S21 "); p = p2_num(p, p2_db(v[2], v[3]), 1); p2_str(p, " dB\r\n");
+    lv_console(line);
+  }
+}
 // The console's `sdsave` / `sdload`: the same as the two entries under Settings
 void dipstick_sd(int restore) {
   if (state != 1) return;
@@ -777,4 +802,4 @@ void dipstick_sd(int restore) {
 }
 
 // The console's `erase`: everything DipStick keeps in flash (before going back to another firmware)
-void dipstick_erase_all(void) { lv_flash_erase(LV_FLASH_BASE, STORE_SIZE); }
+void dipstick_erase_all(void) { lv_flash_erase(LV_FLASH_BASE, STORE_SIZE); lv_flash_erase(0x0807C000u, 0x4000u); }

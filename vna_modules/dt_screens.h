@@ -29,6 +29,7 @@ enum {
   DT_SCR_CABLE,        // cable length, loss and far end
   DT_SCR_HELP,         // help text for a screen (note), paragraphs split by '\n'
   DT_SCR_COAXT,        // Coax Test: length, open, short, Z0 and VF
+  DT_SCR_PORT2,        // two ports: S11 and S21 graphs, or a calibration step
 };
 
 enum { DT_CHART_SWR = 0, DT_CHART_SMITH, DT_CHART_RX, DT_CHART_COUNT };
@@ -53,6 +54,21 @@ extern uint8_t dt_help_clipped;      // set by the last help page drawn if any o
 #define NDASH  "\x83"
 
 #define DT_CURVE_MAX  64
+// Two-port graphs: x of the plot, its width, top of S11 and S21, their height
+#define DT_P2_X    34
+#define DT_P2_W    276
+#define DT_P2_Y1   66
+#define DT_P2_Y2   256
+#define DT_P2_H    150
+typedef struct {
+  uint8_t step;                    // 0 graphs, 1..4 calibration step
+  uint8_t cal, hold, have;
+  int n, mk, done;                 // points, marker, points of the running sweep
+  const int16_t *s11, *s21;        // tenths of a dB
+  const char *range, *mk_freq, *mk_s11, *mk_swr, *mk_s21;
+  const char *head, *what, *note;  // calibration step
+  const char *msg;                 // warning line, may be NULL
+} dt_p2_t;
 #define DT_CHART_MAX  101
 
 typedef struct {
@@ -146,6 +162,7 @@ typedef struct {
   const char *cal_bands;       // e.g. "160m - 10m"
   const char *cal_band_list[12];
   uint8_t cal_band_n;
+  const dt_p2_t *p2;
   // about
   const char *version;
 } dt_model_t;

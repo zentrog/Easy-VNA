@@ -42,6 +42,8 @@ int  lv_text_width(const char *s, int scale);
 /* The microSD card, one file in its root. 0 done, -1 no card, -2 not FAT32, -3 card error, -4 no such file */
 int  lv_sd_write(const char *name, const void *data, uint32_t len);
 int  lv_sd_read(const char *name, void *data, uint32_t len);
+void dipstick_p2(int range);            /* console `p2` */
+void dipstick_p2_report(void);
 void dipstick_sd(int restore);         /* console `sdsave` / `sdload` */
 void lv_console_poll(void);            /* run a command the computer has sent, if any */
 void lv_console(const char *s);        /* text to the USB console */
@@ -61,6 +63,21 @@ int  lv_clock_set(const int t[6]);     /* 0 done, -1 no clock or not a date */
 int  lv_flash_erase(uint32_t addr, uint32_t len);                   /* both: 1 = done and read back right */
 int  lv_flash_write(uint32_t addr, const void *data, uint32_t len);
 void lv_bootloader(void);              /* restart in Zeenko's bootloader, ready for a firmware file */
+
+/* port2.c: S11 and S21 up to 6.3 GHz, apart from DipStick's one-port code */
+#define P2_POINTS 161
+#define P2_RANGES 6
+void p2_open(void);                    /* loads the saved calibration the first time */
+int  p2_range(void);
+void p2_set_range(int r);
+uint64_t p2_freq(int i);
+int  p2_step(void);                    /* one point; 1 when a sweep is complete */
+int  p2_have(void);                    /* a complete sweep is there */
+int  p2_next(void);                    /* the point to be measured next */
+int  p2_bad(void);                     /* points without a usable reading in the last sweep */
+void p2_get(int i, float v[4]);        /* S11 re, im, S21 re, im; corrected if calibrated */
+int  p2_cal_ok(void);
+int  p2_cal_measure(int step);         /* 0 open, 1 short, 2 load, 3 thru (solves and saves); < 0 failed */
 
 /* dipstick.c */
 void dipstick_poll(void);              /* one turn of DipStick: draw, sweep, read the inputs */

@@ -49,9 +49,12 @@ void lcd_set_flip(bool flip);
 #define DT_THEME_IDX     ((DT_CFG_THEME & 0x0F) % DT_THEME_COUNT)
 #define DT_COAX_IDX      ((DT_CFG_THEME >> 4) % DT_COAX_COUNT)
 
-enum { V_MENU, V_CHECK, V_MULTI, V_GROUPS, V_BANDS, V_CAL_SETUP, V_CAL_STEP, V_CAL_DONE, V_SETTINGS, V_ABOUT, V_SAVED, V_TUNE, V_KEYPAD, V_CHART, V_CABLE, V_HELP, V_CABLE_TBL, V_COAXT, V_ADV, V_CLOCK };
+enum { V_MENU, V_CHECK, V_MULTI, V_GROUPS, V_BANDS, V_CAL_SETUP, V_CAL_STEP, V_CAL_DONE, V_SETTINGS, V_ABOUT, V_SAVED, V_TUNE, V_KEYPAD, V_CHART, V_CABLE, V_HELP, V_CABLE_TBL, V_COAXT, V_ADV, V_CLOCK, V_PORT2, V_PORT2_CAL };
 #ifdef DT_LITEVNA
 enum { CK_DAY, CK_MONTH, CK_YEAR, CK_HOUR, CK_MIN, CK_SAVE, CK_COUNT };
+static int16_t p2_s11[P2_POINTS], p2_s21[P2_POINTS];
+static dt_p2_t p2m;
+static uint8_t p2_mk = P2_POINTS / 2, p2_hold, p2_step_no, p2_err;
 static int ck_t[6];              // year, month, day, hour, minute, second being edited
 static uint8_t ck_edit, ck_set;  // UP/DOWN change the row; the clock has been set
 #endif
@@ -86,7 +89,11 @@ static const struct { const char *name; freq_t f; } dt_loss_tbl[] = {
 // The main menu holds what a first-time user needs. Charts and tests that go deeper sit one
 // level down, under Advanced, so new ones never crowd the first screen.
 enum { M_CHECK, M_MULTI, M_TUNE, M_SWR, M_CABLE, M_SAVED, M_CAL, M_ADV, M_SETTINGS, M_COUNT };
-enum { A_SMITH, A_RX, A_COAXT, A_COUNT };   // the SWR Chart is on the main menu: an SWR curve is a beginner's view too
+#ifdef DT_LITEVNA
+enum { A_SMITH, A_RX, A_COAXT, A_PORT2, A_COUNT };
+#else
+enum { A_SMITH, A_RX, A_COAXT, A_COUNT };
+#endif   // the SWR Chart is on the main menu: an SWR curve is a beginner's view too
 #define DT_VERSION "DT-1.16"      // shown on the About screen (H4 and V2 builds)
 #define DT_FV2_VERSION "V0.17"    // the NanoVNA-F V2 port's own version (the same number is in NANOVNA_F_V2/Makefile)
 #define DT_LITEVNA_VERSION "V0.1"  // the LiteVNA 64 port's own version (the same number is in LITEVNA64/compile.sh)
@@ -450,12 +457,20 @@ static const char *const dt_adv_notes[] = {
   TR("Impedance on the Smith chart, with the 2:1 circle and a marker.", "Impedanz im Smith-Diagramm, mit 2:1-Kreis und Marker."),
   TR("Resistance and reactance across the band, with a marker.", "Wirk- und Blindwiderstand \207ber das Band, mit Marker."),
   TR("A cable's impedance (Z0) from open and shorted readings, and its VF if you know the length.", "Impedanz Z0 eines Kabels aus Leerlauf und Kurzschluss, mit L\205nge auch der VF."),
+#ifdef DT_LITEVNA
+  TR("Both ports: S11 and S21 from 50 kHz to 6.3 GHz, for filters, cables and attenuators.", "Beide Anschl\207sse: S11 und S21 von 50 kHz bis 6,3 GHz, f\207r Filter, Kabel und D\205mpfungsglieder."),
+#endif
 };
 _Static_assert(sizeof dt_adv_notes / sizeof dt_adv_notes[0] == A_COUNT, "one note per Advanced entry");
 
 // Help pages: '#' starts a heading line, '\n' a new paragraph
 static const char *dt_help_text(uint8_t view) {
   switch (view) {
+#ifdef DT_LITEVNA
+  case V_PORT2:    return TR("#TWO PORTS\nS11 is what comes back into port 1, S21 what arrives at port 2.\n", "#ZWEI-PORT\nS11 ist, was zu Port 1 zur\207ckkommt, S21, was an Port 2 ankommt.\n")
+                          TR("RANGE changes the frequencies, CAL calibrates that range. UP and DOWN on the jog move the marker, pushing it holds the picture.\n", "BEREICH w\205hlt die Frequenzen, KALIB. kalibriert diesen Bereich. Der Taster verschiebt den Marker, Dr\207cken h\205lt das Bild an.\n")
+                          TR("Only port 1 sends: for the other direction turn the part round.", "Nur Port 1 sendet: f\207r die Gegenrichtung das Bauteil umdrehen.");
+#endif
   case V_ADV:      return TR("#ADVANCED\nThe screens here go further than SWR: the Smith chart and R + jX across the band, each with a marker, and Coax Test for a cable's impedance.\n", "#ERWEITERT\nDiese Seiten gehen \207ber SWR hinaus: Smith-Diagramm und R + jX \207ber das Band mit Marker sowie der Koax-Test f\207r die Kabelimpedanz.\n")
 #ifdef DT_LITEVNA
                           TR("Nothing here is needed to check an antenna. Antenna Check does that. Hold the jog left, or press MENU, to return to the main menu.", "Zum Pr\207fen einer Antenne nicht n\206tig, das macht die Antennenpr\207fung. Taster links halten oder MEN\212 f\207hrt zum Hauptmen\207.");
@@ -529,6 +544,101 @@ static void dt_clock_step(int d) {
 }
 #endif
 
+#ifdef DT_LITEVNA
+// ---------- two ports (LiteVNA): the engine is LITEVNA64/port2.c
+static char *p2_str(char *p, const char *s) { while (*s) *p++ = *s++; *p = 0; return p; }
+// v in hundredths, with 'dec' decimals (1 or 2)
+static char *p2_num(char *p, float v, int dec) {
+  if (v < 0) { *p++ = '-'; v = -v; }
+  if (v > 1e7f) v = 1e7f;
+  uint32_t m = dec == 1 ? 10 : 100, x = (uint32_t)(v * (float)m + 0.5f);
+  p = dt_fmt_uint(p, x / m);
+  *p++ = TR('.', ',');
+  if (dec == 2) *p++ = (char)('0' + x / 10 % 10);
+  *p++ = (char)('0' + x % 10); *p = 0;
+  return p;
+}
+static float p2_db(float re, float im) { float m = re * re + im * im; return m > 1e-14f ? 10.0f * log10f(m) : -140.0f; }
+static const char *p2_range_name(int r) {
+  static const char *const n[P2_RANGES] = { TR("0.05 - 6300 MHz", "0,05 - 6300 MHz"), "1 - 60 MHz", "50 - 200 MHz", "380 - 520 MHz", "2300 - 2600 MHz", "5000 - 6000 MHz" };
+  return n[r];
+}
+static void p2_values(void) {                     // the graphs' points from the engine
+  for (int i = 0; i < P2_POINTS; i++) {
+    float v[4]; p2_get(i, v);
+    float a = p2_db(v[0], v[1]) * 10, b = p2_db(v[2], v[3]) * 10;
+    p2_s11[i] = (int16_t)(a > 3000 ? 3000 : a); p2_s21[i] = (int16_t)(b > 3000 ? 3000 : b);
+  }
+}
+static void p2_model(void) {
+  static char freq[20], s11[20], swr[20], s21[20], msg[40], head[24];
+  memset(&p2m, 0, sizeof p2m);
+  M.screen = DT_SCR_PORT2; M.title = TR("TWO PORTS", "ZWEI-PORT"); M.p2 = &p2m;
+  M.cal = -1; M.meas = 0;
+  if (U.view == V_PORT2_CAL) {
+    static const char *const what[4] = { TR("OPEN on port 1", "OFFEN an Port 1"), TR("SHORT on port 1", "KURZSCHLUSS an Port 1"), TR("LOAD on port 1", "DUMMYLOAD an Port 1"), TR("THRU: port 1 to 2", "DURCHGANG 1 zu 2") };
+    static const char *const note[4] = {
+      TR("Put the OPEN standard on port 1, or on the end of the cable you will measure with.", "OFFEN-Normal an Port 1 oder an das Ende des Messkabels schrauben."),
+      TR("Put the SHORT standard in the same place.", "KURZSCHLUSS-Normal an dieselbe Stelle schrauben."),
+      TR("Put the LOAD in the same place. With a second load on port 2 the isolation is better.", "DUMMYLOAD an dieselbe Stelle. Mit einem zweiten Dummyload an Port 2 wird die Isolation besser."),
+      TR("Connect port 1 (or the end of its cable) to port 2, with the cable you will measure with.", "Port 1 (oder das Kabelende) mit Port 2 verbinden, mit den Kabeln der sp\205teren Messung.") };
+    int s = p2_step_no < 4 ? p2_step_no : 3;
+    char *q = p2_str(head, TR("Step ", "Schritt ")); q = dt_fmt_uint(q, s + 1); p2_str(q, TR(" of 4", " von 4"));
+    p2m.step = (uint8_t)(s + 1); p2m.head = head; p2m.what = what[s]; p2m.note = note[s];
+    p2m.msg = p2_err == 9 ? TR("Measuring, about 10 seconds ...", "Messe, etwa 10 Sekunden ...")
+            : p2_err == 4 ? TR("The calibration works but could not be saved.", "Kalibrierung gilt, Speichern schlug fehl.")
+            : p2_err ? TR("No usable signal. Check the connection and measure again.", "Kein brauchbares Signal. Anschluss pr\207fen und neu messen.") : NULL;
+    dt_set_keys(TR("CANCEL", "ABBRUCH"), TR("MEASURE", "MESSEN"), NULL, NULL);
+    M.keys[2] = NULL;
+    return;
+  }
+  if (p2_have() && !p2_hold) p2_values();
+  p2m.n = P2_POINTS; p2m.mk = p2_mk; p2m.have = p2_have() || p2_hold; p2m.hold = p2_hold; p2m.cal = p2_cal_ok();
+  p2m.s11 = p2_s11; p2m.s21 = p2_s21;
+  p2m.range = p2_range_name(p2_range());
+  if (p2_have() && p2_bad()) { char *q = p2_str(msg, TR("NO SIGNAL at ", "MESSFEHLER an ")); q = dt_fmt_uint(q, p2_bad()); p2_str(q, TR(" points", " Punkten")); p2m.msg = msg; }
+  { uint64_t f = p2_freq(p2_mk); uint32_t khz = (uint32_t)((f + 500) / 1000);
+    char *q = dt_fmt_uint(freq, khz / 1000); *q++ = TR('.', ','); *q++ = (char)('0' + khz / 100 % 10); *q++ = (char)('0' + khz / 10 % 10); *q++ = (char)('0' + khz % 10); p2_str(q, " MHz"); }
+  s11[0] = swr[0] = s21[0] = 0;
+  if (p2m.have) {
+    float a = p2_s11[p2_mk] * 0.1f;
+    char *q = p2_str(s11, "S11 "); q = p2_num(q, a, 1); p2_str(q, " dB");
+    q = p2_str(s21, "S21 "); q = p2_num(q, p2_s21[p2_mk] * 0.1f, 1); p2_str(q, " dB");
+    float g = powf(10.0f, a / 20.0f);
+    q = p2_str(swr, "SWR ");
+    if (g >= 0.98f) p2_str(q, "> 99"); else p2_num(q, (1 + g) / (1 - g), 2);
+  }
+  p2m.mk_freq = freq; p2m.mk_s11 = s11; p2m.mk_swr = swr; p2m.mk_s21 = s21;
+  dt_set_keys(TR("BACK", "ZUR\212CK"), TR("RANGE", "BEREICH"), TR("CAL", "KALIB."), p2_hold ? TR("RUN", "WEITER") : TR("HOLD", "HALT"));
+}
+static void dt_p2_enter(void) { p2_hold = 0; p2_open(); dt_go(V_PORT2, 0); }
+static void p2_hold_toggle(void) { if (!p2_hold && !p2_have()) return; if (!p2_hold) p2_values(); p2_hold = !p2_hold; U.dirty = true; }
+static void dt_render(void);
+static void p2_cal_next(void) {
+  p2_err = 9; dt_render();
+  int e = p2_cal_measure(p2_step_no);
+  p2_err = 0;
+  if (e == -4) { p2_err = 4; p2_step_no = 3; }
+  else if (e) p2_err = 1;
+  else if (p2_step_no < 3) p2_step_no++;
+  else { p2_hold = 0; dt_go(V_PORT2, 0); }
+  U.dirty = true;
+}
+bool dt_p2_active(void) { return U.active && (U.view == V_PORT2 || U.view == V_PORT2_CAL || (U.view == V_HELP && U.help_from == V_PORT2)); }
+// One turn: a few points, stopping at once when the jog or the screen is touched
+void dt_p2_run(void) {
+  if (U.view != V_PORT2 || p2_hold) { lv_sleep_ms(5); return; }
+  for (int i = 0; i < 16; i++) {
+    int done = p2_step();
+    lv_console_poll();
+    if (U.view != V_PORT2) return;
+    if (done) { U.dirty = true; return; }
+    input_poll();
+    if (operation_requested) return;
+  }
+}
+#endif
+
 static void dt_build_model(void) {
   memset(&M, 0, sizeof M);
   M.theme = DT_THEME_IDX;
@@ -585,6 +695,10 @@ static void dt_build_model(void) {
     for (int i = 0; i < A_COUNT; i++) M.items[i].label = labels[i];
     M.items[A_SMITH].value = M.items[A_RX].value = dt_band >= 0 ? dt_bands[dt_band].name : NULL;
     M.items[A_COAXT].value = "Z0, VF";
+#ifdef DT_LITEVNA
+    M.items[A_PORT2].label = TR("Two Ports", "Zwei-Port");
+    M.items[A_PORT2].value = "S11, S21";
+#endif
     M.n_items = A_COUNT;
     M.note = dt_adv_notes[U.sel < A_COUNT ? U.sel : 0];
     dt_set_keys(TR("MENU", "MEN\212"), TR("UP", "AUF"), TR("DOWN", "AB"), TR("OPEN", "\211FFNEN"));
@@ -720,6 +834,8 @@ static void dt_build_model(void) {
     break;
   }
 #ifdef DT_LITEVNA
+  case V_PORT2:
+  case V_PORT2_CAL: p2_model(); break;
   case V_CLOCK: {
     static char v[5][8];
     static const char *const labels[CK_COUNT] = {TR("Day", "Tag"), TR("Month", "Monat"), TR("Year", "Jahr"), TR("Hour", "Stunde"), "Minute", TR("Set the clock", "Uhr stellen")};
@@ -774,8 +890,10 @@ static void dt_build_model(void) {
     M.items[S_RESTORE].value_warn = U.sd_armed;
     M.items[S_REF].label = TR("Reference", "Referenz");             M.items[S_REF].value = (DT_CFG_FLAGS & DT_FLAG_Z75) ? "75 " OHM : "50 " OHM;
     M.items[S_ITU].label = TR("ITU region", "ITU-Region");            M.items[S_ITU].value = dt_itu_name(dt_itu);
+#ifndef DT_LITEVNA                                 // no such choice here, and no room for its row
     { static const char *const gen[3] = {"Si5351", "MS5351", "SWC5351"};
       M.items[S_GEN].label = TR("Generator chip", "Generatorchip");      M.items[S_GEN].value = gen[config._band_mode < 3 ? config._band_mode : 0]; }
+#endif
     M.items[S_DFU].label = TR("Firmware update", "Firmware-Update");       M.items[S_DFU].value = U.dfu_armed ? TR("press again", "nochmal") : TR("DFU mode", "DFU-Modus");
     M.items[S_DFU].value_warn = U.dfu_armed;
     M.items[S_ABOUT].label = TR("About", "Info");
@@ -1542,6 +1660,10 @@ static void dt_back(void) {
       else             dt_go(V_MENU, M_SWR);
       break;
     case V_ADV:       dt_go(V_MENU, M_ADV); break;
+#ifdef DT_LITEVNA
+    case V_PORT2:     dt_go(V_ADV, A_PORT2); break;
+    case V_PORT2_CAL: dt_go(V_PORT2, 0); break;
+#endif
     case V_CABLE:
       if (U.vf_edit) { U.vf_edit = 0; U.vf_err = 0; U.dirty = true; break; }
       if (U.cab_pick) { dt_coax_close(); break; }
@@ -1873,6 +1995,10 @@ static void dt_touch_calibrate(void) {
 
 static void dt_select(void) {
   switch (U.view) {
+#ifdef DT_LITEVNA
+  case V_PORT2: p2_hold_toggle(); return;
+  case V_PORT2_CAL: p2_cal_next(); return;
+#endif
   case V_HELP: dt_back(); break;
   case V_CABLE_TBL: dt_back(); break;
   case V_MENU:
@@ -1890,6 +2016,9 @@ static void dt_select(void) {
     break;
   case V_ADV:
     if (U.sel == A_COAXT) { U.cx_step = 0; U.cx_err = 0; if (!U.cx_lstep) U.cx_lstep = 1; dt_go(V_COAXT, 0); }
+#ifdef DT_LITEVNA
+    else if (U.sel == A_PORT2) dt_p2_enter();
+#endif
     else if (U.sel < A_COAXT) { U.chart_adv = 1; dt_chart_open(DT_CHART_SMITH + U.sel - A_SMITH); }
     break;
   case V_MULTI:
@@ -1977,6 +2106,12 @@ static void dt_select(void) {
 static void dt_move(int dir) {
 #ifdef DT_LITEVNA
   if (U.view == V_CLOCK && ck_edit) { dt_clock_step(-dir); return; }
+  if (U.view == V_PORT2_CAL) return;
+  if (U.view == V_PORT2) {
+    int v = p2_mk + (dir > 0 ? 1 : -1);
+    p2_mk = (uint8_t)(v < 0 ? 0 : v >= P2_POINTS ? P2_POINTS - 1 : v);
+    U.dirty = true; return;
+  }
 #endif
   if (U.view == V_TUNE) { dt_tune_move(dir); return; }
   if (U.view == V_COAXT) {                         // jog sets the real length
@@ -2030,6 +2165,18 @@ static void dt_move(int dir) {
 // Soft key k pressed on the current view
 static void dt_key(int k) {
   switch (U.view) {
+#ifdef DT_LITEVNA
+  case V_PORT2:
+    if (k == 0) dt_back();
+    if (k == 1) { p2_set_range(p2_range() + 1); p2_hold = 0; U.dirty = true; }
+    if (k == 2) { p2_step_no = 0; p2_err = 0; dt_go(V_PORT2_CAL, 0); }
+    if (k == 3) p2_hold_toggle();
+    break;
+  case V_PORT2_CAL:
+    if (k == 0) dt_back();
+    if (k == 1) p2_cal_next();
+    break;
+#endif
   case V_CHECK:                                    // MENU, down, BAND or CLEAR, up, SAVE or CAL
     if (k == 0) dt_go(V_MENU, M_CHECK);
     if (k == 1) dt_band_step(-1);
@@ -2238,6 +2385,13 @@ static void dt_touch(int lx, int ly) {
     }
     if (y >= DT_CABLE_COAX_Y && y < DT_CABLE_COAX_Y + DT_CHECK_ROW_H) { dt_coax_open(); return; }
   }
+#ifdef DT_LITEVNA
+  if (U.view == V_PORT2 && y >= DT_P2_Y1 && y <= DT_P2_Y2 + DT_P2_H) {   // tap a graph: marker there
+    int i = ((x - DT_P2_X) * (P2_POINTS - 1) + DT_P2_W / 2) / DT_P2_W;
+    p2_mk = (uint8_t)(i < 0 ? 0 : i >= P2_POINTS ? P2_POINTS - 1 : i);
+    U.dirty = true;
+  }
+#endif
   if (U.view == V_KEYPAD) { char c = dt_kp_key_at(x, y); if (c) dt_kp_press(c); }
   if (U.view == V_CHART) {                         // tap the chart: marker there
     dt_build_model();
