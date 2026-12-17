@@ -1,3 +1,5 @@
+**Easy-VNA**: geänderte Fassung (17.12.2026) von Andreas Bodyn, DO1ANB. Siehe HERKUNFT.md. Es folgt die Original-Beschreibung.
+
 .. role:: raw-html-m2r(raw)
    :format: html
 
