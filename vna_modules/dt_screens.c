@@ -89,12 +89,29 @@ static int16_t p2_pts[2 * P2_DRAW_MAX];
 static void status_bar(const dt_model_t *m) {
   char buf[8];
   int x = 0, h = DT_STATUS_H;
-  dt_rect(0, 0, 26, h - 1, T->accent);
-  dt_text(13, 4, &dt_font_bodyb, T->on_accent, DT_CENTER, "DT");
-  x = 26;
+  // With the clock the bar gets full: first the logo makes room, then the "?"
+  // (a tap on the title still opens the help), and last of all the clock itself
+  const char *cs = m->cal < 0 ? NULL : m->meas == 1 ? TR("NO SIGNAL", "MESSFEHLER") : m->meas ? TR("DOUBTFUL", "UNSICHER")
+                 : m->cal == 2 ? TR("STARTER", "STARTER") : m->cal ? TR("CAL OK", "KAL OK") : TR("NO CAL", "OHNE KAL");
+  bool logo = true, help = m->help, clock = m->clock != NULL;
+  if (clock) {
+    int need = dt_text_width(&dt_font_small, m->title) + 14 + dt_text_width(&dt_font_small, m->clock) + 12;
+    if (m->battery >= 0) { char *e = dt_fmt_uint(buf, m->battery); e[0] = '%'; e[1] = 0; need += dt_text_width(&dt_font_small, buf) + 12; }
+    if (m->z75) need += dt_text_width(&dt_font_small, "75 " OHM) + 12;
+    if (cs) need += dt_text_width(&dt_font_small, cs) + 12;
+    if (m->band) need += dt_text_width(&dt_font_small, m->band) + 12;
+    if (need + 26 + (help ? 17 : 0) > DT_W) logo = false;
+    if (need + (help ? 17 : 0) > DT_W) help = false;
+    if (need > DT_W) { clock = false; logo = true; help = m->help; }
+  }
+  if (logo) {
+    dt_rect(0, 0, 26, h - 1, T->accent);
+    dt_text(13, 4, &dt_font_bodyb, T->on_accent, DT_CENTER, "DT");
+    x = 26;
+  }
   int w = dt_text_width(&dt_font_small, m->title) + 14;
   dt_text(x + 7, 5, &dt_font_small, T->accent_text, DT_LEFT, m->title);
-  if (m->help) {                                      // "?" in a box: tap the title for help
+  if (help) {                                         // "?" in a box: tap the title for help
     int hx = x + w - 2;
     dt_frame(hx, 3, 15, 15, 1, T->muted);
     dt_text(hx + 8, 4, &dt_font_small, T->muted, DT_CENTER, "?");
@@ -117,17 +134,21 @@ static void status_bar(const dt_model_t *m) {
     dt_vline(r, 0, h, 1, T->border);
   }
   if (m->cal >= 0) {
-    const char *s = m->cal == 2 ? TR("STARTER", "STARTER") : m->cal ? TR("CAL OK", "KAL OK") : TR("NO CAL", "OHNE KAL");
-    if (m->meas) s = m->meas == 1 ? TR("NO SIGNAL", "MESSFEHLER") : TR("DOUBTFUL", "UNSICHER");
-    w = dt_text_width(&dt_font_small, s) + 12;
+    w = dt_text_width(&dt_font_small, cs) + 12;
     r -= w;
-    dt_text(r + 6, 5, &dt_font_small, m->cal == 1 && !m->meas ? T->text : T->warn, DT_LEFT, s);
+    dt_text(r + 6, 5, &dt_font_small, m->cal == 1 && !m->meas ? T->text : T->warn, DT_LEFT, cs);
     dt_vline(r, 0, h, 1, T->border);
   }
   if (m->band) {
     w = dt_text_width(&dt_font_small, m->band) + 12;
     r -= w;
     dt_text(r + 6, 5, &dt_font_small, T->text, DT_LEFT, m->band);
+    dt_vline(r, 0, h, 1, T->border);
+  }
+  if (clock) {
+    w = dt_text_width(&dt_font_small, m->clock) + 12;
+    r -= w;
+    dt_text(r + 6, 5, &dt_font_small, T->muted, DT_LEFT, m->clock);
     dt_vline(r, 0, h, 1, T->border);
   }
   dt_hline(0, h - 1, DT_W, 1, T->border);

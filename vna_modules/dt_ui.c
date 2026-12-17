@@ -55,6 +55,7 @@ enum { CK_DAY, CK_MONTH, CK_YEAR, CK_HOUR, CK_MIN, CK_SAVE, CK_COUNT };
 static int16_t p2_s11[P2_POINTS], p2_s21[P2_POINTS];
 static dt_p2_t p2m;
 static uint8_t p2_mk = P2_POINTS / 2, p2_hold, p2_step_no, p2_err;
+static int8_t ck_shown = -1;          // the minute in the status bar
 static const char *dt_toast;            // shown as the title until the next input
 static char dt_file[16];                // the last file written
 static dt_flush_t dt_out;               // where dt_render's picture goes (0: the screen)
@@ -1224,6 +1225,9 @@ static void dt_build_model(void) {
   dt_build_screen();
 #ifdef DT_LITEVNA
   if (dt_toast) M.title = dt_toast;
+  { static char hm[8]; int t[6];
+    ck_shown = -1;
+    if (lv_clock_get(t) == 1) { char *q = dt_2(hm, t[3]); *q++ = ':'; dt_2(q, t[4]); M.clock = hm; ck_shown = (int8_t)t[4]; } }
 #endif
 }
 
@@ -1345,7 +1349,9 @@ void dt_ui_start(void) {
   int b = (int)DT_BAND_NUM - 1;
   if (b >= 0 && b < DT_BAND_COUNT && dt_band_cal_slot(b) >= 0) {
     dt_select_band(b);
+#ifndef DT_LITEVNA                                 // here power-on always starts at the main menu
     dt_go(V_CHECK, 0);
+#endif
   }
 }
 
@@ -2542,6 +2548,8 @@ static void dt_jog_hold(int d) {
 static void dt_ui_input(void) {
 #ifdef DT_LITEVNA
   if (dt_toast && operation_requested) { dt_toast = NULL; U.dirty = true; }
+  { static uint32_t next; int t[6];                 // the clock in the status bar: look once a second
+    if ((int32_t)(lv_ms() - next) >= 0) { next = lv_ms() + 1000; if (lv_clock_get(t) == 1 && t[4] != ck_shown) U.dirty = true; } }
 #endif
   if (operation_requested & OP_LEVER) {
     uint16_t status = btn_check();

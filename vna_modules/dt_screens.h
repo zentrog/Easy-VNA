@@ -163,6 +163,7 @@ typedef struct {
   const char *cal_band_list[12];
   uint8_t cal_band_n;
   const dt_p2_t *p2;
+  const char *clock;           // "08:12" in the status bar, or NULL
   // about
   const char *version;
 } dt_model_t;
