@@ -36,6 +36,8 @@ Kabelprüfung, Messwertspeicher und Kalibrierung.
 
 **T2LT-Konfigurator:** Maße, Luftspule, Kabelbedarf und Verlust für den Koax-Dipol.
 
+**Stand der Erprobung:** Die Assistenten und der T2LT-Konfigurator sind noch nicht mit echten Antennen getestet. Alle Maße sind Startwerte zum Abgleichen.
+
 ## Anleitungen
 
 | | |
