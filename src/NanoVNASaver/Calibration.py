@@ -436,7 +436,7 @@ class Calibration:
         )
 
     def gamma_load(self, freq: int) -> complex:
-        if self.cal_element.load_state == 'Manuell':
+        if self.cal_element.load_state == "IDEAL":
             return IDEAL_LOAD
         if self.cal_element.load_state == "FILE":
             self.cal_element.load_touchstone.gen_interpolation_s11()
