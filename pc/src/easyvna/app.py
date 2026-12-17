@@ -938,7 +938,7 @@ class Main(QtWidgets.QMainWindow):
         self.updates.found.connect(self.hint.setVisible)
         self.cal_state = label(name="state", wrap=True)
         self.dev_state = label(name="state", wrap=True)
-        self.retry = button("Neu verbinden", self.connect_device)
+        self.retry = button("Neu verbinden", lambda: self.connect_device())
         sl.addWidget(self.cal_state)
         sl.addSpacing(6)
         sl.addWidget(self.dev_state)
@@ -947,6 +947,7 @@ class Main(QtWidgets.QMainWindow):
         row.addWidget(self.stack, 1)
         self.update_status()
         self.seen = True  # beim Start verbindet main() selbst
+        self.ticks = 0
         self.watcher = QtCore.QTimer(self)
         self.watcher.timeout.connect(self.watch)
         self.watcher.start(2000)
@@ -1010,14 +1011,14 @@ class Main(QtWidgets.QMainWindow):
         if self.job:
             self.job.stop = True
 
-    def run(self, work, done, bar=None, failed=None, preview=None):
+    def run(self, work, done, bar=None, failed=None, preview=None, quiet=False):
         if self.updates.locked:  # der Anschluss gehoert gerade dem Flasher
             if failed:
                 failed()
             return
         if self.job:  # das laufende Haeppchen zuerst beenden lassen
             self.job.stop = True
-            QtCore.QTimer.singleShot(150, lambda: self.run(work, done, bar, failed, preview))
+            QtCore.QTimer.singleShot(150, lambda: self.run(work, done, bar, failed, preview, quiet))
             return
 
         def task(job):
@@ -1043,7 +1044,7 @@ class Main(QtWidgets.QMainWindow):
                 if failed:
                     failed()
                 else:  # nur verbinden: jetzt noch einmal, mit der passenden Kalibrierung
-                    self.run(work, done, bar, failed, preview)
+                    self.run(work, done, bar, failed, preview, quiet)
                 return
             if error is not None:
                 self.connected = False
@@ -1051,7 +1052,8 @@ class Main(QtWidgets.QMainWindow):
                 self.update_status()
                 if failed:
                     failed()
-                self.problem(error)
+                if not quiet:
+                    self.problem(error)
                 return
             self.update_status()
             done(None if job.stop else result)
@@ -1080,6 +1082,7 @@ class Main(QtWidgets.QMainWindow):
         if self.updates.locked or self.job:
             return
         found = core.present()
+        self.ticks += 1
         if self.connected and self.device.port not in found:
             self.connected = False
             self.device.close()
@@ -1087,13 +1090,13 @@ class Main(QtWidgets.QMainWindow):
         elif self.connected and found[self.device.port] != self.device.serial:
             self.connected = False
             self.device.close()
-            self.connect_device()
-        elif not self.connected and found and not self.seen:
-            self.connect_device()
+            self.connect_device(quiet=True)
+        elif not self.connected and found and (not self.seen or self.ticks % 3 == 0):
+            self.connect_device(quiet=True)  # auch spaeter noch einmal versuchen
         self.seen = bool(found)
 
-    def connect_device(self):
-        if self.updates.locked:
+    def connect_device(self, quiet=False):
+        if self.updates.locked or (quiet and self.job):
             return
         self.dev_state.setText("Verbinde …")
 
@@ -1104,7 +1107,7 @@ class Main(QtWidgets.QMainWindow):
             if text is not None:
                 self.updates.set_device(text)
 
-        self.run(read, got)
+        self.run(read, got, quiet=quiet)
 
     def problem(self, error):
         text = str(error)
@@ -1144,5 +1147,5 @@ def main():
     window.showMaximized()
     QtCore.QTimer.singleShot(200, window.connect_device)
     if update.auto_enabled():
-        QtCore.QTimer.singleShot(3000, lambda: window.updates.check(True))
+        QtCore.QTimer.singleShot(1500, lambda: window.updates.check(True))
     app.exec()

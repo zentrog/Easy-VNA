@@ -55,6 +55,7 @@ def program(binfile):
     stage = BUILD / f"stage-{version}"
     shutil.copytree(BUILD / "dist" / "Easy-VNA", stage)
     shutil.copytree(ROOT / "lizenzen", stage / "lizenzen")
+    shutil.copy2(BUILD / "art" / "easyvna.ico", stage / "zeichen.ico")
     shutil.copy2(ROOT / "LIZENZEN.md", stage / "Easy-VNA-LIZENZEN.md")
     shutil.copy2(ROOT / "HERKUNFT.md", stage / "HERKUNFT-UND-LIZENZEN.md")
     run(ISCC, "/Qp", f"/DStage={stage.name}", "easyvna.iss", cwd=BUILD)

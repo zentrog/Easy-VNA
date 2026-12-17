@@ -17,9 +17,18 @@ def png(pm):
     return bytes(data)
 
 
+def dib(pm):
+    """Klassisches Bitmap im Symbol: Windows zeigt kleine PNG-Eintraege nicht ueberall sauber."""
+    img = pm.toImage().convertToFormat(QtGui.QImage.Format.Format_ARGB32)
+    s = img.width()
+    pixels = b"".join(bytes(img.constScanLine(y))[:s * 4] for y in range(s - 1, -1, -1))
+    mask = bytes((s + 31) // 32 * 4 * s)
+    return struct.pack("<IiiHHIIiiII", 40, s, s * 2, 1, 32, 0, len(pixels) + len(mask), 0, 0, 0, 0) + pixels + mask
+
+
 def write_ico(path):
-    sizes = (16, 24, 32, 48, 64, 128, 256)
-    images = [png(logo.pixmap(s)) for s in sizes]
+    sizes = (16, 20, 24, 32, 40, 48, 60, 64, 72, 96, 128, 256)
+    images = [png(logo.pixmap(s)) if s == 256 else dib(logo.pixmap(s)) for s in sizes]
     offset = 6 + 16 * len(sizes)
     head = struct.pack("<HHH", 0, 1, len(sizes))
     for s, img in zip(sizes, images):

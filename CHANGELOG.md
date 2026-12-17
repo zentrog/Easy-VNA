@@ -1,5 +1,11 @@
 # Änderungen
 
+## 1.7 (17.12.2026)
+- Neue Fassungen werden beim Programmstart gemeldet
+- Update ohne erneutes Durchklicken; das Programm startet danach von selbst
+- Gerät verbindet sich von selbst, auch nach dem Aufspielen der Firmware
+- Programmsymbol für Desktop und Startmenü überarbeitet
+
 ## 1.6 (17.12.2026)
 - T2LT-Konfigurator: Strahlerlängen, Luftspule (Windungen und Rohr), Zuleitung, Kabelbedarf und Verlust, dazu Bau- und Abgleichanleitung sowie ein Messassistent
 - Deutlich mehr Koaxkabel (Werte nach Kabel-Kusch, FUNKAMATEUR und SSB-Datenblättern), auch für „Kabel prüfen“ und die Dämpfungsmessung

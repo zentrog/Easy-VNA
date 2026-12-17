@@ -3,10 +3,13 @@
 #ifndef Stage
   #define Stage "dist\Easy-VNA"
 #endif
-#define Version "1.6"
+#define Version "1.7"
+#ifndef Kennung
+  #define Kennung "6F1C3B52-9E0A-4F6B-9C1D-EA5E7A2B4D10"
+#endif
 
 [Setup]
-AppId={{6F1C3B52-9E0A-4F6B-9C1D-EA5E7A2B4D10}
+AppId={{{#Kennung}}
 AppName=Easy-VNA
 AppVersion={#Version}
 AppVerName=Easy-VNA {#Version}
@@ -42,7 +45,8 @@ SetupIconFile=art\easyvna.ico
 WizardImageFile=art\seite1.bmp,art\seite2.bmp
 WizardSmallImageFile=art\klein1.bmp,art\klein2.bmp
 CloseApplications=yes
-UninstallDisplayIcon={app}\Easy-VNA.exe
+ChangesAssociations=yes
+UninstallDisplayIcon={app}\zeichen.ico
 UninstallDisplayName=Easy-VNA
 
 [Languages]
@@ -63,9 +67,31 @@ Type: filesandordirs; Name: "{app}\_internal"
 Source: "{#Stage}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{group}\Easy-VNA PC"; Filename: "{app}\Easy-VNA.exe"
+Name: "{group}\Easy-VNA PC"; Filename: "{app}\Easy-VNA.exe"; IconFilename: "{app}\zeichen.ico"
 Name: "{group}\Easy-VNA deinstallieren"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\Easy-VNA PC"; Filename: "{app}\Easy-VNA.exe"; Tasks: desktopicon
+Name: "{autodesktop}\Easy-VNA PC"; Filename: "{app}\Easy-VNA.exe"; IconFilename: "{app}\zeichen.ico"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\Easy-VNA.exe"; Description: "Easy-VNA PC starten"; Flags: nowait postinstall skipifsilent
+; Update aus dem Programm heraus: still installiert, danach wieder starten
+Filename: "{app}\Easy-VNA.exe"; Flags: nowait; Check: NeuStarten
+
+[Code]
+function NeuStarten: Boolean;
+begin
+  Result := WizardSilent and (ExpandConstant('{param:NEUSTART|0}') = '1');
+end;
+
+function SchonDa: Boolean;
+var
+  Schluessel: String;
+begin
+  Schluessel := 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{{#Kennung}}_is1';
+  Result := RegKeyExists(HKCU, Schluessel) or RegKeyExists(HKLM, Schluessel);
+end;
+
+// Beim Drueberinstallieren ist alles schon entschieden: Ordner und Verknuepfungen bleiben
+function ShouldSkipPage(PageID: Integer): Boolean;
+begin
+  Result := SchonDa and (PageID <> wpFinished);
+end;

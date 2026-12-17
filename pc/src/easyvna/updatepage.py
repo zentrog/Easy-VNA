@@ -2,11 +2,12 @@
 import os
 import sys
 import threading
+import time
 from pathlib import Path
 
 from PySide6 import QtCore, QtWidgets
 
-from . import flasher, meta, update
+from . import core, flasher, meta, update
 from .pages import _scroll
 from .widgets import button, label
 
@@ -52,6 +53,7 @@ class UpdatePage(QtWidgets.QScrollArea):
         self.task = None
         self.locked = False  # True, solange der Anschluss dem Flasher gehoert
         self.device_fw = ""
+        self.told = set()  # schon gemeldete Fassungen
         box = _scroll(self)
         box.addWidget(label("Firmware & Updates", "title"))
         self.versions = label(wrap=True)
@@ -132,6 +134,34 @@ class UpdatePage(QtWidgets.QScrollArea):
         self.btn_cancel.setVisible(busy and not self.app.flashing)
         self.bar.setVisible(busy)
         self.found.emit(newer_program or newer_fw)
+        if not busy and (newer_program or newer_fw):
+            QtCore.QTimer.singleShot(0, self.notify)
+
+    def notify(self):
+        """Neue Fassung einmal je Programmstart deutlich melden."""
+        if self.task or self.app.busy() or QtWidgets.QApplication.activeModalWidget():
+            QtCore.QTimer.singleShot(2000, self.notify)
+            return
+        setup = self.release and self.release["setup"]
+        fw = self.firmware_choice()
+        if setup and update.newer(setup[0], meta.VERSION) and ("programm", setup[0]) not in self.told:
+            self.told.add(("programm", setup[0]))
+            if self.ask(f"Easy-VNA {setup[0]} ist verfügbar (du hast {meta.VERSION}).\n\nJetzt aktualisieren? "
+                        "Das Programm startet danach von selbst neu.", "Jetzt aktualisieren"):
+                self.update_program(asked=True)
+        elif fw and self.device_fw[:1].isdigit() and update.newer(fw[0], self.device_fw) \
+                and ("firmware", fw[0]) not in self.told:
+            self.told.add(("firmware", fw[0]))
+            if self.ask(f"Für dein Gerät gibt es Firmware {fw[0]} (auf dem Gerät: {self.device_fw}).",
+                        "Zur Firmware"):
+                self.app.nav.buttons()[len(self.app.pages) - 1].click()
+
+    def ask(self, text, yes):
+        box = QtWidgets.QMessageBox(QtWidgets.QMessageBox.Icon.Information, "Easy-VNA: Update", text, parent=self)
+        go = box.addButton(yes, QtWidgets.QMessageBox.ButtonRole.AcceptRole)
+        box.addButton("Später", QtWidgets.QMessageBox.ButtonRole.RejectRole)
+        box.exec()
+        return box.clickedButton() is go
 
     def start(self, work, done, device=False):
         if self.task:
@@ -151,6 +181,8 @@ class UpdatePage(QtWidgets.QScrollArea):
             self.manual.hide()
             done(result, error)
             self.refresh()
+            if device:  # der Flasher ist fertig: das Messprogramm verbindet sich selbst wieder
+                QtCore.QTimer.singleShot(800, lambda: self.app.connect_device(quiet=True))
 
         task.done.connect(finished, queued)
         self.refresh()
@@ -194,6 +226,11 @@ class UpdatePage(QtWidgets.QScrollArea):
 
         self.start(lambda task: update.check(), done)
 
+    def showEvent(self, event):
+        super().showEvent(event)
+        if not self.task and not self.app.connected and core.present():
+            QtCore.QTimer.singleShot(0, lambda: self.app.connect_device(quiet=True))
+
     def search(self):
         if not self.release_device():
             return
@@ -217,10 +254,11 @@ class UpdatePage(QtWidgets.QScrollArea):
         self.refresh()
 
     # --- Programm -------------------------------------------------------
-    def update_program(self):
+    def update_program(self, asked=False):
         release = self.release
         name = release["setup"][1]
-        if QtWidgets.QMessageBox.question(
+        self.told.add(("programm", release["setup"][0]))
+        if not asked and QtWidgets.QMessageBox.question(
                 self, "Easy-VNA", f"{name} laden und installieren?\nDas Programm wird dafür beendet."
         ) != QtWidgets.QMessageBox.StandardButton.Yes:
             return
@@ -229,7 +267,8 @@ class UpdatePage(QtWidgets.QScrollArea):
             if error is not None:
                 self.status.setText(str(error))
                 return
-            os.startfile(path)  # nur Windows; Pruefsumme wurde verglichen
+            # Pruefsumme wurde verglichen. Ohne Rueckfragen drueberinstallieren, das Setup startet neu.
+            os.startfile(path, arguments="/SILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /NEUSTART=1")
             QtWidgets.QApplication.instance().quit()
 
         self.start(lambda task: update.download(release, name, task.step.emit), done)
@@ -272,7 +311,12 @@ class UpdatePage(QtWidgets.QScrollArea):
             task.say.emit("Firmware wird geschrieben. Kabel nicht ziehen, Gerät nicht ausschalten.")
             flasher.flash(info["port"], image, task.step.emit)
             task.say.emit("Gerät startet neu …")
-            after = flasher.wait("firmware", 30)
+            after, end = None, time.monotonic() + 60
+            while time.monotonic() < end:  # direkt nach dem Start antwortet das Geraet noch nicht
+                after = flasher.find("firmware")
+                if after and flasher.firmware_number(after["text"]) == version:
+                    break
+                time.sleep(1)
             if not after or flasher.firmware_number(after["text"]) != version:
                 raise flasher.FlashError("Geschrieben, aber das Gerät meldet die neue Version noch nicht. Bitte "
                                          "aus- und einschalten, dann „Gerät suchen“.")
