@@ -43,7 +43,7 @@ class DisplaySettingsWindow(QtWidgets.QWidget):
         super().__init__()
 
         self.app = app
-        self.setWindowTitle("Display settings")
+        self.setWindowTitle('Anzeigeeinstellungen')
         self.setWindowIcon(get_window_icon())
         self.marker_window = MarkerSettingsWindow(self.app)
         self.callback_params: dict[str, tuple[str, str]] = {}
@@ -56,17 +56,17 @@ class DisplaySettingsWindow(QtWidgets.QWidget):
         left_layout = QtWidgets.QVBoxLayout()
         layout.addLayout(left_layout)
 
-        display_options_box = QtWidgets.QGroupBox("Options")
+        display_options_box = QtWidgets.QGroupBox('Optionen')
         display_options_layout = QtWidgets.QFormLayout(display_options_box)
 
         self.returnloss_group = QtWidgets.QButtonGroup()
-        self.returnloss_is_negative = QtWidgets.QRadioButton("Negative")
-        self.returnloss_is_positive = QtWidgets.QRadioButton("Positive")
+        self.returnloss_is_negative = QtWidgets.QRadioButton('Negativ')
+        self.returnloss_is_positive = QtWidgets.QRadioButton('Positiv')
         self.returnloss_group.addButton(self.returnloss_is_positive)
         self.returnloss_group.addButton(self.returnloss_is_negative)
 
         display_options_layout.addRow(
-            "Return loss is:", self.returnloss_is_negative
+            'Rückflussdämpfung ist:', self.returnloss_is_negative
         )
         display_options_layout.addRow("", self.returnloss_is_positive)
 
@@ -81,15 +81,15 @@ class DisplaySettingsWindow(QtWidgets.QWidget):
         self.returnloss_is_positive.toggled.connect(self.changeReturnLoss)
         self.changeReturnLoss()
 
-        self.show_lines_option = QtWidgets.QCheckBox("Show lines")
+        self.show_lines_option = QtWidgets.QCheckBox('Linien anzeigen')
         show_lines_label = QtWidgets.QLabel(
-            "Displays a thin line between data points"
+            'Zeigt eine dünne Linie zwischen den Messpunkten'
         )
         self.show_lines_option.stateChanged.connect(self.changeShowLines)
         display_options_layout.addRow(self.show_lines_option, show_lines_label)
 
-        self.dark_mode_option = QtWidgets.QCheckBox("Dark mode")
-        dark_mode_label = QtWidgets.QLabel("Black background with white text")
+        self.dark_mode_option = QtWidgets.QCheckBox('Dunkles Design')
+        dark_mode_label = QtWidgets.QLabel('Schwarzer Hintergrund mit weißer Schrift')
         self.dark_mode_option.stateChanged.connect(self.changeDarkMode)
         display_options_layout.addRow(self.dark_mode_option, dark_mode_label)
 
@@ -105,7 +105,7 @@ class DisplaySettingsWindow(QtWidgets.QWidget):
         self.pointSizeInput.setSuffix(" px")
         self.pointSizeInput.setAlignment(QtCore.Qt.AlignmentFlag.AlignRight)
         self.pointSizeInput.valueChanged.connect(self.changePointSize)
-        display_options_layout.addRow("Point size", self.pointSizeInput)
+        display_options_layout.addRow('Punktgröße', self.pointSizeInput)
 
         self.lineThicknessInput = QtWidgets.QSpinBox()
         self.lineThicknessInput.setMinimumHeight(20)
@@ -117,7 +117,7 @@ class DisplaySettingsWindow(QtWidgets.QWidget):
         self.lineThicknessInput.setSuffix(" px")
         self.lineThicknessInput.setAlignment(QtCore.Qt.AlignmentFlag.AlignRight)
         self.lineThicknessInput.valueChanged.connect(self.changeLineThickness)
-        display_options_layout.addRow("Line thickness", self.lineThicknessInput)
+        display_options_layout.addRow('Linienstärke', self.lineThicknessInput)
 
         self.markerSizeInput = QtWidgets.QSpinBox()
         self.markerSizeInput.setMinimumHeight(20)
@@ -129,13 +129,13 @@ class DisplaySettingsWindow(QtWidgets.QWidget):
         self.markerSizeInput.setSuffix(" px")
         self.markerSizeInput.setAlignment(QtCore.Qt.AlignmentFlag.AlignRight)
         self.markerSizeInput.valueChanged.connect(self.changeMarkerSize)
-        display_options_layout.addRow("Marker size", self.markerSizeInput)
+        display_options_layout.addRow('Markergröße', self.markerSizeInput)
 
         self.show_marker_number_option = QtWidgets.QCheckBox(
-            "Show marker numbers"
+            'Markernummern anzeigen'
         )
         show_marker_number_label = QtWidgets.QLabel(
-            "Displays the marker number next to the marker"
+            'Zeigt die Nummer neben dem Marker'
         )
         self.show_marker_number_option.stateChanged.connect(
             self.changeShowMarkerNumber
@@ -144,9 +144,9 @@ class DisplaySettingsWindow(QtWidgets.QWidget):
             self.show_marker_number_option, show_marker_number_label
         )
 
-        self.filled_marker_option = QtWidgets.QCheckBox("Filled markers")
+        self.filled_marker_option = QtWidgets.QCheckBox('Gefüllte Marker')
         filled_marker_label = QtWidgets.QLabel(
-            "Shows the marker as a filled triangle"
+            'Zeigt den Marker als gefülltes Dreieck'
         )
         self.filled_marker_option.stateChanged.connect(self.changeFilledMarkers)
         display_options_layout.addRow(
@@ -155,13 +155,13 @@ class DisplaySettingsWindow(QtWidgets.QWidget):
 
         self.marker_tip_group = QtWidgets.QButtonGroup()
         self.marker_at_center = QtWidgets.QRadioButton(
-            "At the center of the marker"
+            'In der Mitte des Markers'
         )
-        self.marker_at_tip = QtWidgets.QRadioButton("At the tip of the marker")
+        self.marker_at_tip = QtWidgets.QRadioButton('An der Spitze des Markers')
         self.marker_tip_group.addButton(self.marker_at_center)
         self.marker_tip_group.addButton(self.marker_at_tip)
 
-        display_options_layout.addRow("Data point is:", self.marker_at_center)
+        display_options_layout.addRow('Messpunkt liegt:', self.marker_at_center)
         display_options_layout.addRow("", self.marker_at_tip)
 
         self.marker_at_tip.setChecked(app_config.chart.marker_at_tip)
@@ -170,10 +170,10 @@ class DisplaySettingsWindow(QtWidgets.QWidget):
         self.marker_at_tip.toggled.connect(self.changeMarkerAtTip)
         self.changeMarkerAtTip()
 
-        color_options_box = QtWidgets.QGroupBox("Chart colors")
+        color_options_box = QtWidgets.QGroupBox('Diagrammfarben')
         color_options_layout = QtWidgets.QFormLayout(color_options_box)
 
-        self.use_custom_colors = QtWidgets.QCheckBox("Use custom chart colors")
+        self.use_custom_colors = QtWidgets.QCheckBox('Eigene Diagrammfarben')
         self.use_custom_colors.stateChanged.connect(self.updateCharts)
         color_options_layout.addRow(self.use_custom_colors)
 
@@ -182,7 +182,7 @@ class DisplaySettingsWindow(QtWidgets.QWidget):
         right_layout = QtWidgets.QVBoxLayout()
         layout.addLayout(right_layout)
 
-        font_options_box = QtWidgets.QGroupBox("Font")
+        font_options_box = QtWidgets.QGroupBox('Schrift')
         font_options_layout = QtWidgets.QFormLayout(font_options_box)
         self.font_dropdown = QtWidgets.QComboBox()
         self.font_dropdown.setMinimumHeight(20)
@@ -191,22 +191,22 @@ class DisplaySettingsWindow(QtWidgets.QWidget):
         self.changeFont(str(app_config.gui.font_size))
 
         self.font_dropdown.currentTextChanged.connect(self.changeFont)
-        font_options_layout.addRow("Font size", self.font_dropdown)
+        font_options_layout.addRow('Schriftgröße', self.font_dropdown)
 
-        bands_box = QtWidgets.QGroupBox("Bands")
+        bands_box = QtWidgets.QGroupBox('Bänder')
         bands_layout = QtWidgets.QFormLayout(bands_box)
 
-        self.show_bands = QtWidgets.QCheckBox("Show bands")
+        self.show_bands = QtWidgets.QCheckBox('Bänder anzeigen')
         self.show_bands.setChecked(self.app.bands.enabled)
         self.show_bands.stateChanged.connect(
             lambda: self.setShowBands(self.show_bands.isChecked())
         )
         bands_layout.addRow(self.show_bands)
         bands_layout.addRow(
-            "Chart bands", self.color_picker("BandsColor", "bands")
+            'Bandfarbe', self.color_picker("BandsColor", "bands")
         )
 
-        self.btn_manage_bands = QtWidgets.QPushButton("Manage bands")
+        self.btn_manage_bands = QtWidgets.QPushButton('Bänder verwalten')
         self.btn_manage_bands.setMinimumHeight(20)
 
         self.bandsWindow = BandsWindow(self.app)
@@ -214,7 +214,7 @@ class DisplaySettingsWindow(QtWidgets.QWidget):
 
         bands_layout.addRow(self.btn_manage_bands)
 
-        vswr_marker_box = QtWidgets.QGroupBox("VSWR Markers")
+        vswr_marker_box = QtWidgets.QGroupBox('VSWR-Marker')
         vswr_marker_layout = QtWidgets.QFormLayout(vswr_marker_box)
 
         self.vswrMarkers: list[float] = self.app.settings.value(
@@ -229,7 +229,7 @@ class DisplaySettingsWindow(QtWidgets.QWidget):
             )
 
         vswr_marker_layout.addRow(
-            "VSWR Markers", self.color_picker("VSWRColor", "swr")
+            'VSWR-Marker', self.color_picker("VSWRColor", "swr")
         )
 
         self.vswr_marker_dropdown = QtWidgets.QComboBox()
@@ -237,7 +237,7 @@ class DisplaySettingsWindow(QtWidgets.QWidget):
         vswr_marker_layout.addRow(self.vswr_marker_dropdown)
 
         if not self.vswrMarkers:
-            self.vswr_marker_dropdown.addItem("None")
+            self.vswr_marker_dropdown.addItem('Keine')
         else:
             for m in self.vswrMarkers:
                 self.vswr_marker_dropdown.addItem(str(m))
@@ -245,9 +245,9 @@ class DisplaySettingsWindow(QtWidgets.QWidget):
                     c.addSWRMarker(m)
 
         self.vswr_marker_dropdown.setCurrentIndex(0)
-        btn_add_vswr_marker = QtWidgets.QPushButton("Add ...")
+        btn_add_vswr_marker = QtWidgets.QPushButton('Hinzufügen ...')
         btn_add_vswr_marker.setMinimumHeight(20)
-        btn_remove_vswr_marker = QtWidgets.QPushButton("Remove")
+        btn_remove_vswr_marker = QtWidgets.QPushButton('Entfernen')
         btn_remove_vswr_marker.setMinimumHeight(20)
         vswr_marker_btn_layout = QtWidgets.QHBoxLayout()
         vswr_marker_btn_layout.addWidget(btn_add_vswr_marker)
@@ -257,16 +257,16 @@ class DisplaySettingsWindow(QtWidgets.QWidget):
         btn_add_vswr_marker.clicked.connect(self.addVSWRMarker)
         btn_remove_vswr_marker.clicked.connect(self.removeVSWRMarker)
 
-        markers_box = QtWidgets.QGroupBox("Markers")
+        markers_box = QtWidgets.QGroupBox('Marker')
         markers_layout = QtWidgets.QFormLayout(markers_box)
 
-        btn_add_marker = QtWidgets.QPushButton("Add")
+        btn_add_marker = QtWidgets.QPushButton('Hinzufügen')
         btn_add_marker.setMinimumHeight(30)
         btn_add_marker.clicked.connect(self.addMarker)
-        self.btn_remove_marker = QtWidgets.QPushButton("Remove")
+        self.btn_remove_marker = QtWidgets.QPushButton('Entfernen')
         self.btn_remove_marker.setMinimumHeight(30)
         self.btn_remove_marker.clicked.connect(self.removeMarker)
-        btn_marker_settings = QtWidgets.QPushButton("Settings ...")
+        btn_marker_settings = QtWidgets.QPushButton('Einstellungen ...')
         btn_marker_settings.setMinimumHeight(30)
         btn_marker_settings.clicked.connect(self.displayMarkerWindow)
 
@@ -277,11 +277,11 @@ class DisplaySettingsWindow(QtWidgets.QWidget):
 
         markers_layout.addRow(marker_btn_layout)
 
-        charts_box = QtWidgets.QGroupBox("Displayed charts")
+        charts_box = QtWidgets.QGroupBox('Angezeigte Diagramme')
         charts_layout = QtWidgets.QGridLayout(charts_box)
 
         selections = [c.name for c in self.app.selectable_charts]
-        selections.append("None")
+        selections.append('Keine')
 
         self._chart_selection(charts_layout, selections)
 
@@ -349,12 +349,12 @@ class DisplaySettingsWindow(QtWidgets.QWidget):
             charts_layout.addWidget(box, x, y)
             return box
 
-        chart00_selection = _combo_box("Chart00", "S11 Smith Chart", 0, 0)
-        chart01_selection = _combo_box("Chart01", "S11 Return Loss", 0, 1)
-        chart02_selection = _combo_box("Chart02", "None", 0, 2)
-        chart10_selection = _combo_box("Chart10", "S21 Polar Plot", 1, 0)
-        chart11_selection = _combo_box("Chart11", "S21 Gain", 1, 1)
-        chart12_selection = _combo_box("Chart12", "None", 1, 2)
+        chart00_selection = _combo_box("Chart00", 'S11 Smith-Diagramm', 0, 0)
+        chart01_selection = _combo_box("Chart01", 'S11 Rückflussdämpfung', 0, 1)
+        chart02_selection = _combo_box("Chart02", 'Keine', 0, 2)
+        chart10_selection = _combo_box("Chart10", 'S21 Polardiagramm', 1, 0)
+        chart11_selection = _combo_box("Chart11", 'S21 Verstärkung', 1, 1)
+        chart12_selection = _combo_box("Chart12", 'Keine', 1, 2)
 
         self.changeChart(0, 0, chart00_selection.currentText())
         self.changeChart(0, 1, chart01_selection.currentText())
@@ -365,12 +365,12 @@ class DisplaySettingsWindow(QtWidgets.QWidget):
 
     def trace_colors(self, layout: QtWidgets.QLayout) -> None:
         for setting, name, attr in (
-            ("SweepColor", "Sweep color", "sweep"),
-            ("SecondarySweepColor", "Second sweep color", "sweep_secondary"),
-            ("ReferenceColor", "Reference color", "reference"),
+            ("SweepColor", 'Farbe Sweep', "sweep"),
+            ("SecondarySweepColor", 'Farbe zweiter Sweep', "sweep_secondary"),
+            ("ReferenceColor", 'Farbe Referenz', "reference"),
             (
                 "SecondaryReferenceColor",
-                "Second reference color",
+                'Farbe zweite Referenz',
                 "reference_secondary",
             ),
         ):
@@ -379,9 +379,9 @@ class DisplaySettingsWindow(QtWidgets.QWidget):
 
     def custom_colors(self, layout: QtWidgets.QLayout) -> None:
         for setting, name, attr in (
-            ("BackgroundColor", "Chart background", "background"),
-            ("ForegroundColor", "Chart foreground", "foreground"),
-            ("TextColor", "Chart text", "text"),
+            ("BackgroundColor", 'Diagramm-Hintergrund', "background"),
+            ("ForegroundColor", 'Diagramm-Vordergrund', "foreground"),
+            ("TextColor", 'Diagramm-Schrift', "text"),
         ):
             cp = self.color_picker(setting, attr)
             layout.addRow(name, cp)
@@ -584,14 +584,14 @@ class DisplaySettingsWindow(QtWidgets.QWidget):
     def addVSWRMarker(self) -> None:
         value, selected = QtWidgets.QInputDialog.getDouble(
             self,
-            "Add VSWR Marker",
-            "VSWR value to show:",
+            'VSWR-Marker hinzufügen',
+            'Anzuzeigender VSWR-Wert:',
             minValue=1.001,
             decimals=3,
         )
         if selected:
             self.vswrMarkers.append(value)
-            if self.vswr_marker_dropdown.itemText(0) == "None":
+            if self.vswr_marker_dropdown.itemText(0) == 'Keine':
                 self.vswr_marker_dropdown.removeItem(0)
             self.vswr_marker_dropdown.addItem(str(value))
             self.vswr_marker_dropdown.setCurrentText(str(value))
@@ -601,14 +601,14 @@ class DisplaySettingsWindow(QtWidgets.QWidget):
 
     def removeVSWRMarker(self) -> None:
         value_str = self.vswr_marker_dropdown.currentText()
-        if value_str != "None":
+        if value_str != 'Keine':
             value = float(value_str)
             self.vswrMarkers.remove(value)
             self.vswr_marker_dropdown.removeItem(
                 self.vswr_marker_dropdown.currentIndex()
             )
             if self.vswr_marker_dropdown.count() == 0:
-                self.vswr_marker_dropdown.addItem("None")
+                self.vswr_marker_dropdown.addItem('Keine')
                 self.app.settings.remove("VSWRMarkers")
             else:
                 self.app.settings.setValue("VSWRMarkers", self.vswrMarkers)

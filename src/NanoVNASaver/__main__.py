@@ -29,7 +29,7 @@ import argparse
 import logging
 import sys
 
-from PySide6 import QtWidgets
+from PySide6 import QtCore, QtWidgets
 
 from NanoVNASaver import NanoVNASaver
 from NanoVNASaver.About import INFO, VERSION
@@ -43,26 +43,26 @@ def main():
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument(
-        "-d", "--debug", action="store_true", help="Set loglevel to debug"
+        "-d", "--debug", action="store_true", help="Ausführliches Protokoll"
     )
     parser.add_argument(
-        "-D", "--debug-file", help="File to write debug logging output to"
+        "-D", "--debug-file", help="Datei für das Protokoll"
     )
     parser.add_argument(
         "-a",
         "--auto-connect",
         action="store_true",
-        help="Auto connect if one device detected",
+        help="Automatisch verbinden, wenn ein Gerät gefunden wird",
     )
     parser.add_argument(
         "-f",
         "--file",
-        help="Touchstone file to load as sweep for off device usage",
+        help="Touchstone-Datei als Sweep laden (ohne Gerät)",
     )
     parser.add_argument(
         "-r",
         "--ref-file",
-        help="Touchstone file to load as reference for off device usage",
+        help="Touchstone-Datei als Referenz laden (ohne Gerät)",
     )
     parser.add_argument(
         "--version", action="version", version=f"NanoVNASaver {VERSION}"
@@ -102,6 +102,15 @@ def main():
     logger.info("Startup...")
 
     app = QtWidgets.QApplication(sys.argv)
+    # Standardknöpfe und Dateidialoge von Qt ebenfalls deutsch
+    translator = QtCore.QTranslator(app)
+    if translator.load(
+        "qtbase_de",
+        QtCore.QLibraryInfo.path(
+            QtCore.QLibraryInfo.LibraryPath.TranslationsPath
+        ),
+    ):
+        app.installTranslator(translator)
     window = NanoVNASaver()
     window.show()
 

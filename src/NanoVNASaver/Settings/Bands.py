@@ -94,7 +94,7 @@ _DEFAULT_BANDS = (
 )
 
 
-_HEADER_DATA = ("Band", "Start (Hz)", "End (Hz)")
+_HEADER_DATA = ('Band', 'Start (Hz)', 'Ende (Hz)')
 
 logger = logging.getLogger(__name__)
 
@@ -180,7 +180,7 @@ class BandsModel(QtCore.QAbstractTableModel):
         return self.createIndex(row, column)
 
     def addRow(self):
-        self.bands.append(("New", 0, 0))
+        self.bands.append(('Neu', 0, 0))
         self.dataChanged.emit(
             self.index(len(self.bands), 0), self.index(len(self.bands), 2)
         )

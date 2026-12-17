@@ -56,13 +56,13 @@ class RealImaginaryChart(FrequencyChart):
 
         self.y_menu.clear()
 
-        self.y_action_automatic = QtGui.QAction("Automatic")
+        self.y_action_automatic = QtGui.QAction('Automatisch')
         self.y_action_automatic.setCheckable(True)
         self.y_action_automatic.setChecked(True)
         self.y_action_automatic.changed.connect(
             lambda: self.setFixedValues(self.y_action_fixed_span.isChecked())
         )
-        self.y_action_fixed_span = QtGui.QAction("Fixed span")
+        self.y_action_fixed_span = QtGui.QAction('Fester Bereich')
         self.y_action_fixed_span.setCheckable(True)
         self.y_action_fixed_span.changed.connect(
             lambda: self.setFixedValues(self.y_action_fixed_span.isChecked())
@@ -404,8 +404,8 @@ class RealImaginaryChart(FrequencyChart):
     def setMinimumRealValue(self):
         min_val, selected = QtWidgets.QInputDialog.getDouble(
             self,
-            "Minimum real value",
-            "Set minimum real value",
+            'Kleinster Realwert',
+            'Kleinsten Realwert festlegen',
             value=self.minDisplayReal,
             decimals=2,
         )
@@ -419,8 +419,8 @@ class RealImaginaryChart(FrequencyChart):
     def setMaximumRealValue(self):
         max_val, selected = QtWidgets.QInputDialog.getDouble(
             self,
-            "Maximum real value",
-            "Set maximum real value",
+            'Größter Realwert',
+            'Größten Realwert festlegen',
             value=self.maxDisplayReal,
             decimals=2,
         )
@@ -434,8 +434,8 @@ class RealImaginaryChart(FrequencyChart):
     def setMinimumImagValue(self):
         min_val, selected = QtWidgets.QInputDialog.getDouble(
             self,
-            "Minimum imaginary value",
-            "Set minimum imaginary value",
+            'Kleinster Imaginärwert',
+            'Kleinsten Imaginärwert festlegen',
             value=self.minDisplayImag,
             decimals=2,
         )
@@ -449,8 +449,8 @@ class RealImaginaryChart(FrequencyChart):
     def setMaximumImagValue(self):
         max_val, selected = QtWidgets.QInputDialog.getDouble(
             self,
-            "Maximum imaginary value",
-            "Set maximum imaginary value",
+            'Größter Imaginärwert',
+            'Größten Imaginärwert festlegen',
             value=self.maxDisplayImag,
             decimals=2,
         )
@@ -474,22 +474,22 @@ class RealImaginaryChart(FrequencyChart):
 
     def contextMenuEvent(self, event):
         self.action_set_fixed_start.setText(
-            f"Start ({format_frequency_chart(self.minFrequency)})"
+            f'Start ({format_frequency_chart(self.minFrequency)})'
         )
         self.action_set_fixed_stop.setText(
-            f"Stop ({format_frequency_chart(self.maxFrequency)})"
+            f'Stopp ({format_frequency_chart(self.maxFrequency)})'
         )
         self.action_set_fixed_minimum_real.setText(
-            f"Minimum R ({self.minDisplayReal})"
+            f'Minimum R ({self.minDisplayReal})'
         )
         self.action_set_fixed_maximum_real.setText(
-            f"Maximum R ({self.maxDisplayReal})"
+            f'Maximum R ({self.maxDisplayReal})'
         )
         self.action_set_fixed_minimum_imag.setText(
-            f"Minimum jX ({self.minDisplayImag})"
+            f'Minimum jX ({self.minDisplayImag})'
         )
         self.action_set_fixed_maximum_imag.setText(
-            f"Maximum jX ({self.maxDisplayImag})"
+            f'Maximum jX ({self.maxDisplayImag})'
         )
         self.menu.exec(event.globalPos())
 

@@ -55,40 +55,39 @@ class BandPassAnalysis(Analysis):
         layout.addRow(self.label["titel"])
         layout.addRow(
             QtW.QLabel(
-                f"Please place {self.app.markers[0].name}"
-                f" in the filter passband."
+                f'Bitte {self.app.markers[0].name} in den Durchlassbereich setzen.'
             )
         )
-        layout.addRow("Result:", self.label["result"])
+        layout.addRow('Ergebnis:', self.label["result"])
         layout.addRow(QtW.QLabel(""))
 
-        layout.addRow("Center frequency:", self.label["freq_center"])
-        layout.addRow("Bandwidth (-3 dB):", self.label["span_3.0dB"])
-        layout.addRow("Quality factor:", self.label["q_factor"])
-        layout.addRow("Bandwidth (-6 dB):", self.label["span_6.0dB"])
+        layout.addRow('Mittenfrequenz:', self.label["freq_center"])
+        layout.addRow('Bandbreite (-3 dB):', self.label["span_3.0dB"])
+        layout.addRow('Güte:', self.label["q_factor"])
+        layout.addRow('Bandbreite (-6 dB):', self.label["span_6.0dB"])
         layout.addRow(QtW.QLabel(""))
 
-        layout.addRow(QtW.QLabel("Lower side:"))
-        layout.addRow("Cutoff frequency:", self.label["3.0dB_l"])
-        layout.addRow("-6 dB point:", self.label["6.0dB_l"])
-        layout.addRow("-60 dB point:", self.label["60.0dB_l"])
-        layout.addRow("Roll-off:", self.label["octave_l"])
-        layout.addRow("Roll-off:", self.label["decade_l"])
+        layout.addRow(QtW.QLabel('Untere Flanke:'))
+        layout.addRow('Grenzfrequenz:', self.label["3.0dB_l"])
+        layout.addRow('-6-dB-Punkt:', self.label["6.0dB_l"])
+        layout.addRow('-60-dB-Punkt:', self.label["60.0dB_l"])
+        layout.addRow('Flankensteilheit:', self.label["octave_l"])
+        layout.addRow('Flankensteilheit:', self.label["decade_l"])
         layout.addRow(QtW.QLabel(""))
 
-        layout.addRow(QtW.QLabel("Upper side:"))
-        layout.addRow("Cutoff frequency:", self.label["3.0dB_r"])
-        layout.addRow("-6 dB point:", self.label["6.0dB_r"])
-        layout.addRow("-60 dB point:", self.label["60.0dB_r"])
-        layout.addRow("Roll-off:", self.label["octave_r"])
-        layout.addRow("Roll-off:", self.label["decade_r"])
+        layout.addRow(QtW.QLabel('Obere Flanke:'))
+        layout.addRow('Grenzfrequenz:', self.label["3.0dB_r"])
+        layout.addRow('-6-dB-Punkt:', self.label["6.0dB_r"])
+        layout.addRow('-60-dB-Punkt:', self.label["60.0dB_r"])
+        layout.addRow('Flankensteilheit:', self.label["octave_r"])
+        layout.addRow('Flankensteilheit:', self.label["decade_r"])
 
-        self.set_titel("Band pass filter analysis")
+        self.set_titel('Bandpass-Analyse')
 
     def runAnalysis(self) -> None:
         if not self.app.data.s21:
             logger.debug("No data to analyse")
-            self.set_result("No data to analyse.")
+            self.set_result('Keine Daten zum Analysieren.')
             return
 
         self.reset()
@@ -157,11 +156,10 @@ class BandPassAnalysis(Analysis):
                 cutoff_gain["3.0dB_r"],
             )
             self.set_result(
-                f"Analysis complete ({len(s21)} points)\n"
-                f"Insufficient data for analysis. Increase segment count."
+                f'Analyse fertig ({len(s21)} Punkte)\nZu wenige Daten für die Analyse. Segmentzahl erhöhen.'
             )
             return
-        self.set_result(f"Analysis complete ({len(s21)} points)")
+        self.set_result(f'Analyse fertig ({len(s21)} Punkte)')
 
     def derive_60dB(
         self, cutoff_pos: dict[str, int], cutoff_freq: dict[str, float]
@@ -203,12 +201,12 @@ class BandPassAnalysis(Analysis):
             logger.debug(
                 "No valid location for %s (%s)", marker.name, marker.location
             )
-            self.set_result(f"Please place {marker.name} in the passband.")
+            self.set_result(f'Bitte {marker.name} in den Durchlassbereich setzen.')
             return -1
 
         # find center of passband based on marker pos
         if (peak := At.center_from_idx(gains, marker.location)) < 0:
-            self.set_result("Bandpass center not found")
+            self.set_result('Bandpass-Mitte nicht gefunden')
             return -1
         return peak
 

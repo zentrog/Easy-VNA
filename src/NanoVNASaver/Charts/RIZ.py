@@ -89,10 +89,10 @@ class RealImaginaryZChart(RealImaginaryChart):
 
     def contextMenuEvent(self, event):
         self.action_set_fixed_start.setText(
-            f"Start ({format_frequency_chart(self.minFrequency)})"
+            f'Start ({format_frequency_chart(self.minFrequency)})'
         )
         self.action_set_fixed_stop.setText(
-            f"Stop ({format_frequency_chart(self.maxFrequency)})"
+            f'Stopp ({format_frequency_chart(self.maxFrequency)})'
         )
         self.action_set_fixed_minimum_real.setText(
             f"Minimum R ({self.minDisplayReal})"

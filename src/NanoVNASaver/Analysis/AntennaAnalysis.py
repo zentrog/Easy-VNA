@@ -68,7 +68,7 @@ class MagLoopAnalysis(VSWRAnalysis):
             self.layout.addRow(
                 "",
                 QtWidgets.QLabel(
-                    "Multiple minimums, not magloop or try to lower VSWR limit"
+                    'Mehrere Minima: keine MagLoop, oder VSWR-Grenze senken'
                 ),
             )
             return

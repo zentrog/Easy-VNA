@@ -32,6 +32,24 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
+_FEATURES = {
+    "Customizable data points": "Messpunktzahl wählbar",
+    "Screenshots": "Bildschirmfotos",
+    "Multi data points": "Viele Messpunkte",
+    "Set Average": "Mittelung einstellbar",
+    "Set TX power partial": "Sendeleistung einstellbar (teilweise)",
+    "Bandwidth": "Bandbreite einstellbar",
+    "SN": "Seriennummer",
+}
+
+
+def _feature_text(item: str) -> str:
+    # die internen Namen bleiben, nur die Anzeige ist deutsch
+    if item.startswith("Vbat: "):
+        return "Akku: " + item[6:].replace("V", " V")
+    return _FEATURES.get(item, item)
+
+
 class DeviceSettingsWindow(QtWidgets.QWidget):
     custom_points_checkbox: QtWidgets.QCheckBox
     custom_points_edit: QtWidgets.QLineEdit
@@ -40,17 +58,17 @@ class DeviceSettingsWindow(QtWidgets.QWidget):
         super().__init__()
 
         self.app = app
-        self.setWindowTitle("Device settings")
+        self.setWindowTitle('Geräteeinstellungen')
         self.setWindowIcon(get_window_icon())
 
         QtGui.QShortcut(QtCore.Qt.Key.Key_Escape, self, self.hide)
 
         self.label = {
-            "status": QtWidgets.QLabel("Not connected."),
-            "firmware": QtWidgets.QLabel("Not connected."),
-            "hardware": QtWidgets.QLabel("Not connected."),
-            "calibration": QtWidgets.QLabel("Not connected."),
-            "SN": QtWidgets.QLabel("Not connected."),
+            "status": QtWidgets.QLabel('Nicht verbunden.'),
+            "firmware": QtWidgets.QLabel('Nicht verbunden.'),
+            "hardware": QtWidgets.QLabel('Nicht verbunden.'),
+            "calibration": QtWidgets.QLabel('Nicht verbunden.'),
+            "SN": QtWidgets.QLabel('Nicht verbunden.'),
         }
 
         top_layout = QtWidgets.QHBoxLayout()
@@ -60,45 +78,45 @@ class DeviceSettingsWindow(QtWidgets.QWidget):
         top_layout.addLayout(right_layout)
         make_scrollable(self, top_layout)
 
-        status_box = QtWidgets.QGroupBox("Status")
+        status_box = QtWidgets.QGroupBox('Status')
         status_layout = QtWidgets.QFormLayout(status_box)
 
-        status_layout.addRow("Status:", self.label["status"])
-        status_layout.addRow("Firmware:", self.label["firmware"])
-        status_layout.addRow("Hardware:", self.label["hardware"])
-        status_layout.addRow("Calibration:", self.label["calibration"])
-        status_layout.addRow("SN:", self.label["SN"])
+        status_layout.addRow('Status:', self.label["status"])
+        status_layout.addRow('Firmware:', self.label["firmware"])
+        status_layout.addRow('Hardware:', self.label["hardware"])
+        status_layout.addRow('Kalibrierung:', self.label["calibration"])
+        status_layout.addRow('Seriennr.:', self.label["SN"])
 
-        status_layout.addRow(QtWidgets.QLabel("Features:"))
+        status_layout.addRow(QtWidgets.QLabel('Funktionen:'))
 
         self.featureList = QtWidgets.QListWidget()
         status_layout.addRow(self.featureList)
 
-        settings_box = QtWidgets.QGroupBox("Settings")
+        settings_box = QtWidgets.QGroupBox('Einstellungen')
         settings_layout = QtWidgets.QFormLayout(settings_box)
 
         self.chkValidateInputData = QtWidgets.QCheckBox(
-            "Validate received data"
+            'Empfangene Daten prüfen'
         )
         validate_input = self.app.settings.value(
             "SerialInputValidation", False, bool
         )
         self.chkValidateInputData.setChecked(validate_input)
         self.chkValidateInputData.stateChanged.connect(self.updateValidation)
-        settings_layout.addRow("Validation", self.chkValidateInputData)
+        settings_layout.addRow('Prüfung', self.chkValidateInputData)
 
         control_layout = QtWidgets.QHBoxLayout()
-        self.btnRefresh = QtWidgets.QPushButton("Refresh")
+        self.btnRefresh = QtWidgets.QPushButton('Aktualisieren')
         self.btnRefresh.clicked.connect(self.updateFields)
         control_layout.addWidget(self.btnRefresh)
 
         self.screenshotWindow = ScreenshotWindow()
-        self.btnCaptureScreenshot = QtWidgets.QPushButton("Screenshot")
+        self.btnCaptureScreenshot = QtWidgets.QPushButton('Bildschirmfoto')
         self.btnCaptureScreenshot.clicked.connect(self.captureScreenshot)
         control_layout.addWidget(self.btnCaptureScreenshot)
 
         self.liveViewWindow = LiveViewWindow(self)
-        self.btnLiveView = QtWidgets.QPushButton("Live view")
+        self.btnLiveView = QtWidgets.QPushButton('Live-Ansicht')
         self.btnLiveView.clicked.connect(self.liveView)
         self.liveViewWindow.setAttribute(
             QtCore.Qt.WidgetAttribute.WA_DeleteOnClose
@@ -112,7 +130,7 @@ class DeviceSettingsWindow(QtWidgets.QWidget):
         self.datapoints.addItem(str(self.app.vna.datapoints))
         self.datapoints.currentIndexChanged.connect(self.updateNrDatapoints)
 
-        self.custom_points_checkbox = QtWidgets.QCheckBox("Custom points")
+        self.custom_points_checkbox = QtWidgets.QCheckBox('Eigene Punktzahl')
         self.custom_points_checkbox.stateChanged.connect(self.customPoint_check)
         self.custom_points_edit = QtWidgets.QLineEdit("101")
         self.custom_points_edit.setValidator(
@@ -128,9 +146,9 @@ class DeviceSettingsWindow(QtWidgets.QWidget):
         self.bandwidth.currentIndexChanged.connect(self.updateBandwidth)
 
         form_layout = QtWidgets.QFormLayout()
-        form_layout.addRow(QtWidgets.QLabel("Datapoints"), self.datapoints)
+        form_layout.addRow(QtWidgets.QLabel('Messpunkte'), self.datapoints)
         form_layout.addRow(self.custom_points_checkbox, self.custom_points_edit)
-        form_layout.addRow(QtWidgets.QLabel("Bandwidth"), self.bandwidth)
+        form_layout.addRow(QtWidgets.QLabel('Bandbreite'), self.bandwidth)
         right_layout.addWidget(settings_box)
         settings_layout.addRow(form_layout)
 
@@ -146,30 +164,30 @@ class DeviceSettingsWindow(QtWidgets.QWidget):
 
     def updateFields(self):
         if not self.app.vna.connected():
-            self.label["status"].setText("Not connected.")
-            self.label["firmware"].setText("Not connected.")
-            self.label["hardware"].setText("Not connected.")
-            self.label["calibration"].setText("Not connected.")
-            self.label["SN"].setText("Not connected.")
+            self.label["status"].setText('Nicht verbunden.')
+            self.label["firmware"].setText('Nicht verbunden.')
+            self.label["hardware"].setText('Nicht verbunden.')
+            self.label["calibration"].setText('Nicht verbunden.')
+            self.label["SN"].setText('Nicht verbunden.')
             self.featureList.clear()
             self.btnCaptureScreenshot.setDisabled(True)
             self.btnLiveView.setDisabled(True)
             return
 
-        self.label["status"].setText(f"Connected to {self.app.vna.name}.")
+        self.label["status"].setText(f'Verbunden mit {self.app.vna.name}.')
         self.label["firmware"].setText(
             f"{self.app.vna.name} v{self.app.vna.version}"
         )
         self.label["hardware"].setText(f"{self.app.vna.hardware_revision}")
         if self.app.worker.isRunning():
-            self.label["calibration"].setText("(Sweep running)")
+            self.label["calibration"].setText('(Sweep läuft)')
         else:
             self.label["calibration"].setText(self.app.vna.getCalibration())
         self.label["SN"].setText(self.app.vna.SN)
         self.featureList.clear()
         features = self.app.vna.get_features()
         for item in features:
-            self.featureList.addItem(item)
+            self.featureList.addItem(_feature_text(item))
 
         self.btnCaptureScreenshot.setDisabled("Screenshots" not in features)
         self.btnLiveView.setDisabled("Screenshots" not in features)

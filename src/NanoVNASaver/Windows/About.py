@@ -59,7 +59,7 @@ class AboutWindow(QtWidgets.QDialog):
             device_version = (
                 f"{self.app.vna.name} v{self.app.vna.version}"
                 if self.app.vna.connected()
-                else "not connected"
+                else 'nicht verbunden'
             )
             self.ui.l_dev_version.setText(device_version)
 
@@ -96,13 +96,13 @@ class AboutWindow(QtWidgets.QDialog):
             logger.exception(
                 "Checking for updates provided an unparseable file: %s", e
             )
-            version_label.setText("Data error reading versions.")
+            version_label.setText('Fehler beim Lesen der Versionen.')
             return
         except error.URLError as e:
             logger.exception(
                 "Checking for updates produced a URL exception: %s", e
             )
-            version_label.setText("Connection error.")
+            version_label.setText('Verbindungsfehler.')
             return
 
         if found_latest_version:
@@ -114,21 +114,17 @@ class AboutWindow(QtWidgets.QDialog):
                 if automatic:
                     QtWidgets.QMessageBox.information(
                         self,
-                        "Update available",
-                        f"There is a new update for NanoVNASaver available!\n"
-                        f"Version {latest_version}\n\n"
-                        f'Press "About ..." to find the update.',
+                        'Update verfügbar',
+                        f'Es gibt ein neues Update für NanoVNASaver!\nVersion {latest_version}\n\nUnter "Über ..." findest du das Update.',
                     )
                 else:
                     QtWidgets.QMessageBox.information(
                         self,
-                        "Update available",
-                        "There is a new update for NanoVNASaver available!\n"
-                        f"Version {latest_version}\n\n",
+                        'Update verfügbar',
+                        'Es gibt ein neues Update für NanoVNASaver!\nVersion {latest_version}\n\n',
                     )
                 version_label.setText(
-                    f'<a href="{LATEST_URL}">View release page for version '
-                    f"{latest_version} in browser</a>"
+                    f'<a href="{LATEST_URL}">Seite zur Version {latest_version} im Browser öffnen</a>'
                 )
                 version_label.setOpenExternalLinks(True)
             else:
@@ -136,15 +132,14 @@ class AboutWindow(QtWidgets.QDialog):
                 # Maybe consider showing it if not an automatic update.
                 #
                 version_label.setText(
-                    f"NanoVNASaver is up to date as of: "
-                    f"{strftime('%Y-%m-%d %H:%M:%S', localtime())}"
+                    f"NanoVNASaver ist aktuell, Stand: {strftime('%Y-%m-%d %H:%M:%S', localtime())}"
                 )
         else:
             # not good. was gw able to find TAGS_KEY in file in TAGS_URL
             # content! if we get here, something may have changed in the way
             # github creates the .../latest web page.
             version_label.setText(
-                "ERROR - Unable to determine what the latest version is!"
+                'FEHLER - die neueste Version konnte nicht ermittelt werden!'
             )
             logger.error("Can't find %s in %s content.", TAGS_KEY, TAGS_URL)
         return

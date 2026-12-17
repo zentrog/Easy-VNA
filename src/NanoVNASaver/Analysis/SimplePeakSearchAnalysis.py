@@ -41,12 +41,12 @@ class SimplePeakSearchAnalysis(Analysis):
         self.label["peak_db"] = QtWidgets.QLabel()
 
         self.button = {
-            "vswr": QtWidgets.QRadioButton("VSWR"),
-            "resistance": QtWidgets.QRadioButton("Resistance"),
-            "reactance": QtWidgets.QRadioButton("Reactance"),
-            "gain": QtWidgets.QRadioButton("S21 Gain"),
-            "peak_h": QtWidgets.QRadioButton("Highest value"),
-            "peak_l": QtWidgets.QRadioButton("Lowest value"),
+            "vswr": QtWidgets.QRadioButton('VSWR'),
+            "resistance": QtWidgets.QRadioButton('Widerstand'),
+            "reactance": QtWidgets.QRadioButton('Blindwiderstand'),
+            "gain": QtWidgets.QRadioButton('S21 Verstärkung'),
+            "peak_h": QtWidgets.QRadioButton('Höchster Wert'),
+            "peak_l": QtWidgets.QRadioButton('Niedrigster Wert'),
             "move_marker": QtWidgets.QCheckBox(),
         }
 
@@ -66,22 +66,22 @@ class SimplePeakSearchAnalysis(Analysis):
         layout = self.layout
         layout.addRow(self.label["titel"])
         layout.addRow(QHLine())
-        layout.addRow(QtWidgets.QLabel("<b>Settings</b>"))
-        layout.addRow("Data source", self.button["vswr"])
+        layout.addRow(QtWidgets.QLabel('<b>Einstellungen</b>'))
+        layout.addRow('Datenquelle', self.button["vswr"])
         layout.addRow("", self.button["resistance"])
         layout.addRow("", self.button["reactance"])
         layout.addRow("", self.button["gain"])
         layout.addRow(QHLine())
-        layout.addRow("Peak type", self.button["peak_h"])
+        layout.addRow('Art der Spitze', self.button["peak_h"])
         layout.addRow("", self.button["peak_l"])
         layout.addRow(QHLine())
-        layout.addRow("Move marker to peak", self.button["move_marker"])
+        layout.addRow('Marker auf Spitze setzen', self.button["move_marker"])
         layout.addRow(QHLine())
         layout.addRow(self.label["result"])
-        layout.addRow("Peak frequency:", self.label["peak_freq"])
-        layout.addRow("Peak value:", self.label["peak_db"])
+        layout.addRow('Spitzenfrequenz:', self.label["peak_freq"])
+        layout.addRow('Spitzenwert:', self.label["peak_db"])
 
-        self.set_titel("Simple peak search")
+        self.set_titel('Einfache Spitzensuche')
 
     def runAnalysis(self):
         if not self.app.data.s11:

@@ -87,18 +87,18 @@ class TDRChart(Chart):
         self.setContextMenuPolicy(Qt.ContextMenuPolicy.DefaultContextMenu)
         self.menu = QMenu()
 
-        self.reset = QAction("Reset")
+        self.reset = QAction('Zurücksetzen')
         self.reset.triggered.connect(self.resetDisplayLimits)
         self.menu.addAction(self.reset)
 
-        self.x_menu = QMenu("Length axis")
+        self.x_menu = QMenu('Längenachse')
         self.mode_group = QActionGroup(self.x_menu)
-        self.action_fixed_span = QAction("Fixed span")
+        self.action_fixed_span = QAction('Fester Bereich')
         self.action_fixed_span.setCheckable(True)
         self.action_fixed_span.changed.connect(
             lambda: self.setFixedSpan(self.action_fixed_span.isChecked())
         )
-        self.action_automatic = QAction("Automatic")
+        self.action_automatic = QAction('Automatisch')
         self.action_automatic.setCheckable(True)
         self.action_automatic.setChecked(True)
         self.action_automatic.changed.connect(
@@ -111,26 +111,26 @@ class TDRChart(Chart):
         self.x_menu.addSeparator()
 
         self.action_set_fixed_start = QAction(
-            f"Start ({self.min_display_length})"
+            f'Start ({self.min_display_length})'
         )
         self.action_set_fixed_start.triggered.connect(self.setMinimumLength)
 
         self.action_set_fixed_stop = QAction(
-            f"Stop ({self.max_display_length})"
+            f'Stopp ({self.max_display_length})'
         )
         self.action_set_fixed_stop.triggered.connect(self.setMaximumLength)
 
         self.x_menu.addAction(self.action_set_fixed_start)
         self.x_menu.addAction(self.action_set_fixed_stop)
 
-        self.y_menu = QMenu("Y axis")
+        self.y_menu = QMenu('Y-Achse')
         self.y_mode_group = QActionGroup(self.y_menu)
-        self.y_action_fixed = QAction("Fixed")
+        self.y_action_fixed = QAction('Fest')
         self.y_action_fixed.setCheckable(True)
         self.y_action_fixed.changed.connect(
             lambda: self.setFixedValues(self.y_action_fixed.isChecked())
         )
-        self.y_action_automatic = QAction("Automatic")
+        self.y_action_automatic = QAction('Automatisch')
         self.y_action_automatic.setCheckable(True)
         self.y_action_automatic.setChecked(True)
         self.y_action_automatic.changed.connect(
@@ -142,10 +142,10 @@ class TDRChart(Chart):
         self.y_menu.addAction(self.y_action_fixed)
         self.y_menu.addSeparator()
 
-        self.y_action_set_fixed_maximum = QAction(f"Maximum ({self.max_y_lim})")
+        self.y_action_set_fixed_maximum = QAction(f'Maximum ({self.max_y_lim})')
         self.y_action_set_fixed_maximum.triggered.connect(self.setMaximumY)
 
-        self.y_action_set_fixed_minimum = QAction(f"Minimum ({self.min_y_lim})")
+        self.y_action_set_fixed_minimum = QAction(f'Minimum ({self.min_y_lim})')
         self.y_action_set_fixed_minimum.triggered.connect(self.setMinimumY)
 
         self.y_menu.addAction(self.y_action_set_fixed_maximum)
@@ -155,7 +155,7 @@ class TDRChart(Chart):
         self.menu.addMenu(self.y_menu)
         self.menu.addSeparator()
         self.menu.addAction(self.action_save_screenshot)
-        self.action_popout = QAction("Popout chart")
+        self.action_popout = QAction('Diagramm herauslösen')
         self.action_popout.triggered.connect(
             lambda: self.popout_requested.emit(self)
         )
@@ -182,11 +182,11 @@ class TDRChart(Chart):
 
     def contextMenuEvent(self, event) -> None:
         self.action_set_fixed_start.setText(
-            f"Start ({self.min_display_length})"
+            f'Start ({self.min_display_length})'
         )
-        self.action_set_fixed_stop.setText(f"Stop ({self.max_display_length})")
-        self.y_action_set_fixed_minimum.setText(f"Minimum ({self.min_y_lim})")
-        self.y_action_set_fixed_maximum.setText(f"Maximum ({self.max_y_lim})")
+        self.action_set_fixed_stop.setText(f'Stopp ({self.max_display_length})')
+        self.y_action_set_fixed_minimum.setText(f'Minimum ({self.min_y_lim})')
+        self.y_action_set_fixed_maximum.setText(f'Maximum ({self.max_y_lim})')
         self.menu.exec(event.globalPos())
 
     def isLinePlotable(self, p1, p2):
@@ -235,16 +235,16 @@ class TDRChart(Chart):
 
     def _configureGraphFromFormat(self) -> None:
         FORMAT_DEFAULTS = {
-            "|Z| (lowpass)": (
+            '|Z| (Tiefpass)': (
                 MIN_IMPEDANCE,
                 MAX_IMPEDANCE,
-                "impedance (\N{OHM SIGN})",
+                'Impedanz (Ω)',
                 1,
             ),
-            "S11 (lowpass)": (MIN_S11, MAX_S11, "S11 (dB)", 1),
-            "VSWR (lowpass)": (MIN_VSWR, MAX_VSWR, "VSWR", 2),
-            "Refl (lowpass)": (-1, 1, "U", 2),
-            "Refl (bandpass)": (0, 1, "U", 2),
+            'S11 (Tiefpass)': (MIN_S11, MAX_S11, "S11 (dB)", 1),
+            'VSWR (Tiefpass)': (MIN_VSWR, MAX_VSWR, "VSWR", 2),
+            'Refl (Tiefpass)': (-1, 1, "U", 2),
+            'Refl (Bandpass)': (0, 1, "U", 2),
         }
         self.min_y_lim, self.max_y_lim, self.format_string, self.decimals = (
             FORMAT_DEFAULTS[self.tdrWindow.format_dropdown.currentText()]
@@ -265,8 +265,8 @@ class TDRChart(Chart):
     def setMinimumLength(self) -> None:
         min_val, selected = QInputDialog.getDouble(
             self,
-            "Start length (m)",
-            "Set start length (m)",
+            'Startlänge (m)',
+            'Startlänge festlegen',
             value=self.min_display_length,
             minValue=0,
             decimals=1,
@@ -281,8 +281,8 @@ class TDRChart(Chart):
     def setMaximumLength(self) -> None:
         max_val, selected = QInputDialog.getDouble(
             self,
-            "Stop length (m)",
-            "Set stop length (m)",
+            'Stopplänge (m)',
+            'Stopplänge festlegen',
             value=self.max_display_length,
             minValue=0.1,
             decimals=1,
@@ -301,8 +301,8 @@ class TDRChart(Chart):
     def setMinimumY(self) -> None:
         min_val, selected = QInputDialog.getDouble(
             self,
-            "Minimum " + self.format_string,
-            "Set minimum " + self.format_string,
+            'Minimum ' + self.format_string,
+            'Minimum festlegen: ' + self.format_string,
             value=self.min_y_lim,
             decimals=self.decimals,
         )
@@ -316,8 +316,8 @@ class TDRChart(Chart):
     def setMaximumY(self) -> None:
         max_val, selected = QInputDialog.getDouble(
             self,
-            "Maximum " + self.format_string,
-            "Set maximum " + self.format_string,
+            'Maximum ' + self.format_string,
+            'Maximum festlegen: ' + self.format_string,
             value=self.max_y_lim,
             decimals=self.decimals,
         )

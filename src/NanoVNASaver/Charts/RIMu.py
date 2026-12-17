@@ -79,13 +79,13 @@ class RealImaginaryMuChart(RealImaginaryChart):
         self.coreWindings = 1
 
         self.menu.addSeparator()
-        self.action_set_core_length = QtGui.QAction("Core effective length")
+        self.action_set_core_length = QtGui.QAction('Effektive Kernlänge')
         self.action_set_core_length.triggered.connect(self.setCoreLength)
 
-        self.action_set_core_area = QtGui.QAction("Core area")
+        self.action_set_core_area = QtGui.QAction('Kernquerschnitt')
         self.action_set_core_area.triggered.connect(self.setCoreArea)
 
-        self.action_set_core_windings = QtGui.QAction("Core number of windings")
+        self.action_set_core_windings = QtGui.QAction('Windungszahl des Kerns')
         self.action_set_core_windings.triggered.connect(self.setCoreWindings)
 
         self.menu.addAction(self.action_set_core_length)
@@ -123,10 +123,10 @@ class RealImaginaryMuChart(RealImaginaryChart):
 
     def contextMenuEvent(self, event):
         self.action_set_fixed_start.setText(
-            f"Start ({format_frequency_chart(self.minFrequency)})"
+            f'Start ({format_frequency_chart(self.minFrequency)})'
         )
         self.action_set_fixed_stop.setText(
-            f"Stop ({format_frequency_chart(self.maxFrequency)})"
+            f'Stopp ({format_frequency_chart(self.maxFrequency)})'
         )
         self.action_set_fixed_minimum_real.setText(
             f"Minimum {MU}' ({self.minDisplayReal})"
@@ -145,8 +145,8 @@ class RealImaginaryMuChart(RealImaginaryChart):
     def setCoreLength(self):
         val, selected = QtWidgets.QInputDialog.getDouble(
             self,
-            "Core effective length",
-            "Set core effective length in mm",
+            'Effektive Kernlänge',
+            'Effektive Kernlänge in mm festlegen',
             value=self.coreLength,
             decimals=2,
         )
@@ -160,8 +160,8 @@ class RealImaginaryMuChart(RealImaginaryChart):
     def setCoreArea(self):
         val, selected = QtWidgets.QInputDialog.getDouble(
             self,
-            "Core effective area",
-            "Set core cross section area length in mm\N{SUPERSCRIPT TWO}",
+            'Effektiver Kernquerschnitt',
+            'Querschnittsfläche des Kerns in mm² festlegen',
             value=self.coreArea,
             decimals=2,
         )
@@ -175,8 +175,8 @@ class RealImaginaryMuChart(RealImaginaryChart):
     def setCoreWindings(self):
         val, selected = QtWidgets.QInputDialog.getInt(
             self,
-            "Core number of windings",
-            "Set core number of windings",
+            'Windungszahl des Kerns',
+            'Windungszahl des Kerns festlegen',
             value=self.coreWindings,
         )
         if not selected:

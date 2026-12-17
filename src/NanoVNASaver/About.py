@@ -26,10 +26,12 @@ INFO = f"""NanoVNASaver {VERSION}
 Copyright (C) 2019, 2020 Rune B. Broberg
 Copyright (C) 2020ff NanoVNA-Saver Authors
 
-This program comes with ABSOLUTELY NO WARRANTY
-This program is licensed under the GNU General Public License version 3
+Deutsche Fassung, geändert am 17.12.2026
 
-See {INFO_URL} for further details.
+Dieses Programm kommt OHNE JEDE GEWÄHRLEISTUNG
+Lizenz: GNU General Public License Version 3
+
+Original: {INFO_URL}
 """
 
 TAGS_URL = "https://github.com/NanoVNA-Saver/nanovna-saver/tags"

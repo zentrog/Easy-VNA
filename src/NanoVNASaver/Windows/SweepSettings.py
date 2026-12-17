@@ -43,7 +43,7 @@ class SweepSettingsWindow(QtWidgets.QWidget):
         self.app = app
         self.padding = 0
 
-        self.setWindowTitle("Sweep settings")
+        self.setWindowTitle('Sweep-Einstellungen')
         self.setWindowIcon(get_window_icon())
 
         QtGui.QShortcut(QtCore.Qt.Key.Key_Escape, self, self.hide)
@@ -54,14 +54,14 @@ class SweepSettingsWindow(QtWidgets.QWidget):
         layout.addWidget(self.title_box())
         layout.addWidget(self.settings_box())
         # We can only populate this box after the VNA has been connected.
-        self._power_box = QtWidgets.QGroupBox("Power")
+        self._power_box = QtWidgets.QGroupBox('Leistung')
         self._power_layout = QtWidgets.QFormLayout(self._power_box)
         layout.addWidget(self._power_box)
         layout.addWidget(self.sweep_box())
         self.update_band()
 
     def title_box(self):
-        box = QtWidgets.QGroupBox("Sweep name")
+        box = QtWidgets.QGroupBox('Name des Sweeps')
         layout = QtWidgets.QFormLayout(box)
 
         input_title = QtWidgets.QLineEdit(self.app.sweep.properties.name)
@@ -73,13 +73,13 @@ class SweepSettingsWindow(QtWidgets.QWidget):
         return box
 
     def settings_box(self) -> "QtWidgets.QWidget":
-        box = QtWidgets.QGroupBox("Settings")
+        box = QtWidgets.QGroupBox('Einstellungen')
         layout = QtWidgets.QFormLayout(box)
 
         # Sweep Mode
         sweep_btn_layout = QtWidgets.QHBoxLayout()
 
-        radio_button = QtWidgets.QRadioButton("Single sweep")
+        radio_button = QtWidgets.QRadioButton('Einzel-Sweep')
         radio_button.setMinimumHeight(20)
         radio_button.setChecked(
             self.app.sweep.properties.mode == SweepMode.SINGLE
@@ -87,7 +87,7 @@ class SweepSettingsWindow(QtWidgets.QWidget):
         radio_button.clicked.connect(lambda: self.update_mode(SweepMode.SINGLE))
         sweep_btn_layout.addWidget(radio_button)
 
-        radio_button = QtWidgets.QRadioButton("Continous sweep")
+        radio_button = QtWidgets.QRadioButton('Dauer-Sweep')
         radio_button.setMinimumHeight(20)
         radio_button.setChecked(
             self.app.sweep.properties.mode == SweepMode.CONTINOUS
@@ -97,7 +97,7 @@ class SweepSettingsWindow(QtWidgets.QWidget):
         )
         sweep_btn_layout.addWidget(radio_button)
 
-        radio_button = QtWidgets.QRadioButton("Averaged sweep")
+        radio_button = QtWidgets.QRadioButton('Gemittelter Sweep')
         radio_button.setMinimumHeight(20)
         radio_button.setChecked(
             self.app.sweep.properties.mode == SweepMode.AVERAGE
@@ -111,15 +111,12 @@ class SweepSettingsWindow(QtWidgets.QWidget):
 
         # Log sweep
         label = QtWidgets.QLabel(
-            "Logarithmic sweeping changes the step width in each segment"
-            " in logarithmical manner. Useful in conjunction with small"
-            " amount of datapoints and many segments. Step display in"
-            " SweepControl cannot reflect this currently."
+            'Logarithmisches Sweepen ändert die Schrittweite je Segment logarithmisch. Sinnvoll bei wenigen Messpunkten und vielen Segmenten. Die Schrittanzeige der Sweep-Steuerung kann das derzeit nicht darstellen.'
         )
         label.setWordWrap(True)
         label.setMinimumSize(600, 70)
         layout.addRow(label)
-        checkbox = QtWidgets.QCheckBox("Logarithmic sweep")
+        checkbox = QtWidgets.QCheckBox('Logarithmischer Sweep')
         checkbox.setMinimumHeight(20)
         checkbox.setCheckState(
             Qt.CheckState.Checked
@@ -133,8 +130,7 @@ class SweepSettingsWindow(QtWidgets.QWidget):
 
         # Averaging
         label = QtWidgets.QLabel(
-            "Averaging allows discarding outlying samples to get better"
-            " averages. Common values are 3/0, 5/2, 9/4 and 25/6."
+            'Beim Mitteln werden Ausreißer verworfen und so bessere Mittelwerte erzielt. Übliche Werte sind 3/0, 5/2, 9/4 und 25/6.'
         )
         label.setWordWrap(True)
         label.setMinimumHeight(50)
@@ -153,14 +149,12 @@ class SweepSettingsWindow(QtWidgets.QWidget):
         truncates.editingFinished.connect(
             lambda: self.update_averaging(averages, truncates)
         )
-        layout.addRow("Number of measurements to average", averages)
-        layout.addRow("Number to discard", truncates)
+        layout.addRow('Anzahl Messungen zum Mitteln', averages)
+        layout.addRow('Davon zu verwerfen', truncates)
 
         # TODO: is this more a device than a sweep property?
         label = QtWidgets.QLabel(
-            "Some times when you measure amplifiers you need to use an"
-            " attenuator in line with  the S21 input (CH1) here you can"
-            " specify it."
+            'Beim Messen von Verstärkern braucht man manchmal ein Dämpfungsglied vor dem S21-Eingang (CH1). Hier kannst du es angeben.'
         )
         label.setWordWrap(True)
         label.setMinimumHeight(50)
@@ -171,11 +165,11 @@ class SweepSettingsWindow(QtWidgets.QWidget):
         input_att.editingFinished.connect(
             lambda: self.update_attenuator(input_att)
         )
-        layout.addRow("Attenuator in port CH1 (s21) in dB", input_att)
+        layout.addRow('Dämpfungsglied an CH1 (S21) in dB', input_att)
         return box
 
     def sweep_box(self) -> "QtWidgets.QWidget":
-        box = QtWidgets.QGroupBox("Sweep band")
+        box = QtWidgets.QGroupBox('Band messen')
         layout = QtWidgets.QFormLayout(box)
         sweep_pad_layout = QtWidgets.QHBoxLayout()
 
@@ -184,11 +178,11 @@ class SweepSettingsWindow(QtWidgets.QWidget):
         self.band_list.setModel(self.app.bands)
         # pylint: disable=unnecessary-lambda
         self.band_list.currentIndexChanged.connect(lambda: self.update_band())
-        layout.addRow("Select band", self.band_list)
+        layout.addRow('Band wählen', self.band_list)
 
-        sweep_pad_layout.addWidget(QtWidgets.QLabel("Pad band limits:"))
+        sweep_pad_layout.addWidget(QtWidgets.QLabel('Bandgrenzen erweitern:'))
         for btn_label, value in (
-            ("None", 0),
+            ('Nicht', 0),
             ("10%", 10),
             ("25%", 25),
             ("100%", 100),
@@ -203,7 +197,7 @@ class SweepSettingsWindow(QtWidgets.QWidget):
         self.band_label = QtWidgets.QLabel()
         layout.addRow(self.band_label)
 
-        btn_set_band_sweep = QtWidgets.QPushButton("Set band sweep")
+        btn_set_band_sweep = QtWidgets.QPushButton('Band-Sweep übernehmen')
         btn_set_band_sweep.setMinimumHeight(20)
         btn_set_band_sweep.clicked.connect(lambda: self.update_band(True))
         layout.addRow(btn_set_band_sweep)
@@ -219,7 +213,7 @@ class SweepSettingsWindow(QtWidgets.QWidget):
                 partial(self.update_tx_power, freq_range)
             )
             self._power_layout.addRow(
-                f"TX power {format_frequency_short}..{freq_range}",
+                f'Sendeleistung {format_frequency_short(freq_range[0])}..{format_frequency_short(freq_range[1])}',
                 power_sel,
             )
 
@@ -245,8 +239,7 @@ class SweepSettingsWindow(QtWidgets.QWidget):
             stop += round(span * self.padding / 100)
 
         self.band_label.setText(
-            f"Sweep span: {format_frequency_short(start)}"
-            f" to {format_frequency_short(stop)}"
+            f'Sweep-Breite: {format_frequency_short(start)} bis {format_frequency_short(stop)}'
         )
 
         if not apply:

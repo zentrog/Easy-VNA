@@ -143,13 +143,13 @@ class Chart(QtWidgets.QWidget):
         self.markers: list[Marker] = []
         self.swrMarkers: set[float] = set()
 
-        self.action_popout = QAction("Popout chart")
+        self.action_popout = QAction('Diagramm herauslösen')
         self.action_popout.triggered.connect(
             lambda: self.popout_requested.emit(self)
         )
         self.addAction(self.action_popout)
 
-        self.action_save_screenshot = QAction("Save image")
+        self.action_save_screenshot = QAction('Bild speichern')
         self.action_save_screenshot.triggered.connect(self.saveScreenshot)
         self.addAction(self.action_save_screenshot)
 
@@ -295,8 +295,8 @@ class Chart(QtWidgets.QWidget):
         logger.info("Saving %s to file...", self.name)
         filename, _ = QtWidgets.QFileDialog.getSaveFileName(
             parent=self,
-            caption="Save image",
-            filter="PNG (*.png);;All files (*.*)",
+            caption="Bild speichern",
+            filter='PNG (*.png);;Alle Dateien (*.*)',
         )
 
         logger.debug("Filename: %s", filename)

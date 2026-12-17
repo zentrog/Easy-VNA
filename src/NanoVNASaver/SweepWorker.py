@@ -91,7 +91,7 @@ class SweepWorker(QThread):
             self._run()
         except BaseException as exc:  # pylint: disable=broad-except
             logger.exception("%s", exc)
-            self.gui_error(f"ERROR during sweep\n\nStopped\n\n{exc}")
+            self.gui_error(f'FEHLER beim Sweep\n\nAbgebrochen\n\n{exc}')
             if logger.isEnabledFor(logging.DEBUG):
                 raise exc
 
@@ -332,11 +332,7 @@ class SweepWorker(QThread):
             RETRIES_MAX,
         )
         raise IOError(
-            f"Failed reading {data} {RETRIES_MAX} times.\n"
-            f"Data outside expected valid ranges,"
-            f" or in an unexpected format.\n\n"
-            f"You can disable data validation on the"
-            f"device settings screen."
+            f'Lesen von {data} ist {RETRIES_MAX}-mal fehlgeschlagen.\nDaten außerhalb des gültigen Bereichs oder in unerwartetem Format.\n\nDie Datenprüfung kannst du in den Geräteeinstellungen abschalten.'
         )
 
     def gui_error(self, message: str) -> None:

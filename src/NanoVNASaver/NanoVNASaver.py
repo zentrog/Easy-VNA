@@ -162,42 +162,42 @@ class NanoVNASaver(QWidget):
 
         self.charts = {
             "s11": {
-                "capacitance": CapacitanceChart("S11 Serial C"),
-                "group_delay": GroupDelayChart("S11 Group Delay"),
-                "inductance": InductanceChart("S11 Serial L"),
-                "log_mag": LogMagChart("S11 Return Loss"),
+                "capacitance": CapacitanceChart('S11 Serien-C'),
+                "group_delay": GroupDelayChart('S11 Gruppenlaufzeit'),
+                "inductance": InductanceChart('S11 Serien-L'),
+                "log_mag": LogMagChart('S11 Rückflussdämpfung'),
                 "magnitude": MagnitudeChart("|S11|"),
                 "magnitude_z": MagnitudeZChart("S11 |Z|"),
                 "permeability": PermeabilityChart(
                     "S11 R/\N{GREEK SMALL LETTER OMEGA} &"
                     " X/\N{GREEK SMALL LETTER OMEGA}"
                 ),
-                "phase": PhaseChart("S11 Phase"),
-                "q_factor": QualityFactorChart("S11 Quality Factor"),
+                "phase": PhaseChart('S11 Phase'),
+                "q_factor": QualityFactorChart('S11 Güte'),
                 "real_imag": RealImaginaryZChart("S11 R+jX"),
                 "real_imag_mu": RealImaginaryMuChart(
                     "S11 \N{GREEK SMALL LETTER MU}"
                 ),
-                "smith": SmithChart("S11 Smith Chart"),
-                "s_parameter": SParameterChart("S11 Real/Imaginary"),
+                "smith": SmithChart('S11 Smith-Diagramm'),
+                "s_parameter": SParameterChart('S11 Real/Imaginär'),
                 "vswr": VSWRChart("S11 VSWR"),
-                "sa_dbm": LogMagChart("Signal Analyser dBm"),
+                "sa_dbm": LogMagChart('Signalanalyse dBm'),
             },
             "s21": {
                 "group_delay": GroupDelayChart(
-                    "S21 Group Delay", reflective=False
+                    'S21 Gruppenlaufzeit', reflective=False
                 ),
-                "log_mag": LogMagChart("S21 Gain"),
+                "log_mag": LogMagChart('S21 Verstärkung'),
                 "magnitude": MagnitudeChart("|S21|"),
-                "magnitude_z_shunt": MagnitudeZShuntChart("S21 |Z| shunt"),
-                "magnitude_z_series": MagnitudeZSeriesChart("S21 |Z| series"),
-                "real_imag_shunt": RealImaginaryZShuntChart("S21 R+jX shunt"),
+                "magnitude_z_shunt": MagnitudeZShuntChart('S21 |Z| parallel'),
+                "magnitude_z_series": MagnitudeZSeriesChart('S21 |Z| seriell'),
+                "real_imag_shunt": RealImaginaryZShuntChart('S21 R+jX parallel'),
                 "real_imag_series": RealImaginaryZSeriesChart(
-                    "S21 R+jX series"
+                    'S21 R+jX seriell'
                 ),
-                "phase": PhaseChart("S21 Phase"),
-                "polar": PolarChart("S21 Polar Plot"),
-                "s_parameter": SParameterChart("S21 Real/Imaginary"),
+                "phase": PhaseChart('S21 Phase'),
+                "polar": PolarChart('S21 Polardiagramm'),
+                "s_parameter": SParameterChart('S21 Real/Imaginär'),
             },
             "combined": {
                 "log_mag": CombinedLogMagChart("S11 & S21 LogMag"),
@@ -303,7 +303,7 @@ class NanoVNASaver(QWidget):
         self.marker_column.addWidget(scroll2)
 
         # init delta marker (but assume only one marker exists)
-        self.delta_marker = DeltaMarker("Delta Marker 2 - Marker 1")
+        self.delta_marker = DeltaMarker('Delta Marker 2 - Marker 1')
         self.delta_marker_layout = self.delta_marker.get_data_layout()
         self.delta_marker_layout.hide()
         self.marker_column.addWidget(self.delta_marker_layout)
@@ -319,9 +319,9 @@ class NanoVNASaver(QWidget):
         s11_control_box.setLayout(s11_control_layout)
 
         self.s11_min_swr_label = QtWidgets.QLabel()
-        s11_control_layout.addRow("Min VSWR:", self.s11_min_swr_label)
+        s11_control_layout.addRow('Min. VSWR:', self.s11_min_swr_label)
         self.s11_min_rl_label = QtWidgets.QLabel()
-        s11_control_layout.addRow("Return loss:", self.s11_min_rl_label)
+        s11_control_layout.addRow('Rückflussdämpfung:', self.s11_min_rl_label)
 
         self.marker_column.addWidget(s11_control_box)
 
@@ -332,16 +332,16 @@ class NanoVNASaver(QWidget):
         s21_control_box.setLayout(s21_control_layout)
 
         self.s21_min_gain_label = QtWidgets.QLabel()
-        s21_control_layout.addRow("Min gain:", self.s21_min_gain_label)
+        s21_control_layout.addRow('Min. Verstärkung:', self.s21_min_gain_label)
 
         self.s21_max_gain_label = QtWidgets.QLabel()
-        s21_control_layout.addRow("Max gain:", self.s21_max_gain_label)
+        s21_control_layout.addRow('Max. Verstärkung:', self.s21_max_gain_label)
 
         self.marker_column.addWidget(s21_control_box)
 
         # self.marker_column.addStretch(1)
 
-        btn_show_analysis = QtWidgets.QPushButton("Analysis ...")
+        btn_show_analysis = QtWidgets.QPushButton('Analyse ...')
         btn_show_analysis.setMinimumHeight(20)
         btn_show_analysis.clicked.connect(
             lambda: self.display_window("analysis")
@@ -358,17 +358,17 @@ class NanoVNASaver(QWidget):
         self.windows["tdr"].updated.connect(self.tdr_mainwindow_chart.update)
 
         tdr_control_box = QtWidgets.QGroupBox()
-        tdr_control_box.setTitle("TDR")
+        tdr_control_box.setTitle('TDR')
         tdr_control_layout = QtWidgets.QFormLayout()
         tdr_control_box.setLayout(tdr_control_layout)
 
         self.tdr_result_label = QtWidgets.QLabel()
         self.tdr_result_label.setMinimumHeight(20)
         tdr_control_layout.addRow(
-            "Estimated cable length:", self.tdr_result_label
+            'Geschätzte Kabellänge:', self.tdr_result_label
         )
 
-        self.tdr_button = QtWidgets.QPushButton("Time Domain Reflectometry ...")
+        self.tdr_button = QtWidgets.QPushButton('Zeitbereichsreflektometrie ...')
         self.tdr_button.setMinimumHeight(20)
         self.tdr_button.clicked.connect(lambda: self.display_window("tdr"))
 
@@ -394,13 +394,13 @@ class NanoVNASaver(QWidget):
         ###############################################################
 
         reference_control_box = QtWidgets.QGroupBox()
-        reference_control_box.setTitle("Reference sweep")
+        reference_control_box.setTitle('Referenzmessung')
         reference_control_layout = QtWidgets.QFormLayout(reference_control_box)
 
-        btn_set_reference = QtWidgets.QPushButton("Set current as reference")
+        btn_set_reference = QtWidgets.QPushButton('Aktuelle als Referenz')
         btn_set_reference.setMinimumHeight(20)
         btn_set_reference.clicked.connect(self.setReference)
-        self.btnResetReference = QtWidgets.QPushButton("Reset reference")
+        self.btnResetReference = QtWidgets.QPushButton('Referenz löschen')
         self.btnResetReference.setMinimumHeight(20)
         self.btnResetReference.clicked.connect(self.resetReference)
         self.btnResetReference.setDisabled(True)
@@ -420,7 +420,7 @@ class NanoVNASaver(QWidget):
         #  Calibration
         ###############################################################
 
-        btnOpenCalibrationWindow = QtWidgets.QPushButton("Calibration ...")
+        btnOpenCalibrationWindow = QtWidgets.QPushButton('Kalibrierung ...')
         btnOpenCalibrationWindow.setMinimumHeight(20)
         self.calibrationWindow = CalibrationWindow(self)
         btnOpenCalibrationWindow.clicked.connect(
@@ -431,16 +431,16 @@ class NanoVNASaver(QWidget):
         #  Display setup
         ###############################################################
 
-        btn_display_setup = QtWidgets.QPushButton("Display setup ...")
+        btn_display_setup = QtWidgets.QPushButton('Anzeige einrichten ...')
         btn_display_setup.setMinimumHeight(20)
         btn_display_setup.clicked.connect(lambda: self.display_window("setup"))
 
-        btn_about = QtWidgets.QPushButton("About ...")
+        btn_about = QtWidgets.QPushButton('Über ...')
         btn_about.setMinimumHeight(20)
 
         btn_about.clicked.connect(lambda: self.display_window("about"))
 
-        btn_open_file_window = QtWidgets.QPushButton("Files ...")
+        btn_open_file_window = QtWidgets.QPushButton('Dateien ...')
         btn_open_file_window.setMinimumHeight(20)
 
         btn_open_file_window.clicked.connect(
@@ -513,7 +513,7 @@ class NanoVNASaver(QWidget):
             m2 = None
             if self.marker_ref:
                 if self.ref_data:
-                    m2 = Marker("Reference")
+                    m2 = Marker('Referenz')
                     m2.location = self.markers[0].location
                     m2.resetLabels()
                     m2.updateLabels(self.ref_data.s11, self.ref_data.s21)
@@ -613,13 +613,11 @@ class NanoVNASaver(QWidget):
         insert = "("
         if self.sweepSource != "":
             insert += (
-                f"Sweep: {self.sweepSource} @ {len(self.data.s11)} points"
-                f"{', ' if self.referenceSource else ''}"
+                f"Sweep: {self.sweepSource} @ {len(self.data.s11)} Punkte{', ' if self.referenceSource else ''}"
             )
         if self.referenceSource != "":
             insert += (
-                f"Reference: {self.referenceSource} @"
-                f" {len(self.ref_data.s11)} points"
+                f'Referenz: {self.referenceSource} @ {len(self.ref_data.s11)} Punkte'
             )
         insert += ")"
         title = f"{self.baseTitle} {insert or ''}"

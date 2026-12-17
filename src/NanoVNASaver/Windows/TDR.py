@@ -56,25 +56,25 @@ WINDOWING_FUNCTION = (
     # ("Blackman", np.blackman, lambda lens11, arg : lens11 / 0.42, None),
     ("Blackman", np.blackman, lambda lens11, arg: lens11 / (1 / 0.42), None),
     (
-        "Minimal (Kaiser, \N{GREEK SMALL LETTER BETA}=0)",
+        'Minimal (Kaiser, β=0)',
         np.kaiser,
         kaiser_correction,
         0,
     ),
     (
-        "Normal  (Kaiser, \N{GREEK SMALL LETTER BETA}=6)",
+        'Normal  (Kaiser, β=6)',
         np.kaiser,
         kaiser_correction,
         6,
     ),
     (
-        "Strong  (Kaiser, \N{GREEK SMALL LETTER BETA}=13)",
+        'Stark   (Kaiser, β=13)',
         np.kaiser,
         kaiser_correction,
         13,
     ),
     (
-        "Maximal (Kaiser, \N{GREEK SMALL LETTER BETA}=100)",
+        'Maximal (Kaiser, β=100)',
         np.kaiser,
         kaiser_correction,
         100,
@@ -82,13 +82,13 @@ WINDOWING_FUNCTION = (
 )
 
 CABLE_PARAMETERS = (
-    ("Jelly filled (0.64)", 0.64),
-    ("Polyethylene (0.66)", 0.66),
-    ("PTFE (Teflon) (0.70)", 0.70),
-    ("Pulp Insulation (0.72)", 0.72),
-    ("Foam or Cellular PE (0.78)", 0.78),
-    ("Semi-solid PE (SSPE) (0.84)", 0.84),
-    ("Air (Helical spacers) (0.94)", 0.94),
+    ('Gelgefüllt (0.64)', 0.64),
+    ('Polyethylen (0.66)', 0.66),
+    ('PTFE (Teflon) (0.70)', 0.70),
+    ('Papierisolierung (0.72)', 0.72),
+    ('Schaum-/Zell-PE (0.78)', 0.78),
+    ('Halbfestes PE (SSPE) (0.84)', 0.84),
+    ('Luft (Wendelabstandshalter) (0.94)', 0.94),
     # Lots of cable types added by Larry Goga, AE5CZ
     ("RG-6/U PE 75\N{OHM SIGN} (Belden 8215) (0.66)", 0.66),
     ("RG-6/U Foam 75\N{OHM SIGN} (Belden 9290) (0.81)", 0.81),
@@ -134,7 +134,7 @@ class TDRWindow(QtWidgets.QWidget):
         self.distance_axis: npt.NDArray[np.float64]
         self.step_response_Z: npt.NDArray[np.float64]
 
-        self.setWindowTitle("TDR")
+        self.setWindowTitle('TDR')
         self.setWindowIcon(get_window_icon())
 
         QShortcut(Qt.Key.Key_Escape, self, self.hide)
@@ -143,7 +143,7 @@ class TDRWindow(QtWidgets.QWidget):
         make_scrollable(self, layout)
 
         dropdown_layout = QtWidgets.QHBoxLayout()
-        dropdown_layout.addWidget(QtWidgets.QLabel("Velocity factor"), 0)
+        dropdown_layout.addWidget(QtWidgets.QLabel('Verkürzungsfaktor'), 0)
 
         self.tdr_velocity_dropdown = QtWidgets.QComboBox()
         for cable_name, velocity in CABLE_PARAMETERS:
@@ -151,7 +151,7 @@ class TDRWindow(QtWidgets.QWidget):
         self.tdr_velocity_dropdown.insertSeparator(
             self.tdr_velocity_dropdown.count()
         )
-        self.tdr_velocity_dropdown.addItem("Custom", -1)
+        self.tdr_velocity_dropdown.addItem('Benutzerdefiniert', -1)
         self.tdr_velocity_dropdown.setCurrentIndex(1)  # Default to PE (0.66)
         self.tdr_velocity_dropdown.currentIndexChanged.connect(self.updateTDR)
 
@@ -171,14 +171,14 @@ class TDRWindow(QtWidgets.QWidget):
 
         format_window_layout = QtWidgets.QHBoxLayout()
         self.format_dropdown = QtWidgets.QComboBox()
-        self.format_dropdown.addItem("|Z| (lowpass)")
-        self.format_dropdown.addItem("S11 (lowpass)")
-        self.format_dropdown.addItem("VSWR (lowpass)")
-        self.format_dropdown.addItem("Refl (lowpass)")
-        self.format_dropdown.addItem("Refl (bandpass)")
+        self.format_dropdown.addItem('|Z| (Tiefpass)')
+        self.format_dropdown.addItem('S11 (Tiefpass)')
+        self.format_dropdown.addItem('VSWR (Tiefpass)')
+        self.format_dropdown.addItem('Refl (Tiefpass)')
+        self.format_dropdown.addItem('Refl (Bandpass)')
 
         self.format_dropdown.currentIndexChanged.connect(self.updateFormat)
-        format_window_layout.addWidget(QtWidgets.QLabel("Format"), 0)
+        format_window_layout.addWidget(QtWidgets.QLabel('Darstellung'), 0)
         format_window_layout.addWidget(self.format_dropdown, 1)
 
         self.window_dropdown = QtWidgets.QComboBox()
@@ -199,13 +199,13 @@ class TDRWindow(QtWidgets.QWidget):
         self.window_dropdown.currentIndexChanged.connect(self.updateTDR)
         self.window_dropdown.setCurrentIndex(0)
 
-        format_window_layout.addWidget(QtWidgets.QLabel("Window"), 0)
+        format_window_layout.addWidget(QtWidgets.QLabel('Fenster'), 0)
         format_window_layout.addWidget(self.window_dropdown, 1)
         format_window_layout.addWidget(QtWidgets.QLabel(" "), 1)
         layout.addRow(format_window_layout)
 
         self.tdr_result_label = QtWidgets.QLabel()
-        layout.addRow("Estimated cable length:", self.tdr_result_label)
+        layout.addRow('Geschätzte Kabellänge:', self.tdr_result_label)
         layout.addRow(self.app.tdr_chart)
 
     def updateFormat(self):
@@ -247,7 +247,7 @@ class TDRWindow(QtWidgets.QWidget):
         # can't flip the frequency data. We need to keep everything complex.
         # We are only able to determine the magnitude of the impulse
         # response in this mode.
-        if "lowpass" in TDR_format:
+        if 'Tiefpass' in TDR_format:
             s11 = np.fft.fftshift(
                 # Include negative frequencies
                 np.concatenate([s11, np.conj(s11[-1:0:-1])])
@@ -260,7 +260,7 @@ class TDRWindow(QtWidgets.QWidget):
                 TDR_window["function"](len(s11), TDR_window["arg"]) * s11
             )
 
-        if "lowpass" in TDR_format:
+        if 'Tiefpass' in TDR_format:
             td = self._tdr_lowpass(TDR_format, s11, TDR_window)
         else:
             td = np.abs(
@@ -270,7 +270,7 @@ class TDRWindow(QtWidgets.QWidget):
             )
             # Convolving with a step function is unnecessary, we can only get
             # the magnitude of impulse response
-            if TDR_format == "Refl (bandpass)":
+            if TDR_format == 'Refl (Bandpass)':
                 self.step_response_Z = (
                     td
                     * self.app.tdr_chart.get_fft_points()
@@ -320,18 +320,18 @@ class TDRWindow(QtWidgets.QWidget):
         # calculate step response based on the format that the user selected
         step_Z = 50 * (1 + step_response) / (1 - step_response)
         step_refl_coefficient = np.abs((step_Z - 50) / (step_Z + 50))
-        if tdr_format == "|Z| (lowpass)":
+        if tdr_format == '|Z| (Tiefpass)':
             self.step_response_Z = np.abs(step_Z)
             return td
-        if tdr_format == "S11 (lowpass)":
+        if tdr_format == 'S11 (Tiefpass)':
             self.step_response_Z = 20 * np.log10(step_refl_coefficient)
             return td
-        if tdr_format == "VSWR (lowpass)":
+        if tdr_format == 'VSWR (Tiefpass)':
             self.step_response_Z = np.abs(
                 (1 + step_refl_coefficient) / (1 - step_refl_coefficient)
             )
             return td
-        if tdr_format == "Refl (lowpass)":
+        if tdr_format == 'Refl (Tiefpass)':
             self.step_response_Z = np.real(
                 td
                 * self.app.tdr_chart.get_fft_points()

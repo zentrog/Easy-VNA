@@ -42,12 +42,12 @@ class PeakSearchAnalysis(SimplePeakSearchAnalysis):
         self.peak_cnt.setMinimum(1)
         self.peak_cnt.setMaximum(10)
 
-        self.layout.addRow("Max number of peaks", self.peak_cnt)
+        self.layout.addRow('Höchste Anzahl Spitzen', self.peak_cnt)
         self.layout.addRow(QHLine())
-        self.layout.addRow(QtWidgets.QLabel("<b>Results</b>"))
+        self.layout.addRow(QtWidgets.QLabel('<b>Ergebnisse</b>'))
         self.results_header = self.layout.rowCount()
 
-        self.set_titel("Peak search")
+        self.set_titel('Spitzensuche')
 
     def runAnalysis(self):
         if not self.app.data.s11:
@@ -85,9 +85,9 @@ class PeakSearchAnalysis(SimplePeakSearchAnalysis):
         for i in indices:
             pos = peaks[i]
             self.layout.addRow(
-                f"Freq: {format_frequency_short(s11[pos].freq)}",
+                f'Freq.: {format_frequency_short(s11[pos].freq)}',
                 QtWidgets.QLabel(
-                    f" Value: {fmt_fnc(-data[pos] if inverted else data[pos])}"
+                    f' Wert: {fmt_fnc(-data[pos] if inverted else data[pos])}'
                 ),
             )
 

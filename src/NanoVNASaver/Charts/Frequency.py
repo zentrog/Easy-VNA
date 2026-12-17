@@ -72,18 +72,18 @@ class FrequencyChart(Chart):
         mode_group = QtGui.QActionGroup(self)
         self.menu = QtWidgets.QMenu()
 
-        self.reset = QtGui.QAction("Reset")
+        self.reset = QtGui.QAction('Zurücksetzen')
         self.reset.triggered.connect(self.resetDisplayLimits)
         self.menu.addAction(self.reset)
 
-        self.x_menu = QtWidgets.QMenu("Frequency axis")
-        self.action_automatic = QtGui.QAction("Automatic")
+        self.x_menu = QtWidgets.QMenu('Frequenzachse')
+        self.action_automatic = QtGui.QAction('Automatisch')
         self.action_automatic.setCheckable(True)
         self.action_automatic.setChecked(True)
         self.action_automatic.changed.connect(
             lambda: self.setFixedSpan(self.action_fixed_span.isChecked())
         )
-        self.action_fixed_span = QtGui.QAction("Fixed span")
+        self.action_fixed_span = QtGui.QAction('Fester Bereich')
         self.action_fixed_span.setCheckable(True)
         self.action_fixed_span.changed.connect(
             lambda: self.setFixedSpan(self.action_fixed_span.isChecked())
@@ -95,12 +95,12 @@ class FrequencyChart(Chart):
         self.x_menu.addSeparator()
 
         self.action_set_fixed_start = QtGui.QAction(
-            f"Start ({format_frequency_chart(self.minFrequency)})"
+            f'Start ({format_frequency_chart(self.minFrequency)})'
         )
         self.action_set_fixed_start.triggered.connect(self.setMinimumFrequency)
 
         self.action_set_fixed_stop = QtGui.QAction(
-            f"Stop ({format_frequency_chart(self.maxFrequency)})"
+            f'Stopp ({format_frequency_chart(self.maxFrequency)})'
         )
         self.action_set_fixed_stop.triggered.connect(self.setMaximumFrequency)
 
@@ -109,9 +109,9 @@ class FrequencyChart(Chart):
 
         self.x_menu.addSeparator()
         frequency_mode_group = QtGui.QActionGroup(self.x_menu)
-        self.action_set_linear_x = QtGui.QAction("Linear")
+        self.action_set_linear_x = QtGui.QAction('Linear')
         self.action_set_linear_x.setCheckable(True)
-        self.action_set_logarithmic_x = QtGui.QAction("Logarithmic")
+        self.action_set_logarithmic_x = QtGui.QAction('Logarithmisch')
         self.action_set_logarithmic_x.setCheckable(True)
         frequency_mode_group.addAction(self.action_set_linear_x)
         frequency_mode_group.addAction(self.action_set_logarithmic_x)
@@ -125,14 +125,14 @@ class FrequencyChart(Chart):
         self.x_menu.addAction(self.action_set_linear_x)
         self.x_menu.addAction(self.action_set_logarithmic_x)
 
-        self.y_menu = QtWidgets.QMenu("Data axis")
-        self.y_action_automatic = QtGui.QAction("Automatic")
+        self.y_menu = QtWidgets.QMenu('Werteachse')
+        self.y_action_automatic = QtGui.QAction('Automatisch')
         self.y_action_automatic.setCheckable(True)
         self.y_action_automatic.setChecked(True)
         self.y_action_automatic.changed.connect(
             lambda: self.setFixedValues(self.y_action_fixed_span.isChecked())
         )
-        self.y_action_fixed_span = QtGui.QAction("Fixed span")
+        self.y_action_fixed_span = QtGui.QAction('Fester Bereich')
         self.y_action_fixed_span.setCheckable(True)
         self.y_action_fixed_span.changed.connect(
             lambda: self.setFixedValues(self.y_action_fixed_span.isChecked())
@@ -145,12 +145,12 @@ class FrequencyChart(Chart):
         self.y_menu.addSeparator()
 
         self.action_set_fixed_minimum = QtGui.QAction(
-            f"Minimum ({self.minDisplayValue})"
+            f'Minimum ({self.minDisplayValue})'
         )
         self.action_set_fixed_minimum.triggered.connect(self.setMinimumValue)
 
         self.action_set_fixed_maximum = QtGui.QAction(
-            f"Maximum ({self.maxDisplayValue})"
+            f'Maximum ({self.maxDisplayValue})'
         )
         self.action_set_fixed_maximum.triggered.connect(self.setMaximumValue)
 
@@ -160,9 +160,9 @@ class FrequencyChart(Chart):
         if self.logarithmicYAllowed():  # This only works for some plot types
             self.y_menu.addSeparator()
             vertical_mode_group = QtGui.QActionGroup(self.y_menu)
-            self.action_set_linear_y = QtGui.QAction("Linear")
+            self.action_set_linear_y = QtGui.QAction('Linear')
             self.action_set_linear_y.setCheckable(True)
-            self.action_set_logarithmic_y = QtGui.QAction("Logarithmic")
+            self.action_set_logarithmic_y = QtGui.QAction('Logarithmisch')
             self.action_set_logarithmic_y.setCheckable(True)
             vertical_mode_group.addAction(self.action_set_linear_y)
             vertical_mode_group.addAction(self.action_set_logarithmic_y)
@@ -180,7 +180,7 @@ class FrequencyChart(Chart):
         self.menu.addMenu(self.y_menu)
         self.menu.addSeparator()
         self.menu.addAction(self.action_save_screenshot)
-        self.action_popout = QtGui.QAction("Popout chart")
+        self.action_popout = QtGui.QAction('Diagramm herauslösen')
         self.action_popout.triggered.connect(
             lambda: self.popout_requested.emit(self)
         )
@@ -216,16 +216,16 @@ class FrequencyChart(Chart):
 
     def contextMenuEvent(self, event):
         self.action_set_fixed_start.setText(
-            f"Start ({format_frequency_chart(self.minFrequency)})"
+            f'Start ({format_frequency_chart(self.minFrequency)})'
         )
         self.action_set_fixed_stop.setText(
-            f"Stop ({format_frequency_chart(self.maxFrequency)})"
+            f'Stopp ({format_frequency_chart(self.maxFrequency)})'
         )
         self.action_set_fixed_minimum.setText(
-            f"Minimum ({self.minDisplayValue})"
+            f'Minimum ({self.minDisplayValue})'
         )
         self.action_set_fixed_maximum.setText(
-            f"Maximum ({self.maxDisplayValue})"
+            f'Maximum ({self.maxDisplayValue})'
         )
 
         if self.fixedSpan:
@@ -266,8 +266,8 @@ class FrequencyChart(Chart):
     def setMinimumFrequency(self):
         min_freq_str, selected = QtWidgets.QInputDialog.getText(
             self,
-            "Start frequency",
-            "Set start frequency",
+            'Startfrequenz',
+            'Startfrequenz festlegen',
             text=str(self.minFrequency),
         )
         if not selected:
@@ -285,8 +285,8 @@ class FrequencyChart(Chart):
     def setMaximumFrequency(self):
         max_freq_str, selected = QtWidgets.QInputDialog.getText(
             self,
-            "Stop frequency",
-            "Set stop frequency",
+            'Stoppfrequenz',
+            'Stoppfrequenz festlegen',
             text=str(self.maxFrequency),
         )
         if not selected:
@@ -304,8 +304,8 @@ class FrequencyChart(Chart):
     def setMinimumValue(self):
         text, selected = QtWidgets.QInputDialog.getText(
             self,
-            "Minimum value",
-            "Set minimum value",
+            'Kleinster Wert',
+            'Kleinsten Wert festlegen',
             text=format_y_axis(self.minDisplayValue, self.name_unit),
         )
         if not selected:
@@ -325,8 +325,8 @@ class FrequencyChart(Chart):
     def setMaximumValue(self):
         text, selected = QtWidgets.QInputDialog.getText(
             self,
-            "Maximum value",
-            "Set maximum value",
+            'Größter Wert',
+            'Größten Wert festlegen',
             text=format_y_axis(self.maxDisplayValue, self.name_unit),
         )
         text = text.replace("dB", "")
@@ -512,7 +512,7 @@ class FrequencyChart(Chart):
             qp.drawText(
                 self.leftMargin + int(self.dim.width // 2) - 70,
                 self.topMargin + int(self.dim.height // 2) - 20,
-                "Data outside frequency span",
+                'Daten außerhalb des Frequenzbereichs',
             )
 
     def drawChart(self, qp: QtGui.QPainter):

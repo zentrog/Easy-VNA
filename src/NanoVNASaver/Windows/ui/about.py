@@ -3,7 +3,7 @@
 ################################################################################
 ## Form generated from reading UI file 'about.ui'
 ##
-## Created by: Qt User Interface Compiler version 6.10.1
+## Created by: Qt User Interface Compiler version 6.12.1
 ##
 ## WARNING! All changes made in this file will be lost when recompiling UI file!
 ################################################################################
@@ -190,17 +190,17 @@ class Ui_DialogAbout(object):
     # setupUi
 
     def retranslateUi(self, DialogAbout):
-        DialogAbout.setWindowTitle(QCoreApplication.translate("DialogAbout", u"About NanoVNASaver", None))
+        DialogAbout.setWindowTitle(QCoreApplication.translate("DialogAbout", u"\u00dcber NanoVNASaver", None))
         self._l_infor_icon.setText("")
-        self._l_info_text.setText(QCoreApplication.translate("DialogAbout", u"<html><head/><body><p>NanoVNASaver</p><p>\u00a9 Copyright 2019, 2020 Rune B. Broberg</p><p>\u00a9 Copyright 2020ff NanoVNA-Saver Authors</p><p>This program comes with ABSOLUTELY NO WARRANTY</p><p>This program is licensed under the GNU General Public License version 3</p><p>For further details, see: <a href=\"https://github.com/NanoVNA-Saver/nanovna-saver\"><span style=\" text-decoration: underline; color:#444444;\">https://github.com/NanoVNA-Saver/nanovna-saver</span></a></p></body></html>", None))
+        self._l_info_text.setText(QCoreApplication.translate("DialogAbout", u"<html><head/><body><p>NanoVNASaver \u2013 deutsche Fassung (ge\u00e4ndert am 17.12.2026)</p><p>\u00a9 Copyright 2019, 2020 Rune B. Broberg</p><p>\u00a9 Copyright 2020ff NanoVNA-Saver Authors</p><p>Dieses Programm kommt OHNE JEDE GEW\u00c4HRLEISTUNG</p><p>Lizenz: GNU General Public License Version 3</p><p>Original: <a href=\"https://github.com/NanoVNA-Saver/nanovna-saver\"><span style=\" text-decoration: underline; color:#444444;\">https://github.com/NanoVNA-Saver/nanovna-saver</span></a></p></body></html>", None))
         self._l_app_name.setText(QCoreApplication.translate("DialogAbout", u"NanoVNA Saver: ", None))
         self.l_app_version.setText(QCoreApplication.translate("DialogAbout", u"v1.2.3", None))
-        self.btn_updates.setText(QCoreApplication.translate("DialogAbout", u"Check for updates", None))
+        self.btn_updates.setText(QCoreApplication.translate("DialogAbout", u"Auf Updates pr\u00fcfen", None))
         self.l_updates_status.setText("")
-        self._l_dev_name.setText(QCoreApplication.translate("DialogAbout", u"NanoVNA Firmware: ", None))
-        self.l_dev_version.setText(QCoreApplication.translate("DialogAbout", u"not connected.", None))
-        self._l_runtime_title.setText(QCoreApplication.translate("DialogAbout", u"Runtime information", None))
-        self.btn_copy_runtime_info.setText(QCoreApplication.translate("DialogAbout", u"Copy", None))
+        self._l_dev_name.setText(QCoreApplication.translate("DialogAbout", u"NanoVNA-Firmware: ", None))
+        self.l_dev_version.setText(QCoreApplication.translate("DialogAbout", u"nicht verbunden.", None))
+        self._l_runtime_title.setText(QCoreApplication.translate("DialogAbout", u"Laufzeitinformationen", None))
+        self.btn_copy_runtime_info.setText(QCoreApplication.translate("DialogAbout", u"Kopieren", None))
         self.txt_runtime_info.setDocumentTitle("")
         self.txt_runtime_info.setHtml(QCoreApplication.translate("DialogAbout", u"<!DOCTYPE HTML PUBLIC \"-//W3C//DTD HTML 4.0//EN\" \"http://www.w3.org/TR/REC-html40/strict.dtd\">\n"
 "<html><head><meta name=\"qrichtext\" content=\"1\" /><meta charset=\"utf-8\" /><style type=\"text/css\">\n"

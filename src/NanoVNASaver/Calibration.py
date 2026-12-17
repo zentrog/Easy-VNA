@@ -357,8 +357,7 @@ class Calibration:
         if not self.isValid1Port():
             logger.warning("Tried to calibrate from insufficient data.")
             raise ValueError(
-                "All of short, open and load calibration steps"
-                "must be completed for calibration to be applied."
+                'Für die Kalibrierung müssen OFFEN, KURZSCHLUSS und DUMMYLOAD alle gemessen sein.'
             )
         logger.debug("Calculating calibration for %d points.", self.size())
 
@@ -374,8 +373,7 @@ class Calibration:
                     " for two of short, open and load?"
                 )
                 raise ValueError(
-                    f"Two of short, open and load returned the same"
-                    f" values at frequency {freq}Hz."
+                    f'Zwei von OFFEN, KURZSCHLUSS und DUMMYLOAD lieferten bei {freq} Hz dieselben Werte.'
                 ) from exc
 
         self.gen_interpolation()
@@ -438,7 +436,7 @@ class Calibration:
         )
 
     def gamma_load(self, freq: int) -> complex:
-        if self.cal_element.load_state == "IDEAL":
+        if self.cal_element.load_state == 'Manuell':
             return IDEAL_LOAD
         if self.cal_element.load_state == "FILE":
             self.cal_element.load_touchstone.gen_interpolation_s11()
@@ -560,7 +558,7 @@ class Calibration:
     def save(self, filename: str):
         self.dataset.notes = "\n".join(self.notes)
         if not self.isValid1Port():
-            raise ValueError("Not a valid calibration")
+            raise ValueError('Keine gültige Kalibrierung')
         with open(filename, mode="w", encoding="utf-8") as calfile:
             calfile.write(str(self.dataset))
 

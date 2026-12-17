@@ -31,8 +31,8 @@ from .ui import get_window_icon
 logger = logging.getLogger(__name__)
 
 
-def _format_cal_label(size: int, prefix: str = "Set") -> str:
-    return f"{prefix} ({size} points)"
+def _format_cal_label(size: int, prefix: str = 'Gesetzt') -> str:
+    return f'{prefix} ({size} Punkte)'
 
 
 def getFloatValue(text: str) -> float:
@@ -50,7 +50,7 @@ class CalibrationWindow(QtWidgets.QWidget):
         self.app = app
 
         self.setMinimumWidth(450)
-        self.setWindowTitle("Calibration")
+        self.setWindowTitle('Kalibrierung')
         self.setWindowIcon(get_window_icon())
         self.setSizePolicy(
             QtWidgets.QSizePolicy.Policy.MinimumExpanding,
@@ -67,20 +67,20 @@ class CalibrationWindow(QtWidgets.QWidget):
 
         make_scrollable(self, top_layout)
 
-        calibration_status_group = QtWidgets.QGroupBox("Active calibration")
+        calibration_status_group = QtWidgets.QGroupBox('Aktive Kalibrierung')
         calibration_status_layout = QtWidgets.QFormLayout()
-        self.calibration_status_label = QtWidgets.QLabel("Device calibration")
+        self.calibration_status_label = QtWidgets.QLabel('Gerätekalibrierung')
         self.calibration_source_label = QtWidgets.QLabel("NanoVNA")
         calibration_status_layout.addRow(
-            "Calibration:", self.calibration_status_label
+            'Kalibrierung:', self.calibration_status_label
         )
         calibration_status_layout.addRow(
-            "Source:", self.calibration_source_label
+            'Quelle:', self.calibration_source_label
         )
         calibration_status_group.setLayout(calibration_status_layout)
         left_layout.addWidget(calibration_status_group)
 
-        calibration_control_group = QtWidgets.QGroupBox("Calibrate")
+        calibration_control_group = QtWidgets.QGroupBox('Kalibrieren')
         calibration_control_layout = QtWidgets.QFormLayout(
             calibration_control_group
         )
@@ -94,8 +94,12 @@ class CalibrationWindow(QtWidgets.QWidget):
             "thrurefl",
             "isolation",
         ):
-            self.cal_label[label_name] = QtWidgets.QLabel("Uncalibrated")
-            cal_btn[label_name] = QtWidgets.QPushButton(label_name.capitalize())
+            self.cal_label[label_name] = QtWidgets.QLabel('Nicht kalibriert')
+            cal_btn[label_name] = QtWidgets.QPushButton(
+                {"short": "Kurzschluss", "open": "Offen", "load": "Dummyload",
+                 "through": "Durchgang", "thrurefl": "Durchg.-Reflexion",
+                 "isolation": "Isolation"}[label_name]
+            )
             cal_btn[label_name].setMinimumHeight(20)
             cal_btn[label_name].clicked.connect(
                 partial(self.manual_save, label_name)
@@ -114,21 +118,21 @@ class CalibrationWindow(QtWidgets.QWidget):
 
         calibration_control_layout.addRow(QtWidgets.QLabel(""))
         calibration_control_layout.addRow(
-            "Offset delay", self.input_offset_delay
+            'Offset-Verzögerung', self.input_offset_delay
         )
 
-        self.btn_automatic = QtWidgets.QPushButton("Calibration assistant")
+        self.btn_automatic = QtWidgets.QPushButton('Kalibrierassistent')
         self.btn_automatic.setMinimumHeight(20)
         calibration_control_layout.addRow(self.btn_automatic)
         self.btn_automatic.clicked.connect(self.automaticCalibration)
 
         apply_reset_layout = QtWidgets.QHBoxLayout()
 
-        btn_apply = QtWidgets.QPushButton("Apply")
+        btn_apply = QtWidgets.QPushButton('Anwenden')
         btn_apply.setMinimumHeight(20)
         btn_apply.clicked.connect(self.calculate)
 
-        btn_reset = QtWidgets.QPushButton("Reset")
+        btn_reset = QtWidgets.QPushButton('Zurücksetzen')
         btn_reset.setMinimumHeight(20)
         btn_reset.clicked.connect(self.reset)
 
@@ -139,7 +143,7 @@ class CalibrationWindow(QtWidgets.QWidget):
 
         left_layout.addWidget(calibration_control_group)
 
-        calibration_notes_group = QtWidgets.QGroupBox("Notes")
+        calibration_notes_group = QtWidgets.QGroupBox('Notizen')
         calibration_notes_layout = QtWidgets.QVBoxLayout(
             calibration_notes_group
         )
@@ -148,12 +152,12 @@ class CalibrationWindow(QtWidgets.QWidget):
 
         left_layout.addWidget(calibration_notes_group)
 
-        file_box = QtWidgets.QGroupBox("Files")
+        file_box = QtWidgets.QGroupBox('Dateien')
         file_layout = QtWidgets.QFormLayout(file_box)
-        btn_save_file = QtWidgets.QPushButton("Save calibration")
+        btn_save_file = QtWidgets.QPushButton('Kalibrierung speichern')
         btn_save_file.setMinimumHeight(20)
         btn_save_file.clicked.connect(lambda: self.saveCalibration())
-        btn_load_file = QtWidgets.QPushButton("Load calibration")
+        btn_load_file = QtWidgets.QPushButton('Kalibrierung laden')
         btn_load_file.setMinimumHeight(20)
         btn_load_file.clicked.connect(lambda: self.loadCalibration())
 
@@ -165,11 +169,11 @@ class CalibrationWindow(QtWidgets.QWidget):
 
         left_layout.addWidget(file_box)
 
-        cal_standard_box = QtWidgets.QGroupBox("Calibration standards")
+        cal_standard_box = QtWidgets.QGroupBox('Kalibriernormale')
         cal_standard_layout = QtWidgets.QFormLayout(cal_standard_box)
-        self.use_ideal_values = QtWidgets.QRadioButton("Use ideal values")
-        self.use_s1p_files = QtWidgets.QRadioButton("Use s1p files")
-        self.use_coefficients = QtWidgets.QRadioButton("Use coefficients")
+        self.use_ideal_values = QtWidgets.QRadioButton('Ideale Werte verwenden')
+        self.use_s1p_files = QtWidgets.QRadioButton('S1P-Dateien verwenden')
+        self.use_coefficients = QtWidgets.QRadioButton('Koeffizienten verwenden')
 
         self.use_ideal_values.setChecked(True)
         self.radio_group = QtWidgets.QButtonGroup(self)
@@ -184,9 +188,9 @@ class CalibrationWindow(QtWidgets.QWidget):
         self.radio_layout.addWidget(self.use_coefficients)
         cal_standard_layout.addRow(self.radio_layout)
 
-        self.file_button_short = QtWidgets.QPushButton("Short S1P file")
-        self.file_button_open = QtWidgets.QPushButton("Open S1P file")
-        self.file_button_load = QtWidgets.QPushButton("Load S1P file")
+        self.file_button_short = QtWidgets.QPushButton('S1P-Datei KURZSCHLUSS')
+        self.file_button_open = QtWidgets.QPushButton('S1P-Datei OFFEN')
+        self.file_button_load = QtWidgets.QPushButton('S1P-Datei DUMMYLOAD')
         self.file_button_short.setEnabled(False)
         self.file_button_open.setEnabled(False)
         self.file_button_load.setEnabled(False)
@@ -199,7 +203,7 @@ class CalibrationWindow(QtWidgets.QWidget):
         self.file_button_short.clicked.connect(self.select_file_short)
         self.file_button_load.clicked.connect(self.select_file_load)
 
-        self.cal_short_box = QtWidgets.QGroupBox("Short")
+        self.cal_short_box = QtWidgets.QGroupBox('Kurzschluss')
         cal_short_form = QtWidgets.QFormLayout(self.cal_short_box)
         self.cal_short_box.setDisabled(True)
         self.short_l0_input = QtWidgets.QLineEdit("0")
@@ -216,9 +220,9 @@ class CalibrationWindow(QtWidgets.QWidget):
         cal_short_form.addRow("L1 (H(e-24))", self.short_l1_input)
         cal_short_form.addRow("L2 (H(e-33))", self.short_l2_input)
         cal_short_form.addRow("L3 (H(e-42))", self.short_l3_input)
-        cal_short_form.addRow("Offset Delay (ps)", self.short_length)
+        cal_short_form.addRow('Offset-Verzögerung (ps)', self.short_length)
 
-        self.cal_open_box = QtWidgets.QGroupBox("Open")
+        self.cal_open_box = QtWidgets.QGroupBox('Offen')
         cal_open_form = QtWidgets.QFormLayout(self.cal_open_box)
         self.cal_open_box.setDisabled(True)
         self.open_c0_input = QtWidgets.QLineEdit("50")
@@ -235,9 +239,9 @@ class CalibrationWindow(QtWidgets.QWidget):
         cal_open_form.addRow("C1 (F(e-27))", self.open_c1_input)
         cal_open_form.addRow("C2 (F(e-36))", self.open_c2_input)
         cal_open_form.addRow("C3 (F(e-45))", self.open_c3_input)
-        cal_open_form.addRow("Offset Delay (ps)", self.open_length)
+        cal_open_form.addRow('Offset-Verzögerung (ps)', self.open_length)
 
-        self.cal_load_box = QtWidgets.QGroupBox("Load")
+        self.cal_load_box = QtWidgets.QGroupBox('Dummyload')
         cal_load_form = QtWidgets.QFormLayout(self.cal_load_box)
         self.cal_load_box.setDisabled(True)
         self.load_resistance = QtWidgets.QLineEdit("50")
@@ -249,24 +253,24 @@ class CalibrationWindow(QtWidgets.QWidget):
         # self.load_capacitance.setDisabled(True)  # Not yet implemented
         self.load_length = QtWidgets.QLineEdit("0")
         self.load_length.setMinimumHeight(20)
-        cal_load_form.addRow("Resistance (\N{OHM SIGN})", self.load_resistance)
-        cal_load_form.addRow("Inductance (H(e-12))", self.load_inductance)
-        cal_load_form.addRow("Capacitance (F(e-15))", self.load_capacitance)
-        cal_load_form.addRow("Offset Delay (ps)", self.load_length)
+        cal_load_form.addRow('Widerstand (Ω)', self.load_resistance)
+        cal_load_form.addRow('Induktivität (H(e-12))', self.load_inductance)
+        cal_load_form.addRow('Kapazität (F(e-15))', self.load_capacitance)
+        cal_load_form.addRow('Offset-Verzögerung (ps)', self.load_length)
 
-        self.cal_through_box = QtWidgets.QGroupBox("Through")
+        self.cal_through_box = QtWidgets.QGroupBox('Durchgang')
         cal_through_form = QtWidgets.QFormLayout(self.cal_through_box)
         self.cal_through_box.setDisabled(True)
         self.through_length = QtWidgets.QLineEdit("0")
         self.through_length.setMinimumHeight(20)
-        cal_through_form.addRow("Offset Delay (ps)", self.through_length)
+        cal_through_form.addRow('Offset-Verzögerung (ps)', self.through_length)
 
         cal_standard_layout.addWidget(self.cal_short_box)
         cal_standard_layout.addWidget(self.cal_open_box)
         cal_standard_layout.addWidget(self.cal_load_box)
         cal_standard_layout.addWidget(self.cal_through_box)
 
-        self.cal_standard_save_box = QtWidgets.QGroupBox("Saved settings")
+        self.cal_standard_save_box = QtWidgets.QGroupBox('Gespeicherte Einstellungen')
         cal_standard_save_layout = QtWidgets.QVBoxLayout(
             self.cal_standard_save_box
         )
@@ -277,13 +281,13 @@ class CalibrationWindow(QtWidgets.QWidget):
         self.listCalibrationStandards()
         cal_standard_save_layout.addWidget(self.cal_standard_save_selector)
         cal_standard_save_button_layout = QtWidgets.QHBoxLayout()
-        btn_save_standard = QtWidgets.QPushButton("Save")
+        btn_save_standard = QtWidgets.QPushButton('Speichern')
         btn_save_standard.setMinimumHeight(20)
         btn_save_standard.clicked.connect(self.saveCalibrationStandard)
-        btn_load_standard = QtWidgets.QPushButton("Load")
+        btn_load_standard = QtWidgets.QPushButton('Laden')
         btn_load_standard.setMinimumHeight(20)
         btn_load_standard.clicked.connect(self.loadCalibrationStandard)
-        btn_delete_standard = QtWidgets.QPushButton("Delete")
+        btn_delete_standard = QtWidgets.QPushButton('Löschen')
         btn_delete_standard.setMinimumHeight(20)
         btn_delete_standard.clicked.connect(self.deleteCalibrationStandard)
         cal_standard_save_button_layout.addWidget(btn_load_standard)
@@ -301,18 +305,9 @@ class CalibrationWindow(QtWidgets.QWidget):
         if not self.app.settings.value("ExpertCalibrationUser", False, bool):
             response = QtWidgets.QMessageBox.question(
                 self,
-                "Are you sure?",
+                'Bist du sicher?',
                 (
-                    "Use of the manual calibration buttons is non-intuitive"
-                    " and primarily suited for users with very specialized"
-                    " needs. The buttons do not sweep for you nor do"
-                    " they interact with the NanoVNA calibration.\n\n"
-                    "If you are trying to do a calibration of the NanoVNA, do"
-                    " so on the device itself instead. If you are trying to do"
-                    ' a calibration with NanoVNA-Saver, use the "Calibration'
-                    ' assistant" if possible.\n\n'
-                    "If you are certain you know what you are doing, click"
-                    " Yes."
+                    'Die manuellen Kalibriertasten sind nicht selbsterklärend und nur für Anwender mit speziellen Anforderungen gedacht. Die Tasten führen keinen Sweep für dich aus und wirken auch nicht auf die Kalibrierung im Gerät.\n\nWenn du das Gerät selbst kalibrieren willst, mach das direkt am Gerät. Wenn du mit NanoVNA-Saver kalibrieren willst, nimm möglichst den "Kalibrierassistenten".\n\nWenn du sicher weißt, was du tust, klicke auf Ja.'
                 ),
                 QtWidgets.QMessageBox.StandardButton.Yes
                 | QtWidgets.QMessageBox.StandardButton.Cancel,
@@ -344,8 +339,8 @@ class CalibrationWindow(QtWidgets.QWidget):
             name = self.app.settings.value("Name", defaultValue="INVALID NAME")
             self.cal_standard_save_selector.addItem(name, userData=i)
         self.app.settings.endArray()
-        self.cal_standard_save_selector.addItem("New", userData=-1)
-        self.cal_standard_save_selector.setCurrentText("New")
+        self.cal_standard_save_selector.addItem('Neu', userData=-1)
+        self.cal_standard_save_selector.setCurrentText('Neu')
 
     def saveCalibrationStandard(self):
         num_standards = self.app.settings.beginReadArray("CalibrationStandards")
@@ -355,7 +350,7 @@ class CalibrationWindow(QtWidgets.QWidget):
             # New cal standard
             # Get a name
             name, selected = QtWidgets.QInputDialog.getText(
-                self, "Calibration standard name", "Enter name to save as"
+                self, 'Name des Kalibriersatzes', 'Name zum Speichern eingeben'
             )
             if not selected or not name:
                 return
@@ -527,9 +522,9 @@ class CalibrationWindow(QtWidgets.QWidget):
     def reset(self):
         self.app.calibration = Calibration()
         for label in self.cal_label.values():
-            label.setText("Uncalibrated")
-        self.calibration_status_label.setText("Device calibration")
-        self.calibration_source_label.setText("Device")
+            label.setText('Nicht kalibriert')
+        self.calibration_status_label.setText('Gerätekalibrierung')
+        self.calibration_source_label.setText('Gerät')
         self.notes_textedit.clear()
         self.short_touchstone = None
         self.open_touchstone = None
@@ -570,15 +565,13 @@ class CalibrationWindow(QtWidgets.QWidget):
         cal_element = self.app.calibration.cal_element
         if self.app.sweep_control.btn_stop.isEnabled():
             self.app.showError(
-                "Unable to apply calibration while a sweep is running."
-                " Please stop the sweep and try again."
+                'Die Kalibrierung kann während eines laufenden Sweeps nicht angewendet werden. Bitte den Sweep anhalten und erneut versuchen.'
             )
             return
 
         if not self.app.calibration.isValid1Port():
             self.app.showError(
-                "Not enough data to apply calibration."
-                " Please complete SOL calibration and try again."
+                'Zu wenige Daten für die Kalibrierung. Bitte OFFEN, KURZSCHLUSS und DUMMYLOAD vollständig messen und erneut versuchen.'
             )
             return
 
@@ -662,7 +655,7 @@ class CalibrationWindow(QtWidgets.QWidget):
             self.app.calibration.calc_corrections()
             self.calibration_status_label.setText(
                 _format_cal_label(
-                    self.app.calibration.size(), "Application calibration"
+                    self.app.calibration.size(), 'Programmkalibrierung'
                 )
             )
             if self.use_ideal_values.isChecked():
@@ -671,7 +664,7 @@ class CalibrationWindow(QtWidgets.QWidget):
                 )
             else:
                 self.calibration_source_label.setText(
-                    f"{self.app.calibration.source} (Standards: Custom)"
+                    f'{self.app.calibration.source} (Normale: eigene)'
                 )
 
             if self.app.worker.rawData11:
@@ -695,11 +688,11 @@ class CalibrationWindow(QtWidgets.QWidget):
             # showError here hides the calibration window,
             # so we need to pop up our own
             self.calibration_status_label.setText(
-                "Applying calibration failed."
+                'Die Kalibrierung konnte nicht angewendet werden.'
             )
             self.calibration_source_label.setText(self.app.calibration.source)
             self.app.showError(
-                f"{e} Please complete SOL calibration and try again."
+                f'{e} Bitte OFFEN, KURZSCHLUSS und DUMMYLOAD vollständig messen und erneut versuchen.'
             )
             self.reset()
             return
@@ -707,7 +700,7 @@ class CalibrationWindow(QtWidgets.QWidget):
 
     def loadCalibration(self):
         filename, _ = QtWidgets.QFileDialog.getOpenFileName(
-            filter="Calibration Files (*.cal);;All files (*.*)"
+            filter='Kalibrierdateien (*.cal);;Alle Dateien (*.*)'
         )
         if filename:
             self.app.calibration.load(filename)
@@ -718,7 +711,7 @@ class CalibrationWindow(QtWidgets.QWidget):
         ):
             self.cal_label[name].setText(
                 _format_cal_label(
-                    self.app.calibration.data_size(name), "Loaded"
+                    self.app.calibration.data_size(name), 'Geladen'
                 )
             )
             if i == 2 and not self.app.calibration.isValid2Port():
@@ -733,11 +726,11 @@ class CalibrationWindow(QtWidgets.QWidget):
     def saveCalibration(self):
         if not self.app.calibration.isCalculated:
             logger.debug("Attempted to save an uncalculated calibration.")
-            self.app.showError("Cannot save an unapplied calibration state.")
+            self.app.showError('Eine nicht angewendete Kalibrierung kann nicht gespeichert werden.')
             return
         filedialog = QtWidgets.QFileDialog(self)
         filedialog.setDefaultSuffix("cal")
-        filedialog.setNameFilter("Calibration Files (*.cal);;All files (*.*)")
+        filedialog.setNameFilter('Kalibrierdateien (*.cal);;Alle Dateien (*.*)')
         filedialog.setAcceptMode(QtWidgets.QFileDialog.AcceptMode.AcceptSave)
         if filedialog.exec():
             filename = filedialog.selectedFiles()[0]
@@ -754,7 +747,7 @@ class CalibrationWindow(QtWidgets.QWidget):
             self.app.settings.setValue("CalibrationFile", filename)
         except IOError:
             logger.error("Calibration save failed!")
-            self.app.showError("Calibration save failed.")
+            self.app.showError('Speichern der Kalibrierung fehlgeschlagen.')
 
     def calStandardChanged(self, button):
         if button == self.use_ideal_values:
@@ -789,20 +782,9 @@ class CalibrationWindow(QtWidgets.QWidget):
         self.btn_automatic.setDisabled(True)
         introduction = QtWidgets.QMessageBox(
             QtWidgets.QMessageBox.Icon.Information,
-            "Calibration assistant",
+            'Kalibrierassistent',
             (
-                "This calibration assistant will help you create a calibration"
-                " in the NanoVNASaver application. It will sweep the"
-                " standards for you and guide you through the process.<br><br>"
-                "Before starting, ensure you have Open, Short and Load"
-                " standards available and the cables you wish to have"
-                " calibrated connected to the device.<br><br>"
-                'If you want a 2-port calibration, also have a "through"'
-                " connector on hand.<br><br>"
-                "<b>The best results are achieved by having the NanoVNA"
-                " calibrated on-device for the full span of interest and stored"
-                " in save slot 0 before starting.</b><br><br>"
-                "Once you are ready to proceed, press Ok."
+                'Der Kalibrierassistent führt dich durch die Kalibrierung in NanoVNASaver. Er misst die Normale für dich und leitet dich Schritt für Schritt an.<br><br>Lege vorher OFFEN, KURZSCHLUSS und DUMMYLOAD bereit und schließe die Kabel, die mitkalibriert werden sollen, am Gerät an.<br><br>Für eine 2-Port-Kalibrierung brauchst du zusätzlich einen Durchgangsverbinder.<br><br><b>Die Messwerte kommen unkalibriert vom Gerät. Die Kalibrierung gilt nur hier am Computer.</b><br><br>Wenn du bereit bist, drücke OK.'
             ),
             QtWidgets.QMessageBox.StandardButton.Ok
             | QtWidgets.QMessageBox.StandardButton.Cancel,
@@ -815,10 +797,9 @@ class CalibrationWindow(QtWidgets.QWidget):
         if not self.app.vna.connected():
             QtWidgets.QMessageBox(
                 QtWidgets.QMessageBox.Icon.Information,
-                "NanoVNA not connected",
+                'NanoVNA nicht verbunden',
                 (
-                    "Please ensure the NanoVNA is connected before attempting"
-                    " calibration."
+                    'Bitte stelle sicher, dass das Gerät verbunden ist, bevor du kalibrierst.'
                 ),
             ).exec()
             self.btn_automatic.setDisabled(False)
@@ -827,10 +808,9 @@ class CalibrationWindow(QtWidgets.QWidget):
         if self.app.sweep.properties.mode == SweepMode.CONTINOUS:
             QtWidgets.QMessageBox(
                 QtWidgets.QMessageBox.Icon.Information,
-                "Continuous sweep enabled",
+                'Dauer-Sweep ist aktiv',
                 (
-                    "Please disable continuous sweeping before attempting"
-                    " calibration."
+                    'Bitte vor dem Kalibrieren den Dauer-Sweep abschalten.'
                 ),
             ).exec()
             self.btn_automatic.setDisabled(False)
@@ -838,11 +818,9 @@ class CalibrationWindow(QtWidgets.QWidget):
 
         short_step = QtWidgets.QMessageBox(
             QtWidgets.QMessageBox.Icon.Information,
-            "Calibrate short",
+            'KURZSCHLUSS kalibrieren',
             (
-                'Please connect the "short" standard to port 0 of the'
-                " NanoVNA.\n\n"
-                "Press Ok when you are ready to continue."
+                'Bitte KURZSCHLUSS an PORT 1 anschließen.\n\nMit OK geht es weiter.'
             ),
             QtWidgets.QMessageBox.StandardButton.Ok
             | QtWidgets.QMessageBox.StandardButton.Cancel,
@@ -853,7 +831,7 @@ class CalibrationWindow(QtWidgets.QWidget):
             self.btn_automatic.setDisabled(False)
             return
         self.reset()
-        self.app.calibration.source = "Calibration assistant"
+        self.app.calibration.source = 'Kalibrierassistent'
         self.next_step = 0
         self.app.worker.signals.finished.connect(self.automaticCalibrationStep)
         self.app.sweep_start()
@@ -873,13 +851,9 @@ class CalibrationWindow(QtWidgets.QWidget):
 
             open_step = QtWidgets.QMessageBox(
                 QtWidgets.QMessageBox.Icon.Information,
-                "Calibrate open",
+                'OFFEN kalibrieren',
                 (
-                    'Please connect the "open" standard to port 0 of the'
-                    " NanoVNA.\n\n"
-                    "Either use a supplied open, or leave the end of the"
-                    " cable unconnected if desired.\n\n"
-                    "Press Ok when you are ready to continue."
+                    'Bitte OFFEN an PORT 1 anschließen.\n\nNimm das mitgelieferte Teil oder lass auf Wunsch das Kabelende offen.\n\nMit OK geht es weiter.'
                 ),
                 QtWidgets.QMessageBox.StandardButton.Ok
                 | QtWidgets.QMessageBox.StandardButton.Cancel,
@@ -902,11 +876,9 @@ class CalibrationWindow(QtWidgets.QWidget):
             self.next_step = 2
             load_step = QtWidgets.QMessageBox(
                 QtWidgets.QMessageBox.Icon.Information,
-                "Calibrate load",
+                'DUMMYLOAD kalibrieren',
                 (
-                    'Please connect the "load" standard to port 0 of the'
-                    " NanoVNA.\n\n"
-                    "Press Ok when you are ready to continue."
+                    'Bitte den DUMMYLOAD an PORT 1 anschließen.\n\nMit OK geht es weiter.'
                 ),
                 QtWidgets.QMessageBox.StandardButton.Ok
                 | QtWidgets.QMessageBox.StandardButton.Cancel,
@@ -929,13 +901,9 @@ class CalibrationWindow(QtWidgets.QWidget):
             self.next_step = 3
             continue_step = QtWidgets.QMessageBox(
                 QtWidgets.QMessageBox.Icon.Information,
-                "1-port calibration complete",
+                '1-Port-Kalibrierung abgeschlossen',
                 (
-                    "The required steps for a 1-port calibration are now"
-                    " complete.\n\n"
-                    "If you wish to continue and perform a 2-port calibration,"
-                    ' press "Yes". To apply the 1-port calibration and stop,'
-                    ' press "Apply"'
+                    'Die Schritte für die 1-Port-Kalibrierung sind abgeschlossen.\n\nMit "Ja" geht es mit der 2-Port-Kalibrierung weiter. Mit "Anwenden" wird die 1-Port-Kalibrierung übernommen und beendet.'
                 ),
                 QtWidgets.QMessageBox.StandardButton.Yes
                 | QtWidgets.QMessageBox.StandardButton.Apply
@@ -961,13 +929,9 @@ class CalibrationWindow(QtWidgets.QWidget):
 
             isolation_step = QtWidgets.QMessageBox(
                 QtWidgets.QMessageBox.Icon.Information,
-                "Calibrate isolation",
+                'Isolation kalibrieren',
                 (
-                    'Please connect the "load" standard to port 1 of the'
-                    " NanoVNA.\n\n"
-                    "If available, also connect a load standard to"
-                    " port 0.\n\n"
-                    "Press Ok when you are ready to continue."
+                    'Bitte den DUMMYLOAD an PORT 2 anschließen.\n\nWenn vorhanden, auch an PORT 1 einen Dummyload anschließen.\n\nMit OK geht es weiter.'
                 ),
                 QtWidgets.QMessageBox.StandardButton.Ok
                 | QtWidgets.QMessageBox.StandardButton.Cancel,
@@ -990,11 +954,9 @@ class CalibrationWindow(QtWidgets.QWidget):
             self.next_step = 4
             through_step = QtWidgets.QMessageBox(
                 QtWidgets.QMessageBox.Icon.Information,
-                "Calibrate through",
+                'Durchgang kalibrieren',
                 (
-                    'Please connect the "through" standard between'
-                    " port 0 and port 1 of the NanoVNA.\n\n"
-                    "Press Ok when you are ready to continue."
+                    'Bitte den DURCHGANG zwischen PORT 1 und PORT 2 anschließen.\n\nMit OK geht es weiter.'
                 ),
                 QtWidgets.QMessageBox.StandardButton.Ok
                 | QtWidgets.QMessageBox.StandardButton.Cancel,
@@ -1017,10 +979,9 @@ class CalibrationWindow(QtWidgets.QWidget):
             self.cal_save("through")
             apply_step = QtWidgets.QMessageBox(
                 QtWidgets.QMessageBox.Icon.Information,
-                "Calibrate complete",
+                'Kalibrierung abgeschlossen',
                 (
-                    "The calibration process is now complete. Press"
-                    ' "Apply" to apply the calibration parameters.'
+                    'Die Kalibrierung ist fertig. Drücke "Anwenden", um die Werte zu übernehmen.'
                 ),
                 QtWidgets.QMessageBox.StandardButton.Apply
                 | QtWidgets.QMessageBox.StandardButton.Cancel,
@@ -1045,7 +1006,7 @@ class CalibrationWindow(QtWidgets.QWidget):
 
     def select_file_open(self):
         filename, _ = QtWidgets.QFileDialog.getOpenFileName(
-            self, "Select Open S1P", "", "Touchstone Files (*.s1p)"
+            self, 'S1P-Datei für OFFEN wählen', "", 'Touchstone-Dateien (*.s1p)'
         )
         if filename != "":
             self.open_touchstone = Touchstone(filename)
@@ -1053,7 +1014,7 @@ class CalibrationWindow(QtWidgets.QWidget):
 
     def select_file_short(self):
         filename, _ = QtWidgets.QFileDialog.getOpenFileName(
-            self, "Select Short S1P", "", "Touchstone Files (*.s1p)"
+            self, 'S1P-Datei für KURZSCHLUSS wählen', "", 'Touchstone-Dateien (*.s1p)'
         )
         if filename != "":
             self.short_touchstone = Touchstone(filename)
@@ -1061,7 +1022,7 @@ class CalibrationWindow(QtWidgets.QWidget):
 
     def select_file_load(self):
         filename, _ = QtWidgets.QFileDialog.getOpenFileName(
-            self, "Select Load S1P", "", "Touchstone Files (*.s1p)"
+            self, 'S1P-Datei für DUMMYLOAD wählen', "", 'Touchstone-Dateien (*.s1p)'
         )
         if filename != "":
             self.load_touchstone = Touchstone(filename)

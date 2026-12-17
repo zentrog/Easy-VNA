@@ -42,12 +42,12 @@ class GuiConfig:
 
 @dataclass
 class ChartsSelectedConfig:
-    chart_00: str = "S11 Smith Chart"
-    chart_01: str = "S11 Return Loss"
-    chart_02: str = "None"
-    chart_10: str = "S21 Polar Plot"
-    chart_11: str = "S21 Gain"
-    chart_12: str = "None"
+    chart_00: str = 'S11 Smith-Diagramm'
+    chart_01: str = 'S11 Rückflussdämpfung'
+    chart_02: str = 'Keine'
+    chart_10: str = 'S21 Polardiagramm'
+    chart_11: str = 'S21 Verstärkung'
+    chart_12: str = 'Keine'
 
 
 @dataclass

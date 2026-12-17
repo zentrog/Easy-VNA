@@ -42,23 +42,22 @@ class HighPassAnalysis(Analysis):
         layout.addRow(self.label["titel"])
         layout.addRow(
             QtWidgets.QLabel(
-                f"Please place {self.app.markers[0].name}"
-                f" in the filter passband."
+                f'Bitte {self.app.markers[0].name} in den Durchlassbereich setzen.'
             )
         )
-        layout.addRow("Result:", self.label["result"])
-        layout.addRow("Cutoff frequency:", self.label["3.0dB"])
-        layout.addRow("-6 dB point:", self.label["6.0dB"])
-        layout.addRow("-60 dB point:", self.label["60.0dB"])
-        layout.addRow("Roll-off:", self.label["octave"])
-        layout.addRow("Roll-off:", self.label["decade"])
+        layout.addRow('Ergebnis:', self.label["result"])
+        layout.addRow('Grenzfrequenz:', self.label["3.0dB"])
+        layout.addRow('-6-dB-Punkt:', self.label["6.0dB"])
+        layout.addRow('-60-dB-Punkt:', self.label["60.0dB"])
+        layout.addRow('Flankensteilheit:', self.label["octave"])
+        layout.addRow('Flankensteilheit:', self.label["decade"])
 
-        self.set_titel("Highpass analysis")
+        self.set_titel('Hochpass-Analyse')
 
     def runAnalysis(self):
         if not self.app.data.s21:
             logger.debug("No data to analyse")
-            self.set_result("No data to analyse.")
+            self.set_result('Keine Daten zum Analysieren.')
             return
 
         self.reset()
@@ -99,20 +98,20 @@ class HighPassAnalysis(Analysis):
                 f"{format_frequency(val)} ({cutoff_gain[label]:.1f} dB)"
             )
 
-        self.label["octave"].setText(f"{octave:.3f}dB/octave")
-        self.label["decade"].setText(f"{decade:.3f}dB/decade")
+        self.label["octave"].setText(f'{octave:.3f}dB/Oktave')
+        self.label["decade"].setText(f'{decade:.3f}dB/Dekade')
 
         self.app.markers[0].setFrequency(str(s21[peak].freq))
         self.app.markers[1].setFrequency(str(cutoff_freq["3.0dB"]))
         self.app.markers[2].setFrequency(str(cutoff_freq["6.0dB"]))
 
-        self.set_result(f"Analysis complete ({len(s21)}) points)")
+        self.set_result(f'Analyse fertig ({len(s21)} Punkte)')
 
     def find_level(self, gains: list[float]) -> int:
         marker = self.app.markers[0]
         logger.debug("Pass band location: %d", marker.location)
         if marker.location < 0:
-            self.set_result(f"Please place {marker.name} in the passband.")
+            self.set_result(f'Bitte {marker.name} in den Durchlassbereich setzen.')
             return -1
         return At.center_from_idx(gains, marker.location)
 

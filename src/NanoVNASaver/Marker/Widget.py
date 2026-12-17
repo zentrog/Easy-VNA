@@ -112,7 +112,7 @@ class Marker(QtCore.QObject, Value):
             self.index = Marker._instances
 
         if not self.name:
-            self.name = f"Marker {Marker._instances}"
+            self.name = f'Marker {Marker._instances}'
 
         self.frequencyInput = MarkerFrequencyInputWidget()
         self.frequencyInput.setMinimumHeight(20)

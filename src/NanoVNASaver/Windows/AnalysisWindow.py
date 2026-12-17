@@ -51,7 +51,7 @@ class AnalysisWindow(QtWidgets.QWidget):
         super().__init__()
 
         self.app = app
-        self.setWindowTitle("Sweep analysis")
+        self.setWindowTitle('Sweep-Analyse')
         self.setWindowIcon(get_window_icon())
 
         QtGui.QShortcut(QtCore.Qt.Key.Key_Escape, self, self.hide)
@@ -59,47 +59,47 @@ class AnalysisWindow(QtWidgets.QWidget):
         layout = QtWidgets.QVBoxLayout()
         make_scrollable(self, layout)
 
-        select_analysis_box = QtWidgets.QGroupBox("Select analysis")
+        select_analysis_box = QtWidgets.QGroupBox('Analyse wählen')
         select_analysis_layout = QtWidgets.QFormLayout(select_analysis_box)
         self.analysis_list = QtWidgets.QComboBox()
-        self.analysis_list.addItem("Low-pass filter", LowPassAnalysis(self.app))
+        self.analysis_list.addItem('Tiefpassfilter', LowPassAnalysis(self.app))
         self.analysis_list.addItem(
-            "Band-pass filter", BandPassAnalysis(self.app)
+            'Bandpassfilter', BandPassAnalysis(self.app)
         )
         self.analysis_list.addItem(
-            "High-pass filter", HighPassAnalysis(self.app)
+            'Hochpassfilter', HighPassAnalysis(self.app)
         )
         self.analysis_list.addItem(
-            "Band-stop filter", BandStopAnalysis(self.app)
+            'Bandsperre', BandStopAnalysis(self.app)
         )
         self.analysis_list.addItem(
-            "Simple Peak search", SimplePeakSearchAnalysis(self.app)
+            'Einfache Spitzensuche', SimplePeakSearchAnalysis(self.app)
         )
-        self.analysis_list.addItem("Peak search", PeakSearchAnalysis(self.app))
-        self.analysis_list.addItem("VSWR analysis", VSWRAnalysis(self.app))
+        self.analysis_list.addItem('Spitzensuche', PeakSearchAnalysis(self.app))
+        self.analysis_list.addItem('VSWR-Analyse', VSWRAnalysis(self.app))
         self.analysis_list.addItem(
-            "Resonance analysis", ResonanceAnalysis(self.app)
+            'Resonanzanalyse', ResonanceAnalysis(self.app)
         )
-        self.analysis_list.addItem("HWEF analysis", EFHWAnalysis(self.app))
+        self.analysis_list.addItem('HWEF-Analyse', EFHWAnalysis(self.app))
         self.analysis_list.addItem(
-            "MagLoop analysis", MagLoopAnalysis(self.app)
+            'MagLoop-Analyse', MagLoopAnalysis(self.app)
         )
-        select_analysis_layout.addRow("Analysis type", self.analysis_list)
+        select_analysis_layout.addRow('Art der Analyse', self.analysis_list)
         self.analysis_list.currentIndexChanged.connect(self.updateSelection)
 
-        btn_run_analysis = QtWidgets.QPushButton("Run analysis")
+        btn_run_analysis = QtWidgets.QPushButton('Analyse starten')
         btn_run_analysis.clicked.connect(self.runAnalysis)
         select_analysis_layout.addRow(btn_run_analysis)
 
         self.checkbox_run_automatically = QtWidgets.QCheckBox(
-            "Run automatically"
+            'Automatisch ausführen'
         )
         self.checkbox_run_automatically.stateChanged.connect(
             self.toggleAutomaticRun
         )
         select_analysis_layout.addRow(self.checkbox_run_automatically)
 
-        analysis_box = QtWidgets.QGroupBox("Analysis")
+        analysis_box = QtWidgets.QGroupBox('Analyse')
         analysis_box.setSizePolicy(
             QtWidgets.QSizePolicy.Policy.MinimumExpanding,
             QtWidgets.QSizePolicy.Policy.MinimumExpanding,

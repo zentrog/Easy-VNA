@@ -34,7 +34,7 @@ class BandsWindow(QtWidgets.QWidget):
         super().__init__()
 
         self.app = app
-        self.setWindowTitle("Manage bands")
+        self.setWindowTitle('Bänder verwalten')
         self.setWindowIcon(get_window_icon())
 
         QtGui.QShortcut(QtCore.Qt.Key.Key_Escape, self, self.hide)
@@ -49,9 +49,9 @@ class BandsWindow(QtWidgets.QWidget):
 
         layout.addWidget(self.bands_table)
 
-        btn_add_row = QtWidgets.QPushButton("Add row")
-        btn_delete_row = QtWidgets.QPushButton("Delete row")
-        btn_reset_bands = QtWidgets.QPushButton("Reset bands/Select region")
+        btn_add_row = QtWidgets.QPushButton('Zeile hinzufügen')
+        btn_delete_row = QtWidgets.QPushButton('Zeile löschen')
+        btn_reset_bands = QtWidgets.QPushButton('Bänder zurücksetzen / Region')
         btn_layout = QtWidgets.QHBoxLayout()
         btn_layout.addWidget(btn_add_row)
         btn_layout.addWidget(btn_delete_row)
@@ -70,18 +70,18 @@ class BandsWindow(QtWidgets.QWidget):
     def resetBands(self):
         confirmBox = QtWidgets.QMessageBox(
             QtWidgets.QMessageBox.Icon.Warning,
-            "Confirm reset",
-            "Are you sure you want to reset the bands to default?",
+            'Zurücksetzen bestätigen',
+            'Sollen die Bänder wirklich auf die Vorgaben zurückgesetzt werden?',
             QtWidgets.QMessageBox.StandardButton.Cancel,
         )
         region_1_defaults_button = QtWidgets.QPushButton(
-            "Reset to Region 1 defaults", confirmBox
+            'Auf Vorgaben Region 1 zurücksetzen', confirmBox
         )
         region_2_defaults_button = QtWidgets.QPushButton(
-            "Reset to Region 2 defaults", confirmBox
+            'Auf Vorgaben Region 2 zurücksetzen', confirmBox
         )
         region_3_defaults_button = QtWidgets.QPushButton(
-            "Reset to Region 3 defaults", confirmBox
+            'Auf Vorgaben Region 3 zurücksetzen', confirmBox
         )
         confirmBox.addButton(
             region_1_defaults_button,
