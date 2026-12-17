@@ -11,3 +11,4 @@ pc/easy-vna-build/ausgabe/
 pc/easy-vna-build/firmware/
 *.spec
 *.cal
+release/
