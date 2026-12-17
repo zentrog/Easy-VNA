@@ -4,6 +4,7 @@ import json
 import math
 import os
 import shutil
+import sys
 import time
 from pathlib import Path
 from struct import pack, unpack_from
@@ -109,6 +110,9 @@ class Device:
         self.close()
         found = get_interfaces()
         if not found:
+            if present() and sys.platform.startswith("linux"):  # Geraet da, aber keine Rechte
+                raise IOError("LiteVNA gefunden, aber kein Zugriff erlaubt.\nEinmal im Programmordner "
+                              "„sudo ./installieren.sh“ ausführen und das Gerät neu einstecken.")
             raise IOError("Kein LiteVNA gefunden.\nPer USB anschließen und einschalten.")
         iface = found[0]
         iface.open()

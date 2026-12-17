@@ -2,7 +2,6 @@
 
 import html
 import re
-import sys
 import time
 
 import numpy as np
@@ -204,7 +203,7 @@ class GuidePage(QtWidgets.QWidget):
             field.setMaximumWidth(380)
             self.inputs[p.key] = field
             self.form.addRow(p.name, field)
-        self.tone.setVisible(g.antenna and g.key != "lora" and sys.platform == "win32")
+        self.tone.setVisible(g.antenna and g.key != "lora" and tone.available())
         self.clear_result()
         self.views.setCurrentIndex(1)
 

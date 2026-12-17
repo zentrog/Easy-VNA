@@ -1,0 +1,54 @@
+# Baut die PC-Pakete fuer Linux (x86_64 und ARM64, also Raspberry Pi 4/5 mit 64 Bit) und macOS.
+# Das Windows-Paket und die Firmware entstehen weiter auf dem Entwicklungsrechner (bauen.py).
+# Es wird nichts veroeffentlicht: die Pakete liegen danach als "Artifacts" am Lauf, zum Pruefen und Herunterladen.
+name: Pakete bauen
+
+on:
+  workflow_dispatch:
+    inputs:
+      firmware_tag:
+        description: "Release-Tag, aus dem die fertige Firmware (.bin und SHA256SUMS.txt) geholt wird"
+        default: "v1.10"
+        required: true
+  push:  # nur auf dem Testzweig, damit sich der Ablauf vor dem Zusammenfuehren erproben laesst
+    branches: [pakete-test]
+
+permissions:
+  contents: read
+
+jobs:
+  paket:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: linux-x86_64, os: ubuntu-24.04, script: paket_linux.py}
+          - {name: linux-aarch64, os: ubuntu-24.04-arm, script: paket_linux.py}
+          - {name: macos-arm64, os: macos-14, script: paket_mac.py}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Bibliotheken fuer den Pakettest ohne Fenster (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1 libxkbcommon0 libfontconfig1 libdbus-1-3
+      - name: Python-Pakete
+        run: pip install pyside6-essentials==6.12.1 numpy==2.5.5 scipy==1.18.1 pyserial==3.5 pyinstaller==6.22.3
+      - name: Firmware aus dem Release holen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir fw
+          gh release download "${{ inputs.firmware_tag || 'v1.10' }}" --repo "${{ github.repository }}" \
+            --dir fw --pattern 'EasyVNA_LiteVNA64-V*-DE.bin' --pattern SHA256SUMS.txt
+          ls -l fw
+      - name: Paket bauen und pruefen
+        run: python pc/easy-vna-build/${{ matrix.script }} "$(ls fw/EasyVNA_LiteVNA64-V*-DE.bin)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Easy-VNA-${{ matrix.name }}
+          path: pc/easy-vna-build/ausgabe/*
+          if-no-files-found: error
