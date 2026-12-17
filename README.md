@@ -1,3 +1,5 @@
+> **Easy-VNA**: geänderte Fassung (17.12.2026) von Andreas Bodyn, DO1ANB. Siehe [HERKUNFT.md](HERKUNFT.md). Es folgt die unveränderte Original-Beschreibung.
+
 # DipStick for the LiteVNA 64: Erik's Guided Edition
 
 **Turn a Zeenko LiteVNA 64 into an easy handheld antenna analyzer.** Pick a
