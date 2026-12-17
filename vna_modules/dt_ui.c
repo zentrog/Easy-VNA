@@ -27,6 +27,11 @@ void lcd_set_flip(bool flip);
 #define DT_FLAG_METRES   0x20      // Cable Check in metres (default feet)
 #define DT_FLAG_VF_CUSTOM 0x40     // Cable Check uses a typed velocity factor, not a coax in the list
 #define DT_FLAG_VF_B4    0x80      // custom VF hundredths, bit 4
+#ifdef DT_LANG_DE   // deutsche Fassung: Vorgabe Meter, das gesetzte Bit bedeutet Fuss
+#define DT_METRES        (!(DT_CFG_FLAGS & DT_FLAG_METRES))
+#else
+#define DT_METRES        (DT_CFG_FLAGS & DT_FLAG_METRES)
+#endif
 // Custom velocity factor is 0.00-0.99 (two digits). The config has no spare byte, so the
 // hundredths are split across bits that the other settings do not use:
 //   bits 0-3  theme high nibble (that nibble is the coax index when custom is off)
@@ -127,13 +132,20 @@ enum { S_THEME, S_BRIGHT, S_SCREEN, S_JOG, S_TOUCH, S_REF, S_ITU, S_GEN, S_BACKU
 //   so units upgraded from DT-0.4/0.5 stay on Region 2), 2 = Region 1, 3 = Region 3
 static int dt_itu_load(void) {
   int c = ((DT_CFG_FLAGS & DT_FLAG_ITU0) ? 1 : 0) | ((DT_CFG_BAND & DT_BAND_ITU1) ? 2 : 0);
+#ifdef DT_LANG_DE
+  return c == 1 ? DT_ITU_R2 : c == 3 ? DT_ITU_R3 : DT_ITU_R1;
+#else
   return c == 2 ? DT_ITU_R1 : c == 3 ? DT_ITU_R3 : DT_ITU_R2;
+#endif
 }
 static void dt_itu_store(int r) {
   DT_CFG_FLAGS &= (uint8_t)~DT_FLAG_ITU0;
   DT_CFG_BAND &= (uint8_t)~DT_BAND_ITU1;
   if (r == DT_ITU_R1) DT_CFG_BAND |= DT_BAND_ITU1;
   else if (r == DT_ITU_R3) { DT_CFG_BAND |= DT_BAND_ITU1; DT_CFG_FLAGS |= DT_FLAG_ITU0; }
+#ifdef DT_LANG_DE
+  else DT_CFG_FLAGS |= DT_FLAG_ITU0;
+#endif
 }
 
 typedef struct { const char *name, *span; freq_t lo, hi; uint8_t slot; } dt_calrange_t;
@@ -785,7 +797,7 @@ static void dt_build_model(void) {
     M.cab_flags = U.cab.flags;
     M.cab_len = DT_C_MPS * vf * U.cab.delay / 2;
     M.cab_vf = vf; M.cab_coax = cname;
-    M.cab_feet = !(DT_CFG_FLAGS & DT_FLAG_METRES);
+    M.cab_feet = !DT_METRES;
     M.cab_loss_hf = U.cab_loss_hf; M.cab_loss_vhf = U.cab_loss_vhf;
     if (U.cab_band >= 0 && U.cab_loss_band >= 0) {
       M.cab_band = dt_bands[U.cab_band].name; M.cab_loss_band = U.cab_loss_band;
@@ -806,7 +818,7 @@ static void dt_build_model(void) {
   }
   case V_COAXT: {
     static char len[12], stepv[12];
-    bool feet = !(DT_CFG_FLAGS & DT_FLAG_METRES);
+    bool feet = !DT_METRES;
     M.screen = DT_SCR_COAXT; M.title = TR("COAX TEST", "KOAX-TEST");
     M.cx_step = U.cx_step; M.cx_busy = U.cx_busy;
     M.cx_unit = feet ? "ft" : "m";
@@ -832,7 +844,7 @@ static void dt_build_model(void) {
     static char txt[DT_LOSS_TBL][32];
     float vf_now = dt_vf_on() ? dt_vf_hh() / 100.0f : dt_coax[DT_COAX_IDX].vf;
     float len = DT_C_MPS * vf_now * U.cab.delay / 2;
-    bool feet = !(DT_CFG_FLAGS & DT_FLAG_METRES);
+    bool feet = !DT_METRES;
     bool ok = (U.cab.flags & DT_CABLE_VALID) && !(U.cab.flags & DT_CABLE_LOADED) && !(U.cab.flags & DT_CABLE_ALIAS) && len > 0.5f;
     M.screen = DT_SCR_LIST; M.title = TR("CABLE LOSS", "KABELD\210MPFUNG");
     for (int i = 0; i < DT_LOSS_TBL; i++) {
@@ -1366,7 +1378,7 @@ static const int16_t dt_cx_steps[3] = {1, 10, 100};   // 0.1, 1, 10 ft or m
 
 static float dt_cx_len_m(void) {
   float v = U.cx_len10 / 10.0f;
-  return (DT_CFG_FLAGS & DT_FLAG_METRES) ? v : v / 3.28084f;
+  return DT_METRES ? v : v / 3.28084f;
 }
 static void dt_cx_restore(void) {
   U.cx_busy = 0;
@@ -1969,7 +1981,7 @@ static void dt_key(int k) {
       if (k == 1) {                                // units: keep the length the same
         float lm = dt_cx_len_m();
         DT_CFG_FLAGS ^= DT_FLAG_METRES; dt_save_config();
-        float v = (DT_CFG_FLAGS & DT_FLAG_METRES) ? lm : lm * 3.28084f;
+        float v = DT_METRES ? lm : lm * 3.28084f;
         U.cx_len10 = (int16_t)(v * 10.0f + 0.5f);
         U.dirty = true;
       }
