@@ -2,7 +2,8 @@
 
 ## 1. Verbinden
 
-Gerät einschalten, per USB anschließen, Easy-VNA PC starten. Links unten steht **„LiteVNA verbunden“**.
+Gerät einschalten, per USB anschließen, Easy-VNA PC starten. Links unten steht **„LiteVNA verbunden“**. Ein später
+angestecktes Gerät erkennt das Programm selbst.
 
 ## 2. Kalibrieren
 
@@ -15,7 +16,7 @@ Ohne Kalibrierung sind die Werte nur grobe Anhaltspunkte. Seite **Kalibrieren** 
 | 3 | DUMMYLOAD (50 Ohm) |
 
 Für Filter und Durchgang folgen zwei weitere Schritte mit PORT 2. Neu kalibrieren, wenn du Kabel oder
-Adapter an den Anschlüssen wechselst.
+Adapter an den Anschlüssen wechselst. Das Programm merkt sich die Kalibrierung für jeden VNA einzeln.
 
 ![Kalibrieren](bilder/kalibrieren.png)
 

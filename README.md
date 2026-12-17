@@ -11,7 +11,8 @@ Amateurfunk und CB-Funk.
 
 ➡ **[Neueste Version](../../releases/latest)**: nur die Datei **`Easy-VNA-Setup-….exe`** herunterladen und starten.
 
-Die anderen Dateien dort sind für die Aktualisierung und für die Lizenzpflichten. Zum Benutzen brauchst du sie nicht.
+Die anderen Dateien dort braucht das Programm zum Aktualisieren, oder die Lizenzen verlangen sie. Du musst sie
+nicht herunterladen.
 
 **Virenwarnung möglich:** Das Programm ist noch nicht signiert. [Was dann zu tun ist](docs/INSTALLATION.md#virenwarnung).
 
@@ -20,14 +21,14 @@ Die anderen Dateien dort sind für die Aktualisierung und für die Lizenzpflicht
 <img src="docs/bilder/geraet.png" width="240" alt="Hauptmenü auf dem LiteVNA 64">
 
 Die deutsche Firmware läuft auch ohne Computer: Antennenprüfung, Multiband-Scan, Abstimmhilfe, SWR-Diagramm,
-Kabelprüfung, Messwertspeicher und Kalibrierung.
+Smith-Diagramm, Kabelprüfung, Zwei-Port-Messung, Messwertspeicher und Kalibrierung.
 
 ## Was das Windows-Programm kann
 
 - **Antenne abgleichen:** Band anklicken, messen, Urteil in Klartext mit Hinweis, was zu tun ist
 - **Kabel prüfen:** Länge und Fehlerstelle
 - **Filter und Durchgang:** Dämpfung und Grenzfrequenzen
-- **Geführte Kalibrierung** mit Prüfung auf verwechselte Kalibrierteile
+- **Geführte Kalibrierung** mit Prüfung auf verwechselte Kalibrierteile, getrennt für jeden VNA
 - **Experte:** viele Messgrößen, Marker, Touchstone-Dateien
 - **Firmware aufspielen** direkt aus dem Programm
 - **Hinweis auf neue Versionen** von Programm und Firmware, abschaltbar
@@ -47,7 +48,7 @@ Kabelprüfung, Messwertspeicher und Kalibrierung.
 - Die Firmware ist **nur für den Zeenko LiteVNA 64**. Auf anderen Geräten kann sie Schaden anrichten.
 - Ob du danach zur **Werksfirmware** zurückkommst, ist **nicht sicher**.
 - Experimentelle Software **ohne Gewährleistung**. Die Messwerte wurden nicht mit einem unabhängigen
-  Messgerät verglichen. Getestet an einem Gerät (Hardware 64-0.3.1) und einem Windows-PC.
+  Messgerät verglichen. Getestet an einem Gerät (Hardware 64-0.3.1).
 - Vor jeder Antennenmessung das Funkgerät abklemmen. **Niemals in den VNA senden.**
 
 ## Woher das kommt

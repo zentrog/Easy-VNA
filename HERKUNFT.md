@@ -17,7 +17,7 @@ Fehler bitte an Andreas Bodyn melden, nicht an die Originale.
 | Hardware-Schicht | AetherVNA | the AetherSDR project, © 2026 | GPL v3 oder neuer |
 | Schriften | Atkinson Hyperlegible; DejaVu/Bitstream Vera (Ω) | Braille Institute u. a. | SIL OFL 1.1 / Vera-Lizenz |
 | PC-Programm | https://github.com/NanoVNA-Saver/nanovna-saver | © 2019, 2020 Rune B. Broberg; © 2020 ff. NanoVNA-Saver Authors | GPL v3 oder neuer |
-| Bibliotheken | Qt/PySide6, NumPy, SciPy, pyserial, Python | jeweilige Autoren | LGPLv3, BSD, PSF; Details in Easy-VNA-LIZENZEN.md |
+| Bibliotheken | Qt/PySide6, NumPy, SciPy, pyserial, Python | jeweilige Autoren | LGPLv3, BSD, PSF; Details in LIZENZEN.md |
 
 Teile der Originale, die für den LiteVNA 64 und für Easy-VNA PC nicht gebraucht werden, wurden am
 17.12.2026 entfernt (unter anderem ChibiOS, die Firmware anderer Geräte und die Oberfläche von
