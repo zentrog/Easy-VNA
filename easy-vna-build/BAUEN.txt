@@ -1,0 +1,3 @@
+pip install pyside6 numpy scipy pyserial pyinstaller==6.22.3
+In diesem Ordner:
+python -m PyInstaller --noconfirm --windowed --name Easy-VNA --version-file version.txt --paths ..\src easyvna_start.py
