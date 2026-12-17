@@ -1,0 +1,332 @@
+"""Geraet, Kalibrierung und Auswertung - ohne Oberflaeche."""
+
+import math
+import os
+from pathlib import Path
+
+import numpy as np
+
+C0 = 299_792_458.0
+
+# Name, Anfang, Ende (MHz), uebliche Sendeleistung in Watt - Amateurfunk (Region 1) und CB
+BANDS = [
+    ("CB 1–40", 26.965, 27.405, 4), ("CB 1–80", 26.565, 27.405, 4),
+    ("160 m", 1.81, 2.0, 100), ("80 m", 3.5, 3.8, 100), ("60 m", 5.3515, 5.3665, 15), ("40 m", 7.0, 7.2, 100),
+    ("30 m", 10.1, 10.15, 100), ("20 m", 14.0, 14.35, 100), ("17 m", 18.068, 18.168, 100),
+    ("15 m", 21.0, 21.45, 100), ("12 m", 24.89, 24.99, 100), ("10 m", 28.0, 29.7, 100),
+    ("6 m", 50.0, 52.0, 100), ("4 m", 70.15, 70.21, 25), ("2 m", 144.0, 146.0, 50), ("70 cm", 430.0, 440.0, 50),
+]
+
+CABLES = [
+    ("RG-58 (PE voll)", 0.66), ("RG-174", 0.66), ("RG-213", 0.66), ("RG-316 (PTFE)", 0.70),
+    ("Aircell 7", 0.83), ("Ecoflex 10", 0.85), ("H-2000 Flex", 0.83), ("Schaum-PE allgemein", 0.80),
+    ("Netzwerkkabel CAT", 0.67),
+]
+
+# Kalibrierraster als Abschnitte (Start Hz, Stopp Hz, Punkte), je Abschnitt eine Messung
+CAL_PLANS = {
+    "funk": ("Bis 900 MHz (Kurzwelle bis 70 cm)", [(500_000, 900_000_000, 1801)]),
+    "voll": ("Bis 6,3 GHz (dauert deutlich laenger)",
+             [(500_000, 900_000_000, 1801), (903_000_000, 6_300_000_000, 1800)]),
+}
+
+CHUNK = 201
+
+
+def data_dir() -> Path:
+    base = os.environ.get("APPDATA") or str(Path.home() / ".config")
+    d = Path(base) / "DipStickPC"
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+class Device:
+    """LiteVNA 64 ueber die Geraeteklassen von NanoVNA-Saver."""
+
+    def __init__(self):
+        self.vna = None
+        self.port = ""
+
+    def connect(self):
+        from NanoVNASaver.Hardware.Hardware import get_interfaces, get_VNA
+
+        self.close()
+        found = get_interfaces()
+        if not found:
+            raise IOError("Kein LiteVNA gefunden.\nPer USB anschliessen und einschalten.")
+        iface = found[0]
+        iface.open()
+        iface.timeout = 0.05
+        self.vna = get_VNA(iface)
+        self.port = iface.port
+
+    def close(self):
+        if self.vna is not None:
+            try:
+                self.vna.disconnect()
+            except Exception:  # Geraet schon abgezogen
+                pass
+        self.vna = None
+
+    def segment(self, start, stop, points):
+        v = self.vna
+        v.datapoints = points
+        v.setSweep(start, stop)
+        s11 = v.readValues("data 0")
+        s21 = v.readValues("data 1")
+        if len(s11) != points or len(s21) != points:
+            raise IOError("Das Geraet hat unvollstaendige Daten geliefert.")
+        return np.array(s11, complex), np.array(s21, complex)
+
+
+def sweep(device, start, stop, points, progress=None, cancelled=lambda: False):
+    """Messung in Haeppchen; liefert Frequenzen, S11, S21 (unkalibriert)."""
+    freqs = np.linspace(start, stop, points).round()
+    s11 = np.zeros(points, complex)
+    s21 = np.zeros(points, complex)
+    size = min(CHUNK, points)
+    starts = list(range(0, points - size + 1, size))
+    if starts[-1] + size < points:
+        starts.append(points - size)
+    for n, i in enumerate(starts):
+        if cancelled():
+            return None
+        a, b = device.segment(float(freqs[i]), float(freqs[i + size - 1]), size)
+        s11[i:i + size], s21[i:i + size] = a, b
+        if progress:
+            progress((n + 1) / len(starts))
+    return freqs, s11, s21
+
+
+def interp(x, xp, fp):
+    return np.interp(x, xp, fp.real) + 1j * np.interp(x, xp, fp.imag)
+
+
+class Calibration:
+    """Offen/Kurzschluss/Dummyload an Port 1, wahlweise Durchgang und Isolation."""
+
+    KEYS = ("freq", "open", "short", "load", "through", "isolation")
+
+    def __init__(self):
+        self.freq = None
+        self.open = self.short = self.load = None
+        self.through = self.isolation = None
+
+    @property
+    def valid(self):
+        return self.freq is not None and self.load is not None
+
+    @property
+    def two_port(self):
+        return self.valid and self.through is not None
+
+    def covers(self, start, stop):
+        return self.valid and start >= self.freq[0] - 1000 and stop <= self.freq[-1] + 1000
+
+    def check(self):
+        """Grobe Verwechslungen der Normale erkennen; gibt Text oder None zurueck."""
+        if np.median(abs(self.open - self.load)) < 0.3 * np.median(abs(self.open - self.short)):
+            return "OFFEN und DUMMYLOAD sehen fast gleich aus. War das richtige Teil dran?"
+        if np.median(abs(self.short - self.load)) < 0.3 * np.median(abs(self.open - self.short)):
+            return "KURZSCHLUSS und DUMMYLOAD sehen fast gleich aus. War das richtige Teil dran?"
+        if np.median(abs(self.open - self.short)) < 1e-3:
+            return "OFFEN und KURZSCHLUSS sind gleich. Bitte neu kalibrieren."
+        return None
+
+    def apply(self, freqs, s11, s21):
+        if not self.valid:
+            return s11, s21
+        e00 = self.load
+        a = self.open - e00
+        b = self.short - e00
+        e11 = (a + b) / (a - b)
+        track = a * (1 - e11)
+        e00, e11, track = (interp(freqs, self.freq, v) for v in (e00, e11, track))
+        out11 = (s11 - e00) / (track + e11 * (s11 - e00))
+        out21 = s21
+        if self.two_port:
+            thru = interp(freqs, self.freq, self.through)
+            iso = interp(freqs, self.freq, self.isolation)
+            out21 = (s21 - iso) / (thru - iso)
+        return out11, out21
+
+    def save(self, path=None):
+        path = path or data_dir() / "kalibrierung.npz"
+        np.savez(path, **{k: getattr(self, k) for k in self.KEYS if getattr(self, k) is not None})
+
+    @classmethod
+    def load_file(cls, path=None):
+        path = Path(path or data_dir() / "kalibrierung.npz")
+        c = cls()
+        if path.exists():
+            with np.load(path) as z:
+                for k in cls.KEYS:
+                    if k in z:
+                        setattr(c, k, z[k])
+        return c
+
+
+def swr(gamma):
+    m = np.minimum(np.abs(gamma), 0.999)
+    return (1 + m) / (1 - m)
+
+
+def impedance(gamma):
+    d = 1 - gamma
+    d = np.where(np.abs(d) < 1e-9, 1e-9, d)
+    return 50 * (1 + gamma) / d
+
+
+def fmt_freq(f):
+    if f >= 1e9:
+        return f"{f / 1e9:.3f} GHz".replace(".", ",")
+    return f"{f / 1e6:.3f} MHz".replace(".", ",")
+
+
+def num(v, digits=1):
+    return f"{v:.{digits}f}".replace(".", ",")
+
+
+def swr_text(v):
+    return "über 50" if v > 50 else num(v, 2)
+
+
+def antenna_report(freqs, gamma, band=None):
+    """Urteil und Hinweise in Klartext. band = (Anfang, Ende) in Hz oder None."""
+    s = swr(gamma)
+    i = int(np.argmin(s))
+    lo, hi = band if band else (freqs[0], freqs[-1])
+    mask = (freqs >= lo - 1) & (freqs <= hi + 1)
+    if not mask.any():
+        mask[:] = True
+    worst = float(s[mask].max())
+    best_in = float(s[mask].min())
+    limit = worst if band else float(s[i])
+    if limit <= 1.5:
+        verdict, level = "Sehr gut", 0
+    elif limit <= 2.0:
+        verdict, level = "Gut - so kannst du senden", 0
+    elif limit <= 3.0:
+        verdict, level = "Brauchbar mit Antennentuner", 1
+    else:
+        verdict, level = "Schlecht angepasst", 2
+    if band and level == 2 and best_in <= 2.0:
+        verdict, level = "Nur in einem Teil des Bandes nutzbar", 1
+
+    z = impedance(gamma[i])
+    rows = [("Bestes SWR", f"{swr_text(s[i])} bei {fmt_freq(freqs[i])}")]
+    if band:
+        rows.append(("Im Band", "SWR über 50" if best_in > 50 else f"SWR {swr_text(best_in)} bis {swr_text(worst)}"))
+    ok = s <= 2.0
+    if ok[i]:
+        a = b = i
+        while a > 0 and ok[a - 1]:
+            a -= 1
+        while b < len(s) - 1 and ok[b + 1]:
+            b += 1
+        rows.append(("SWR unter 2", f"{fmt_freq(freqs[a])} bis {fmt_freq(freqs[b])}"))
+    rows.append(("Impedanz dort", f"{num(z.real)} Ω {'+' if z.imag >= 0 else '−'} j{num(abs(z.imag))} Ω"))
+
+    hint = ""
+    edge = i < 2 or i > len(s) - 3
+    if edge or s[i] > 4:
+        hint = ("Im gemessenen Bereich liegt keine klare Resonanz. Prüfe Stecker und Kabel, "
+                "oder miss unter „Frei“ einen breiteren Bereich.")
+    elif band:
+        mid = (lo + hi) / 2
+        pct = abs(mid - freqs[i]) / mid * 100
+        if freqs[i] < lo:
+            hint = f"Resonanz liegt unter dem Band: Die Antenne ist zu lang. Um etwa {num(pct)} % kürzen."
+        elif freqs[i] > hi:
+            hint = f"Resonanz liegt über dem Band: Die Antenne ist zu kurz. Um etwa {num(pct)} % verlängern."
+        else:
+            hint = "Die Resonanz liegt im Band."
+    return verdict, level, rows, hint
+
+
+def tdr(freqs, gamma, vf, pad=16):
+    """Impulsantwort ueber der Entfernung (m) aus gleichmaessig verteilten Punkten."""
+    df = float(freqs[1] - freqs[0])
+    n = len(freqs)
+    win = np.kaiser(2 * n, 6)[n:]  # an der oberen Grenze sanft auslaufen
+    nfft = 1
+    while nfft < n * pad:
+        nfft *= 2
+    spec = np.zeros(nfft, complex)
+    first = int(round(float(freqs[0]) / df))
+    spec[first:first + n] = gamma * win
+    h = np.abs(np.fft.ifft(spec)) * nfft / win.sum()
+    dist = np.arange(nfft) / (nfft * df) * C0 * vf / 2
+    keep = nfft // 2
+    return dist[:keep], h[:keep]
+
+
+def cable_report(freqs, gamma, vf):
+    dist, h = tdr(freqs, gamma, vf)
+    res = C0 * vf / (2 * (freqs[-1] - freqs[0]))
+    start = int(np.searchsorted(dist, 2.5 * res))
+    i = start + int(np.argmax(h[start:]))
+    rows = []
+    low = gamma[0]
+    if h[i] < 0.08:
+        return (dist, h, "Kein deutliches Kabelende", 0,
+                [("Größte Reflexion", f"{num(h[i] * 100)} %")],
+                "Das Kabel ist sauber mit 50 Ω abgeschlossen, oder es ist sehr kurz bzw. stark gedämpft. "
+                "Für eine Längenmessung das ferne Ende offen lassen.")
+    d = float(dist[i])
+    if low.real > 0.5:
+        end = "offen"
+    elif low.real < -0.5:
+        end = "kurzgeschlossen"
+    else:
+        end = "mit Last"
+    rows.append(("Länge / Störstelle", f"{num(d, 2)} m"))
+    rows.append(("Ende wirkt", end))
+    if end != "mit Last":
+        for f in (14e6, 145e6, 435e6):
+            if freqs[0] <= f <= freqs[-1]:
+                band = np.abs(freqs - f) <= max(f * 0.1, 8e6)
+                loss = -20 * math.log10(max(float(np.mean(np.abs(gamma[band]))), 1e-4)) / 2
+                rows.append((f"Dämpfung bei {int(f / 1e6)} MHz", f"{num(max(loss, 0.0))} dB"))
+    hint = "Die Länge hängt vom gewählten Kabeltyp (Verkürzungsfaktor) ab."
+    return dist, h, f"Ende bei {num(d, 2)} m", 0, rows, hint
+
+
+def filter_report(freqs, s21):
+    db = 20 * np.log10(np.maximum(np.abs(s21), 1e-6))
+    i = int(np.argmax(db))
+    peak = float(db[i])
+    rows = [("Geringste Dämpfung", f"{num(-peak)} dB bei {fmt_freq(freqs[i])}"),
+            ("Stärkste Dämpfung", f"{num(-float(db.min()))} dB bei {fmt_freq(freqs[int(np.argmin(db))])}")]
+    above = db >= peak - 3
+    a = b = i
+    while a > 0 and above[a - 1]:
+        a -= 1
+    while b < len(db) - 1 and above[b + 1]:
+        b += 1
+    if a > 0:
+        rows.append(("Untere −3-dB-Grenze", fmt_freq(freqs[a])))
+    if b < len(db) - 1:
+        rows.append(("Obere −3-dB-Grenze", fmt_freq(freqs[b])))
+    if a > 0 and b < len(db) - 1:
+        kind = "Durchlassbereich eines Bandpasses"
+    elif b < len(db) - 1:
+        kind = "Verhält sich wie ein Tiefpass"
+    elif a > 0:
+        kind = "Verhält sich wie ein Hochpass"
+    elif peak < -20:
+        kind = "Es kommt fast nichts durch"
+    else:
+        kind = "Durchgang ohne Grenze im Bereich"
+    level = 2 if peak < -20 else 0
+    return db, kind, level, rows
+
+
+def touchstone(path, freqs, s11, s21=None):
+    with open(path, "w", encoding="ascii") as f:
+        f.write("! DipStick PC\n# Hz S RI R 50\n")
+        for k, fr in enumerate(freqs):
+            line = f"{int(fr)} {s11[k].real:.7f} {s11[k].imag:.7f}"
+            if s21 is not None:
+                line += f" {s21[k].real:.7f} {s21[k].imag:.7f} 0 0 0 0"
+            f.write(line + "\n")
