@@ -8,7 +8,7 @@ on:
     inputs:
       firmware_tag:
         description: "Release-Tag, aus dem die fertige Firmware (.bin und SHA256SUMS.txt) geholt wird"
-        default: "v1.10"
+        default: "v1.11"
         required: true
   push:  # nur auf dem Testzweig, damit sich der Ablauf vor dem Zusammenfuehren erproben laesst
     branches: [pakete-test]
@@ -26,7 +26,7 @@ jobs:
         include:
           - {name: linux-x86_64, os: ubuntu-24.04, script: paket_linux.py}
           - {name: linux-aarch64, os: ubuntu-24.04-arm, script: paket_linux.py}
-          - {name: macos-arm64, os: macos-14, script: paket_mac.py}
+          - {name: macos-arm64, os: macos-latest, script: paket_mac.py}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -42,7 +42,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir fw
-          gh release download "${{ inputs.firmware_tag || 'v1.10' }}" --repo "${{ github.repository }}" \
+          gh release download "${{ inputs.firmware_tag || 'v1.11' }}" --repo "${{ github.repository }}" \
             --dir fw --pattern 'SimpleVNA_LiteVNA64-V*-DE.bin' --pattern SHA256SUMS.txt
           ls -l fw
       - name: Paket bauen und pruefen
