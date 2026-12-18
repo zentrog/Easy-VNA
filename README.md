@@ -26,12 +26,18 @@ Ob Funkamateur, CB-Funker, Bastler oder einfach neugierig: Vorwissen brauchst du
 
 ## Herunterladen
 
-➡ **[Neueste Version](../../releases/latest)**: nur die Datei **`SimpleVNA-Setup-….exe`** herunterladen und starten.
+**[➡ Zur neuesten Version (Downloads)](../../releases/latest)**: Dort ganz unten bei *Assets* die Datei für dein System wählen:
 
-**Linux (Beta):** die Datei **`SimpleVNA-…-Linux-x86_64.tar.gz`**, [so geht's](docs/INSTALLATION.md#programm-linux-64-bit--beta).
-Eine Mac-Version gibt es noch nicht.
+| Dein System | Diese Datei herunterladen | Anleitung |
+|---|---|---|
+| **Windows** 10/11 | `SimpleVNA-Setup-….exe` herunterladen und starten | [Windows](docs/INSTALLATION.md#programm-windows-64-bit) |
+| **Linux** (PC, 64 Bit) | `SimpleVNA-….-Linux-x86_64.tar.gz` | [Linux](docs/INSTALLATION.md#programm-linux-64-bit--beta) |
+| **Raspberry Pi** 4/5 (64 Bit, Beta) | `SimpleVNA-….-Linux-aarch64.tar.gz` | [Raspberry Pi](docs/INSTALLATION.md#programm-raspberry-pi--beta) |
+| **Mac** (Apple Silicon, Beta) | `SimpleVNA-….-macOS-arm64.zip` | [Mac](docs/INSTALLATION.md#programm-macos) |
+| Firmware für den LiteVNA 64 | `SimpleVNA_LiteVNA64-V….bin` (nur für den **LiteVNA 64**, nicht für den 67) | [Firmware](docs/INSTALLATION.md#firmware-auf-das-gerät) |
 
 Die anderen Dateien dort sind für die Aktualisierung und für die Lizenzpflichten. Zum Benutzen brauchst du sie nicht.
+Linux, Raspberry Pi und Mac sind Beta: Sie laufen, sind aber noch nicht an so vielen Geräten erprobt wie Windows.
 
 **Virenwarnung möglich:** Das Programm ist noch nicht signiert. [Was dann zu tun ist](docs/INSTALLATION.md#virenwarnung).
 
@@ -92,4 +98,4 @@ Die ursprünglichen Autoren haben diese Fassung weder geprüft noch unterstütze
 **Fehler bitte über „Feedback senden“ im Programm oder [hier](../../issues) melden, nicht bei den Originalen.**
 Einzelheiten: [HERKUNFT.md](HERKUNFT.md) und [LIZENZEN.md](LIZENZEN.md). Lizenz: [GPL v3 oder neuer](LICENSE).
 
-Bearbeitung: Andreas Bodyn, DO1ANB, andreas.bodyn@gmx.de
+Bearbeitung: Andreas Bodyn, DO1ANB, simplevna@do1anb.de
