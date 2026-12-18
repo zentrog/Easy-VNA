@@ -1,6 +1,6 @@
 # Änderungen
 
-## 1.12 (Entwurf, noch nicht veröffentlicht)
+## 1.12 (18.12.2026)
 - **Geräteerkennung:** Das Programm prüft beim Verbinden nur lesend, welches Gerät dranhängt, und zeigt es in der Seitenleiste an (Name, bei noch nicht erprobten Geräten „Beta, noch nicht geprüft“). Der LiteVNA 64 verbindet sich wie bisher von selbst.
 - **Weitere VNA (Beta):** Über „Anderes Gerät verbinden …“ lassen sich Geräte der NanoVNA-Familie verbinden (NanoVNA-F V2, Sysjoint SV4401A und ähnliche). Ist das Gerät nicht sicher erkannt, verbindet das Programm erst nach dem Haken „Ich bin sicher, dass es eines dieser Geräte ist“. Diese Geräte rechnen die Kalibrierung selbst; SimpleVNA rechnet dann **nicht** noch einmal darüber. **Noch nicht an echten Geräten geprüft** (SV4401A nur gegen eine Nachbildung nach dem Handbuch). Bildschirmfoto, Akkuanzeige und Aufspielen von Firmware gibt es für diese Geräte nicht.
 - **Firmware aufspielen:** Der Warntext sagt jetzt ausdrücklich „nicht für den LiteVNA 67“ (er meldet sich am USB wie der 64 und ist nicht zu unterscheiden), und der Haken heißt „… LiteVNA 64 (kein 67) …“. Die Firmware ist weiter nur für den LiteVNA 64.
