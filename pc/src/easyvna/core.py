@@ -54,6 +54,7 @@ CAL_PLANS = {
 }
 
 CHUNK = 201
+IM_GERAET = False  # True: das Geraet kalibriert selbst (Textgeraete), SimpleVNA rechnet dann nicht noch einmal
 MAX_DATEI = 50_000_000  # Byte; eine groessere Messdatei oeffnen wir nicht
 
 
@@ -72,6 +73,23 @@ def present():
     from serial.tools import list_ports
     return {p.device: p.serial_number or "" for p in list_ports.comports()
             if (p.vid, p.pid) == (0x04B4, 0x0008)}
+
+
+def present_andere():
+    """Angeschlossene Geraete, die wir vom USB-Namen her kennen, aber nicht von selbst verbinden (nicht LiteVNA).
+    {Anschluss: (vid, pid)}"""
+    from serial.tools import list_ports
+    from . import geraete
+    bekannt = {u for p in geraete.PROFILE if p.protokoll == "text" for u in p.usb}
+    return {p.device: (p.vid, p.pid) for p in list_ports.comports() if (p.vid, p.pid) in bekannt}
+
+
+class NeedsConfirm(Exception):
+    """Das Geraet ist nicht sicher erkannt: erst nach Bestaetigung des Nutzers ("Ich bin sicher") verbinden."""
+
+    def __init__(self, erkennung):
+        super().__init__("Das Gerät ist nicht sicher erkannt.")
+        self.erkennung = erkennung
 
 
 class OtherDevice(Exception):
@@ -103,6 +121,7 @@ class Device:
         self.vna = None
         self.port = ""
         self.serial = ""
+        self.erkennung = None  # geraete.Erkennung nach connect()
         self._doubt = 0  # Punkte, vor denen das Geraet gewarnt hat
         self.doubt_freqs = []  # und bei welchen Frequenzen
 
@@ -116,7 +135,9 @@ class Device:
         if not n:
             self.doubt_freqs = []
 
-    def connect(self):
+    def connect(self, bestaetigt=False):
+        """Verbinden. Geraete der NanoVNA-Familie nur, wenn sicher erkannt oder vom Nutzer bestaetigt."""
+        global IM_GERAET
         from NanoVNASaver.Hardware.Hardware import get_interfaces, get_VNA
 
         self.close()
@@ -125,15 +146,36 @@ class Device:
             if present() and sys.platform.startswith("linux"):  # Geraet da, aber keine Rechte
                 raise IOError("LiteVNA gefunden, aber kein Zugriff erlaubt.\nEinmal im Programmordner "
                               "„sudo ./installieren.sh“ ausführen und das Gerät neu einstecken.")
-            raise IOError("Kein LiteVNA gefunden.\nPer USB anschließen und einschalten.")
+            raise IOError("Kein VNA gefunden.\nPer USB anschließen und einschalten.")
         iface = found[0]
         iface.open()
         iface.timeout = 0.05
         self.vna = get_VNA(iface)
         self.port = iface.port
         self.serial = present().get(iface.port, "")
+        self.erkennung = self._erkenne(iface.port)
+        if self.text_family and not bestaetigt and self.erkennung.profil is None:
+            self.close()
+            raise NeedsConfirm(self.erkennung)
+        IM_GERAET = self.text_family
+
+    def _erkenne(self, port):
+        """Geraeteerkennung (nur lesend), siehe geraete.py."""
+        from serial.tools import list_ports
+        from . import geraete
+        vid = pid = 0
+        for p in list_ports.comports():
+            if p.device == port:
+                vid, pid = p.vid or 0, p.pid or 0
+        try:
+            text = self.firmware_text()
+        except Exception:  # Antwort nicht lesbar: dann zaehlt nur die USB-Kennung
+            text = ""
+        return geraete.erkenne(vid, pid, text, self.model() if self.text_family else "")
 
     def close(self):
+        global IM_GERAET
+        IM_GERAET = False
         if self.vna is not None:
             try:
                 self.vna.disconnect()
@@ -496,7 +538,7 @@ class Calibration:
         return e00, e11, delta
 
     def apply(self, freqs, s11, s21):
-        if not self.valid:
+        if not self.valid or IM_GERAET:  # Textgeraete liefern schon kalibrierte Werte
             return s11, s21
         e00, e11, delta = (interp(freqs, self.freq, v) for v in self.terms())
         den = s11 * e11 - delta

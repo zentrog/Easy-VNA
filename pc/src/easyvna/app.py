@@ -305,7 +305,7 @@ class Page(QtWidgets.QWidget):
     # --- Speichern ------------------------------------------------------
     def save_image(self):
         name = f"Messung_{time.strftime('%Y-%m-%d_%H-%M-%S')}.png"
-        path, _ = QtWidgets.QFileDialog.getSaveFileName(self, "Bild speichern", name, "Bild (*.png)")
+        path, _ = QtWidgets.QFileDialog.getSaveFileName(self, "Bild speichern", name, "PNG-Bild (*.png);;JPG-Bild (*.jpg *.jpeg)")
         if path:
             self.grab().save(path)
 
@@ -1044,11 +1044,14 @@ class Main(QtWidgets.QMainWindow):
         self.updates.found.connect(self.hint.setVisible)
         self.cal_state = label(name="state", wrap=True)
         self.dev_state = label(name="state", wrap=True)
+        self.bestaetigt = False
         self.retry = button("Neu verbinden", lambda: self.connect_device())
+        self.other = button("Anderes Gerät verbinden …", self.connect_other)
         sl.addWidget(self.cal_state)
         sl.addSpacing(6)
         sl.addWidget(self.dev_state)
         sl.addWidget(self.retry)
+        sl.addWidget(self.other)
         row.addWidget(side)
         row.addWidget(self.stack, 1)
         self.update_status()
@@ -1106,12 +1109,30 @@ class Main(QtWidgets.QMainWindow):
             self.cal_state.setText("● Nicht kalibriert")
             self.cal_state.setStyleSheet(f"color:{T.warn};")
         if self.connected:
-            self.dev_state.setText(f"● LiteVNA verbunden ({self.device.port})")
+            self.dev_state.setText(f"● {self.device_label()} ({self.device.port})")
             self.dev_state.setStyleSheet(f"color:{T.accent};")
         else:
             self.dev_state.setText("● Kein Gerät")
             self.dev_state.setStyleSheet(f"color:{T.bad};")
         self.retry.setVisible(not self.connected)
+        try:
+            anderes = bool(core.present_andere())
+        except Exception:  # Anschlussliste nicht lesbar
+            anderes = False
+        self.other.setVisible(not self.connected and anderes)
+
+    def device_label(self):
+        """Wie das Gerät in der Seitenleiste heißt: Name, Sicherheit der Erkennung, Prüfstatus."""
+        e = self.device.erkennung
+        if e is None or not e.kandidaten:
+            return "Gerät verbunden"
+        if len(e.kandidaten) > 1:
+            return "LiteVNA verbunden (Modell nicht sicher)"
+        p = e.kandidaten[0]
+        text = f"{p.name} verbunden"
+        if not p.geprueft:
+            text += " · Beta, noch nicht geprüft"
+        return text
 
     # --- Hintergrundarbeit ----------------------------------------------
     def busy(self):
@@ -1193,6 +1214,12 @@ class Main(QtWidgets.QMainWindow):
             return
         found = core.present()
         self.ticks += 1
+        if self.connected and self.device.text_family:  # Gerät der NanoVNA-Familie: nur das Abziehen merken
+            if self.device.port not in core.present_andere():
+                self.connected = False
+                self.device.close()
+                self.update_status()
+            return
         if self.connected and self.device.port not in found:
             self.connected = False
             self.device.close()
@@ -1218,6 +1245,64 @@ class Main(QtWidgets.QMainWindow):
                 self.updates.set_device(text)
 
         self.run(read, got, quiet=quiet)
+
+    def connect_other(self):
+        """Gerät der NanoVNA-Familie verbinden. Nur nach sicherer Erkennung oder nach Bestätigung durch den Nutzer."""
+        if self.updates.locked or self.job:
+            return
+        if not core.present_andere():
+            return
+        self.dev_state.setText("Verbinde …")
+
+        def task(job):
+            self.device.connect(bestaetigt=self.bestaetigt)
+            self.connected = True
+            return ""
+
+        # eigener Lauf, damit NeedsConfirm nicht als Fehlermeldung erscheint
+        job = Job(task)
+        self.job = job
+
+        def finished(result, error):
+            self.job = None
+            if isinstance(error, core.NeedsConfirm):
+                self.update_status()
+                self.ask_confirm(error.erkennung)
+                return
+            if error is not None:
+                self.connected = False
+                self.device.close()
+                self.update_status()
+                self.problem(error)
+                return
+            self.bestaetigt = False
+            self.update_status()
+            self.hinweis = (f"{self.device_label()}.\n\nDas Gerät rechnet die Kalibrierung selbst. "
+                            "Bitte am Gerät kalibrieren. Die Kalibrierung von SimpleVNA wird hier nicht verwendet.")
+            QtWidgets.QMessageBox.information(self, "SimpleVNA PC", self.hinweis)
+
+        job.done.connect(finished, Qt.ConnectionType.QueuedConnection)
+        job.thread.start()
+
+    def ask_confirm(self, erkennung):
+        """Gerät nicht sicher erkannt: Nutzer muss es ausdrücklich bestätigen."""
+        names = ", ".join(p.name for p in erkennung.kandidaten) or "unbekannt"
+        box = QtWidgets.QMessageBox(self)
+        box.setWindowTitle("SimpleVNA PC")
+        box.setIcon(QtWidgets.QMessageBox.Icon.Warning)
+        box.setText(f"Dieses Gerät konnte nicht sicher erkannt werden.\n\nMöglich: {names}.\n{erkennung.grund}\n\n"
+                    "Diese Geräte sind noch nicht von uns geprüft (Beta). Verbinden ist nur lesend und ändert nichts "
+                    "am Gerät. Trotzdem nur verbinden, wenn du sicher bist, welches Gerät es ist.")
+        check = QtWidgets.QCheckBox("Ich bin sicher, dass es eines dieser Geräte ist")
+        box.setCheckBox(check)
+        ok = box.addButton("Verbinden", QtWidgets.QMessageBox.ButtonRole.AcceptRole)
+        box.addButton("Abbrechen", QtWidgets.QMessageBox.ButtonRole.RejectRole)
+        ok.setEnabled(False)
+        check.toggled.connect(ok.setEnabled)
+        box.exec()
+        if box.clickedButton() is ok and check.isChecked():
+            self.bestaetigt = True
+            self.connect_other()
 
     def problem(self, error):
         text = str(error)

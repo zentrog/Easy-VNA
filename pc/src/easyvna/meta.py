@@ -2,12 +2,12 @@
 
 NAME = "SimpleVNA"
 APP = "SimpleVNA PC"
-VERSION = "1.11"
+VERSION = "1.12"
 REPO = "zentrog/SimpleVNA"
 DATE = "18.12.2026"
 AUTHOR = "Andreas Bodyn"
 CALL = "DO1ANB"
-MAIL = "andreas.bodyn@gmx.de"
+MAIL = "simplevna@do1anb.de"
 
 ABOUT = f"""<h3>{APP} {VERSION} ({DATE})</h3>
 <p>Deutsche Bearbeitung und Weiterentwicklung: <b>{AUTHOR}, {CALL}</b><br>{MAIL}</p>

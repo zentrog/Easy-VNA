@@ -527,6 +527,11 @@ class ExpertPage(QtWidgets.QWidget):
                 out.write(f"{int(f[i])};" + ";".join(num(float(v), 4) for v in vals) + "\n")
 
     def save_image(self):
-        path = self._ask_save("png", "Bild")
+        if self.data is None:
+            self.note.setText("Erst messen, dann speichern.")
+            return
+        name = f"Messung_{time.strftime('%Y-%m-%d_%H-%M-%S')}.png"
+        path, _ = QtWidgets.QFileDialog.getSaveFileName(self, "Bild speichern", name,
+                                                        "PNG-Bild (*.png);;JPG-Bild (*.jpg *.jpeg)")
         if path:
             self.grab().save(path)

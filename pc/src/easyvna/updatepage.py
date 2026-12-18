@@ -81,10 +81,10 @@ class UpdatePage(QtWidgets.QScrollArea):
 
         box.addWidget(label("Firmware auf das Gerät bringen", "brand"))
         box.addWidget(label(
-            "Nur für den Zeenko LiteVNA 64. Andere VNA können dadurch unbrauchbar werden. Ob du danach zur "
+            "Nur für den Zeenko LiteVNA 64, NICHT für den LiteVNA 67 (er meldet sich am USB genauso und ist nicht zu unterscheiden). Andere VNA können dadurch unbrauchbar werden. Ob du danach zur "
             "Werksfirmware zurückkommst, ist nicht sicher: Bei einem Gerät hat es geklappt, bei einem anderen nicht. Akku vorher laden und während des Schreibens weder "
             "Kabel ziehen noch ausschalten.", wrap=True))
-        self.sure = QtWidgets.QCheckBox("Mein Gerät ist ein Zeenko LiteVNA 64 und ich habe den Hinweis gelesen")
+        self.sure = QtWidgets.QCheckBox("Mein Gerät ist ein Zeenko LiteVNA 64 (kein 67) und ich habe den Hinweis gelesen")
         self.sure.toggled.connect(self.refresh)
         box.addWidget(self.sure)
         row = QtWidgets.QHBoxLayout()

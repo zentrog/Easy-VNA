@@ -1,6 +1,6 @@
 # SimpleVNA – Lizenzen und Quelltext
 
-Stand 17.12.2026. Bearbeitet von Andreas Bodyn, DO1ANB, andreas.bodyn@gmx.de.
+Stand 17.12.2026. Bearbeitet von Andreas Bodyn, DO1ANB, simplevna@do1anb.de.
 Die Rechte an übernommenen Teilen bleiben bei ihren Urhebern. Woher was stammt, steht in
 `HERKUNFT.md` (im Programmordner `HERKUNFT-UND-LIZENZEN.md`).
 

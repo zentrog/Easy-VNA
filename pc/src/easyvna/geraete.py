@@ -1,0 +1,86 @@
+"""Geraeteprofile und sichere Erkennung (nur lesend, aendert nichts am Geraet).
+
+Drei Stufen:
+  SICHER      - USB-Kennung UND Antwort des Geraets passen zu genau einem Profil
+  WAHRSCHEINLICH - nur die USB-Kennung passt, mehrere Geraete kommen in Frage
+  UNBEKANNT   - nichts passt; nur manuelle Auswahl mit Haken "Ich bin sicher"
+
+Pruefstatus je Profil: "geprueft" nur, wenn jemand das Geraet wirklich ausprobiert hat.
+"""
+from dataclasses import dataclass
+
+SICHER, WAHRSCHEINLICH, UNBEKANNT = "sicher", "wahrscheinlich", "unbekannt"
+
+
+@dataclass(frozen=True)
+class Profil:
+    key: str
+    name: str
+    usb: tuple          # ((vid, pid), ...)  bekannte USB-Kennungen
+    protokoll: str      # "litevna" (Binaer) oder "text" (NanoVNA-Familie)
+    fmin: float         # Hz
+    fmax: float         # Hz
+    punkte: tuple       # (min, max)
+    bildschirm: tuple   # (Breite, Hoehe) oder None, wenn Bildschirmfoto nicht moeglich
+    s21: bool
+    geraete_kal: bool   # True: Kalibrierung liegt im Geraet (Textprotokoll)
+    geprueft: bool      # wirklich an echter Hardware ausprobiert
+    firmware_flash: bool = False  # nur LiteVNA 64 darf geflasht werden
+
+
+PROFILE = (
+    Profil("litevna64", "Zeenko LiteVNA 64", ((0x04B4, 0x0008),), "litevna",
+           50e3, 6.3e9, (2, 65535), (480, 320), True, False, True, True),
+    # Der LiteVNA 67 meldet dieselbe USB-Kennung und Geraetekennung wie der 64 (laut SM6WHY).
+    Profil("litevna67", "Zeenko LiteVNA 67", ((0x04B4, 0x0008),), "litevna",
+           50e3, 6.3e9, (2, 65535), None, True, False, False),
+    Profil("nanovna_f_v2", "NanoVNA-F V2", ((0x0483, 0x5740),), "text",
+           50e3, 3e9, (11, 301), None, True, True, False),
+    Profil("sv4401a", "Sysjoint SV4401A", ((0x0483, 0x5740),), "text",
+           50e3, 4.4e9, (101, 1001), None, True, True, False),
+    Profil("nanovna", "NanoVNA / NanoVNA-H (Textprotokoll)", ((0x0483, 0x5740),), "text",
+           50e3, 900e6, (101, 101), None, True, True, False),
+)
+
+PROFIL = {p.key: p for p in PROFILE}
+
+
+@dataclass
+class Erkennung:
+    stufe: str
+    kandidaten: tuple   # Profile, die in Frage kommen
+    grund: str
+
+    @property
+    def profil(self):
+        """Das Profil nur bei SICHER; sonst None (dann ist die manuelle Wahl noetig)."""
+        return self.kandidaten[0] if self.stufe == SICHER and len(self.kandidaten) == 1 else None
+
+
+MODELL = {"SV4401A": "sv4401a", "NanoVNA_F_V2": "nanovna_f_v2", "F_V2": "nanovna_f_v2"}
+
+
+def erkenne(vid, pid, firmware_text="", modell=""):
+    """Erkennung aus USB-Kennung und (falls schon gelesen) Versionstext der Firmware.
+    LiteVNA 64 und 67 sind per Kennung nie sicher zu trennen, deshalb gibt es fuer sie nur
+    WAHRSCHEINLICH, ausser unsere eigene Firmware nennt ausdruecklich "LiteVNA 64"."""
+    if modell in MODELL:  # das Geraet nennt sich selbst (Text von "info"), von NanoVNA-Saver gelesen
+        return Erkennung(SICHER, (PROFIL[MODELL[modell]],), f"Das Gerät meldet sich als {modell}.")
+    treffer = tuple(p for p in PROFILE if (vid, pid) in p.usb)
+    if not treffer:
+        return Erkennung(UNBEKANNT, (), f"USB-Kennung {vid:04X}:{pid:04X} ist uns nicht bekannt.")
+    text = firmware_text or ""
+    if "for LiteVNA 64" in text:
+        return Erkennung(SICHER, (PROFIL["litevna64"],), "Unsere Firmware meldet sich als LiteVNA 64.")
+    if len(treffer) == 1:
+        return Erkennung(SICHER, treffer, "USB-Kennung passt zu genau einem Gerät.")
+    return Erkennung(WAHRSCHEINLICH, treffer,
+                     "Die USB-Kennung passt zu mehreren Geräten: " + ", ".join(p.name for p in treffer) + ".")
+
+
+def flashen_erlaubt(erkennung, bestaetigt=False):
+    """Firmware aufspielen nur, wenn der LiteVNA 64 in Frage kommt UND der Nutzer ausdruecklich
+    bestaetigt, dass es ein 64 ist (nicht 67). Textprotokoll-Geraete: nie."""
+    if not any(p.firmware_flash for p in erkennung.kandidaten):
+        return False
+    return erkennung.profil is not None or bool(bestaetigt)

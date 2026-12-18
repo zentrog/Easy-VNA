@@ -226,7 +226,7 @@ class DevicePage(QtWidgets.QScrollArea):
         if self.image is None:
             return
         name = f"Geraetebild_{time.strftime('%Y-%m-%d_%H-%M-%S')}.png"
-        path, _ = QtWidgets.QFileDialog.getSaveFileName(self, "Bild speichern", name, "Bild (*.png)")
+        path, _ = QtWidgets.QFileDialog.getSaveFileName(self, "Bild speichern", name, "PNG-Bild (*.png);;JPG-Bild (*.jpg *.jpeg)")
         if path:
             self.image.save(path)
 

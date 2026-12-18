@@ -106,7 +106,7 @@ static void status_bar(const dt_model_t *m) {
   }
   if (logo) {
     dt_rect(0, 0, 26, h - 1, T->accent);
-    dt_text(13, 4, &dt_font_bodyb, T->on_accent, DT_CENTER, "EV");
+    dt_text(13, 4, &dt_font_bodyb, T->on_accent, DT_CENTER, "SV");
     x = 26;
   }
   int w = dt_text_width(&dt_font_small, m->title) + 14;
@@ -849,11 +849,11 @@ static void qr_block(int x, int y, const dt_qr_t *q, int scale, const char *labe
 static void build_about(const dt_model_t *m) {
   status_bar(m);
   dt_rect(18, 44, 60, 60, T->accent);
-  dt_text(48, 60, &dt_font_big, T->on_accent, DT_CENTER, "DT");
+  dt_text(48, 60, &dt_font_big, T->on_accent, DT_CENTER, "SV");
   dt_text(92, 42, &dt_font_title, T->strong, DT_LEFT, "SimpleVNA");
   dt_text(92, 72, &dt_font_body, T->text, DT_LEFT, "Andreas Bodyn  DO1ANB");
   dt_text(92, 92, &dt_font_small, T->muted, DT_LEFT, m->version ? m->version : "");
-  dt_text(92, 105, &dt_font_small, T->muted, DT_LEFT, "andreas.bodyn@gmx.de");
+  dt_text(92, 105, &dt_font_small, T->muted, DT_LEFT, "simplevna@do1anb.de");
   int y = 120;
   dt_hline(0, y, DT_W, 1, T->border);
   y += 10;

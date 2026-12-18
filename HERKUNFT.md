@@ -1,7 +1,7 @@
 # SimpleVNA – Herkunft, Änderungen und Lizenzen
 
 SimpleVNA ist eine **geänderte Fassung** freier Software. Geändert von **Andreas Bodyn, DO1ANB**
-(andreas.bodyn@gmx.de), Stand **17. Dezember 2026**.
+(simplevna@do1anb.de), Stand **17. Dezember 2026**.
 
 Die ursprünglichen Autoren haben diese Fassung weder geprüft noch unterstützen sie sie.
 SimpleVNA ist eine eigene Version von DO1ANB auf Basis von DipStick, nicht vom DipStick-Team. Fehler bitte an Andreas Bodyn melden, nicht an die Originale.
