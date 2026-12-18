@@ -8,6 +8,7 @@ import os
 import platform
 import re
 import shutil
+import subprocess
 import sys
 import tarfile
 import urllib.error
@@ -19,6 +20,7 @@ from . import core, meta
 API = f"https://api.github.com/repos/{meta.REPO}/releases/latest"
 PREFIX = f"https://github.com/{meta.REPO}/releases/download/"
 SETUP = re.compile(r"(?:SimpleVNA|Easy-VNA)-Setup-(\d+(?:\.\d+)+)\.exe")  # alter Name fuer Fassungen bis 1.10
+MAC = re.compile(r"SimpleVNA-(\d+(?:\.\d+)+)-macOS-arm64\.zip")
 LINUX = re.compile(r"SimpleVNA-(\d+(?:\.\d+)+)-Linux-(x86_64|aarch64)\.tar\.gz")
 FIRMWARE = re.compile(r"(?:SimpleVNA|EasyVNA)_LiteVNA64-V(\d+(?:\.\d+)+)-DE\.bin")
 
@@ -57,6 +59,13 @@ def parse(release):
             m = LINUX.fullmatch(name)
             if m and m.group(2) == mine and (out["setup"] is None or newer(m.group(1), out["setup"][0])):
                 out["setup"] = (m.group(1), name)
+    elif sys.platform == "darwin":  # Mac: das passende Paket fuer Apple Silicon
+        out["setup"] = None
+        if machine() == "aarch64":
+            for name in assets:
+                m = MAC.fullmatch(name)
+                if m and (out["setup"] is None or newer(m.group(1), out["setup"][0])):
+                    out["setup"] = (m.group(1), name)
     return out
 
 
@@ -72,6 +81,54 @@ def program_folder():
         return None
     folder = Path(sys.executable).resolve().parent
     return folder if (folder / "SimpleVNA").exists() and (folder / "_internal").is_dir() else None
+
+
+def mac_bundle():
+    """Die laufende SimpleVNA.app (nur im Paket), sonst None."""
+    if sys.platform != "darwin" or not getattr(sys, "frozen", False):
+        return None
+    exe = Path(sys.executable).resolve()
+    for p in exe.parents:
+        if p.suffix == ".app":
+            return p
+    return None
+
+
+def can_update_mac():
+    b = mac_bundle()
+    return bool(b and os.access(b, os.W_OK) and os.access(b.parent, os.W_OK))
+
+
+def install_mac(archive):
+    """Mac: SimpleVNA.app aus dem Zip (mit ditto entpackt, damit das Bundle heil bleibt) austauschen und neu starten.
+    Noch nicht auf einem echten Mac getestet (Beta)."""
+    bundle = mac_bundle()
+    if bundle is None or not can_update_mac():
+        raise IOError("Das Programm kann sich hier nicht selbst aktualisieren.")
+    parent = bundle.parent
+    tmp = parent / (bundle.name + ".entpackt")
+    old = parent / (bundle.name + ".alt")
+    shutil.rmtree(tmp, ignore_errors=True)
+    shutil.rmtree(old, ignore_errors=True)
+    tmp.mkdir()
+    try:
+        subprocess.run(["ditto", "-x", "-k", str(archive), str(tmp)], check=True, timeout=300)
+        apps = [p for p in tmp.iterdir() if p.suffix == ".app"]
+        if len(apps) != 1 or not (apps[0] / "Contents" / "MacOS").is_dir():
+            raise IOError("Das Paket sieht nicht wie SimpleVNA aus. Die alte Fassung bleibt.")
+        bundle.rename(old)
+        try:
+            apps[0].rename(bundle)
+        except OSError:
+            old.rename(bundle)
+            raise
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise IOError(f"Die neue Fassung konnte nicht eingesetzt werden: {exc}")
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    shutil.rmtree(old, ignore_errors=True)
+    subprocess.Popen(["open", "-n", str(bundle)])
+    return bundle
 
 
 def can_update_linux():

@@ -12,7 +12,7 @@ from .pages import _scroll
 from .widgets import button, label
 
 WINDOWS = sys.platform == "win32"
-SELBST = WINDOWS or update.can_update_linux()  # Windows und Linux (im Paket) installieren sich selbst neu
+SELBST = WINDOWS or update.can_update_linux() or update.can_update_mac()  # alle Systeme (im Paket) installieren sich selbst neu
 
 
 def bundled_firmware():
@@ -277,6 +277,15 @@ class UpdatePage(QtWidgets.QScrollArea):
                 self.status.setText(str(error))
                 return
             # Pruefsumme wurde verglichen. Ohne Rueckfragen drueberinstallieren, das Setup startet neu.
+            if sys.platform == "darwin":  # Mac: Paket austauschen, neu starten
+                try:
+                    update.install_mac(path)
+                except (IOError, OSError) as exc:
+                    self.status.setText(str(exc))
+                    return
+                self.app.device.close()
+                QtWidgets.QApplication.instance().quit()
+                return
             if not WINDOWS:  # Linux: Paket austauschen und neu starten
                 try:
                     exe = update.install_linux(path)

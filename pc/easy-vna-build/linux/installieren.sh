@@ -23,7 +23,8 @@ install -m 644 "$DIR/60-easyvna.rules" /etc/udev/rules.d/60-easyvna.rules
 udevadm control --reload-rules
 udevadm trigger --subsystem-match=tty || true
 
-cat > /usr/share/applications/easy-vna.desktop <<DESK
+rm -f /usr/share/applications/easy-vna.desktop   # alter Name bis 1.12
+cat > /usr/share/applications/simplevna.desktop <<DESK
 [Desktop Entry]
 Type=Application
 Name=SimpleVNA
@@ -33,4 +34,15 @@ Icon=$DIR/easyvna.png
 Terminal=false
 Categories=Science;Electronics;
 DESK
-echo "Fertig. Das Geraet einmal abziehen und wieder einstecken. SimpleVNA steht jetzt im Startmenue."
+
+# Verknuepfung auf dem Schreibtisch des Nutzers, der sudo aufgerufen hat
+if [ -n "$SUDO_USER" ]; then
+    HOMEDIR=$(getent passwd "$SUDO_USER" | cut -d: -f6)
+    for D in "$HOMEDIR/Desktop" "$HOMEDIR/Schreibtisch"; do
+        if [ -d "$D" ]; then
+            install -o "$SUDO_USER" -m 755 /usr/share/applications/simplevna.desktop "$D/SimpleVNA.desktop"
+            sudo -u "$SUDO_USER" gio set "$D/SimpleVNA.desktop" metadata::trusted true 2>/dev/null || true
+        fi
+    done
+fi
+echo "Fertig. Das Geraet einmal abziehen und wieder einstecken. SimpleVNA steht jetzt im Startmenue und auf dem Schreibtisch."
