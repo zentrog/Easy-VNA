@@ -11,9 +11,11 @@
 <meta property="og:title" content="SimpleVNA – Antennen messen, einfach gemacht">
 <meta property="og:description" content="Kostenloses deutsches Messprogramm für VNAs wie LiteVNA und NanoVNA. Windows, Linux, Raspberry Pi, Mac. Aktualisiert sich selbst.">
 <meta property="og:url" content="https://zentrog.github.io/SimpleVNA/">
+<meta property="og:image" content="https://zentrog.github.io/SimpleVNA/logo.png">
 <meta property="og:locale" content="de_DE">
 <meta name="theme-color" content="#0d1320">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d1320'/%3E%3Cpath d='M8 40 Q20 8 32 32 T56 24' fill='none' stroke='%2340c4ff' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="logo.png">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"SoftwareApplication","name":"SimpleVNA","applicationCategory":"UtilitiesApplication",
  "operatingSystem":"Windows, Linux, Raspberry Pi OS, macOS","inLanguage":"de",
@@ -31,6 +33,7 @@
  header{background:radial-gradient(1200px 400px at 50% -100px,#1b3a66 0,transparent 70%);padding:56px 0 36px;text-align:center}
  h1{font-size:clamp(2.2rem,6vw,3.6rem);margin:0 0 8px;letter-spacing:-.02em}
  h1 span{color:var(--acc)}
+ .logo{border-radius:26px;box-shadow:0 8px 30px #0008;margin-bottom:10px}
  .lead{font-size:1.2rem;color:var(--mut);max-width:640px;margin:0 auto 26px}
  .big{display:inline-block;background:linear-gradient(135deg,var(--acc2),var(--acc));color:#04121f;text-decoration:none;font-weight:700;font-size:1.25rem;padding:18px 36px;border-radius:14px;box-shadow:0 8px 30px #2f8cff55}
  .big:hover{filter:brightness(1.1)}
@@ -60,6 +63,7 @@
 <body>
 <header>
  <div class="wrap">
+  <img src="logo.png" alt="SimpleVNA Logo" width="120" height="120" class="logo">
   <h1>Simple<span>VNA</span></h1>
   <p class="lead">Antennen messen und abstimmen – einfach, auf Deutsch und auch ohne Vorkenntnisse. Das kostenlose Programm für deinen VNA: LiteVNA, NanoVNA und weitere.</p>
   <a id="knopf" class="big" href="https://github.com/zentrog/SimpleVNA/releases/latest">SimpleVNA herunterladen</a>
