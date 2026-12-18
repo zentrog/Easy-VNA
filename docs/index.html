@@ -7,15 +7,15 @@
 <meta name="description" content="SimpleVNA ist das deutsche, kostenlose Messprogramm für VNAs wie LiteVNA, NanoVNA-F und SV4401A: Antennen messen und abstimmen, ROS/SWR, Kalibrieren, Firmware erneuern. Für Windows, Linux, Raspberry Pi und Mac. Aktualisiert sich selbst.">
 <meta name="keywords" content="SimpleVNA, LiteVNA 64, NanoVNA, NanoVNA-F, SV4401A, Antennenanalysator, VNA Software, SWR messen, ROS messen, Antenne abstimmen, Amateurfunk, Firmware, deutsch">
 <link rel="canonical" href="https://zentrog.github.io/SimpleVNA/">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="logo.png">
 <meta property="og:type" content="website">
 <meta property="og:title" content="SimpleVNA – Antennen messen, einfach gemacht">
 <meta property="og:description" content="Kostenloses deutsches Messprogramm für VNAs wie LiteVNA und NanoVNA. Windows, Linux, Raspberry Pi, Mac. Aktualisiert sich selbst.">
 <meta property="og:url" content="https://zentrog.github.io/SimpleVNA/">
-<meta property="og:image" content="https://zentrog.github.io/SimpleVNA/logo.png">
+<meta property="og:image" content="https://zentrog.github.io/SimpleVNA/bilder/antenne.png">
 <meta property="og:locale" content="de_DE">
-<meta name="theme-color" content="#0d1320">
-<link rel="icon" type="image/png" href="favicon.png">
-<link rel="apple-touch-icon" href="logo.png">
+<meta name="theme-color" content="#0d1410">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"SoftwareApplication","name":"SimpleVNA","applicationCategory":"UtilitiesApplication",
  "operatingSystem":"Windows, Linux, Raspberry Pi OS, macOS","inLanguage":"de",
@@ -25,107 +25,132 @@
  "license":"https://www.gnu.org/licenses/gpl-3.0.html"}
 </script>
 <style>
- :root{--bg:#0d1320;--card:#161f31;--card2:#1c2740;--text:#e9eef7;--mut:#9aa9c0;--acc:#40c4ff;--acc2:#2f8cff;--beta:#ffb74d}
+ /* Farben wie im Programm ("Grün, wie am Gerät") */
+ :root{--bg:#0d1410;--card:#141f18;--card2:#1b2b21;--line:#27382d;--text:#e6f4ea;--mut:#9dbba8;--acc:#3ddc84;--warn:#ffc857}
  *{box-sizing:border-box}
- body{margin:0;font-family:system-ui,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.6}
+ html{scroll-behavior:smooth}
+ body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.6;font-size:17px}
  a{color:var(--acc)}
- .wrap{max-width:980px;margin:0 auto;padding:0 20px}
- header{background:radial-gradient(1200px 400px at 50% -100px,#1b3a66 0,transparent 70%);padding:56px 0 36px;text-align:center}
- h1{font-size:clamp(2.2rem,6vw,3.6rem);margin:0 0 8px;letter-spacing:-.02em}
- h1 span{color:var(--acc)}
- .logo{border-radius:26px;box-shadow:0 8px 30px #0008;margin-bottom:10px}
- .lead{font-size:1.2rem;color:var(--mut);max-width:640px;margin:0 auto 26px}
- .big{display:inline-block;background:linear-gradient(135deg,var(--acc2),var(--acc));color:#04121f;text-decoration:none;font-weight:700;font-size:1.25rem;padding:18px 36px;border-radius:14px;box-shadow:0 8px 30px #2f8cff55}
- .big:hover{filter:brightness(1.1)}
- .erkannt{color:var(--mut);margin:14px 0 0;min-height:1.6em}
- .beta{color:var(--beta);font-weight:600}
- section{padding:36px 0}
- h2{font-size:1.7rem;margin:0 0 6px}
+ .wrap{max-width:1060px;margin:0 auto;padding:0 22px}
+ nav{display:flex;align-items:center;gap:12px;padding:18px 0}
+ nav img{width:46px;height:46px;border-radius:12px}
+ nav b{font-size:1.4rem;color:var(--acc)}
+ nav small{color:var(--mut);display:block;line-height:1.1;margin-top:2px}
+ nav .sp{flex:1}
+ nav a.l{color:var(--mut);text-decoration:none;margin-left:18px;font-size:.95rem}
+ nav a.l:hover{color:var(--acc)}
+ header{text-align:center;padding:34px 0 10px}
+ h1{font-size:clamp(2rem,5.4vw,3.3rem);line-height:1.15;margin:0 0 14px;letter-spacing:-.01em}
+ h1 em{font-style:normal;color:var(--acc)}
+ .lead{font-size:1.2rem;color:var(--mut);max-width:680px;margin:0 auto 26px}
+ .big{display:inline-block;background:var(--acc);color:#04140a;text-decoration:none;font-weight:700;font-size:1.3rem;padding:17px 38px;border-radius:12px;box-shadow:0 8px 34px #3ddc8444}
+ .big:hover{filter:brightness(1.08)}
+ .erkannt{color:var(--mut);margin:14px 0 0;min-height:3em;font-size:.97rem}
+ .beta{color:var(--warn);font-weight:600}
+ .shot{margin:34px auto 0;border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 20px 60px #000a,0 0 0 1px #0004;background:#0a110d}
+ .shot img{display:block;width:100%;height:auto}
+ section{padding:46px 0 6px}
+ h2{font-size:1.8rem;margin:0 0 6px}
+ h2 span{color:var(--acc)}
  .sub{color:var(--mut);margin:0 0 22px}
- .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
- .karte{background:var(--card);border-radius:14px;padding:18px;border:1px solid #243252}
- .karte.aktiv{border-color:var(--acc);box-shadow:0 0 0 2px #40c4ff33}
- .karte h3{margin:0 0 4px;font-size:1.1rem}
- .karte p{margin:4px 0 10px;color:var(--mut);font-size:.95rem}
- .karte a.dl{display:inline-block;background:var(--card2);padding:8px 14px;border-radius:9px;text-decoration:none;font-weight:600}
- .karte a.dl:hover{background:#25345a}
- .karte small{display:block;color:var(--mut);margin-top:8px}
- .schritte{counter-reset:s;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
- .schritte div{background:var(--card);border-radius:14px;padding:18px 18px 18px 64px;position:relative;border:1px solid #243252}
- .schritte div::before{counter-increment:s;content:counter(s);position:absolute;left:16px;top:16px;width:34px;height:34px;border-radius:50%;background:var(--acc2);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center}
- ul.fein{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px 22px}
+ .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+ .karte{background:var(--card);border-radius:12px;padding:18px;border:1px solid var(--line)}
+ .karte.aktiv{border-color:var(--acc);box-shadow:0 0 0 2px #3ddc8433}
+ .karte h3{margin:0 0 2px;font-size:1.15rem}
+ .karte p{margin:4px 0 12px;color:var(--mut);font-size:.95rem}
+ .karte a.dl{display:inline-block;background:var(--card2);border:1px solid var(--line);color:var(--acc);padding:9px 16px;border-radius:9px;text-decoration:none;font-weight:600}
+ .karte a.dl:hover{border-color:var(--acc)}
+ .karte small{display:block;color:var(--mut);margin-top:10px;font-size:.88rem}
+ .zeile{display:grid;grid-template-columns:1fr 1.35fr;gap:30px;align-items:center;margin:34px 0}
+ .zeile.um{grid-template-columns:1.35fr 1fr}
+ .zeile.um .text{order:2}
+ .zeile h3{font-size:1.45rem;margin:0 0 8px;color:var(--acc)}
+ .zeile p{margin:0 0 10px;color:var(--text)}
+ .zeile .shot{margin:0}
+ ul.fein{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:10px 24px}
  ul.fein li::before{content:"✓ ";color:var(--acc);font-weight:700}
- details{background:var(--card);border-radius:12px;padding:12px 16px;margin:10px 0;border:1px solid #243252}
+ details{background:var(--card);border-radius:12px;padding:12px 18px;margin:10px 0;border:1px solid var(--line)}
  summary{cursor:pointer;font-weight:600}
- footer{padding:30px 0 50px;color:var(--mut);font-size:.9rem;text-align:center;border-top:1px solid #243252;margin-top:20px}
+ details p{color:var(--mut)}
+ footer{padding:34px 0 50px;color:var(--mut);font-size:.92rem;text-align:center;border-top:1px solid var(--line);margin-top:50px}
+ @media(max-width:760px){.zeile,.zeile.um{grid-template-columns:1fr}.zeile.um .text{order:0}nav a.l{display:none}}
 </style>
 </head>
 <body>
-<header>
- <div class="wrap">
-  <img src="logo.png" alt="SimpleVNA Logo" width="120" height="120" class="logo">
-  <h1>Simple<span>VNA</span></h1>
-  <p class="lead">Antennen messen und abstimmen – einfach, auf Deutsch und auch ohne Vorkenntnisse. Das kostenlose Programm für deinen VNA: LiteVNA, NanoVNA und weitere.</p>
-  <a id="knopf" class="big" href="https://github.com/zentrog/SimpleVNA/releases/latest">SimpleVNA herunterladen</a>
-  <p id="erkannt" class="erkannt">Kostenlos · Windows, Linux, Raspberry Pi, Mac</p>
- </div>
-</header>
+<div class="wrap">
+ <nav>
+  <img src="logo.png" alt="SimpleVNA Logo" width="46" height="46">
+  <div><b>SimpleVNA</b><small>DO1ANB</small></div>
+  <span class="sp"></span>
+  <a class="l" href="#download">Download</a><a class="l" href="#funktionen">Was es kann</a><a class="l" href="#fragen">Fragen</a>
+ </nav>
 
-<main class="wrap">
- <section id="download">
-  <h2>Download für dein System</h2>
-  <p class="sub">Klick auf dein System. Danach musst du nie wieder etwas selbst herunterladen: SimpleVNA aktualisiert sich selbst.</p>
-  <div class="grid" id="karten">
-   <div class="karte" id="k-win"><h3>🪟 Windows</h3><p>Windows 10 und 11</p><a class="dl" href="https://github.com/zentrog/SimpleVNA/releases/latest">Installer laden</a><small>Nach dem Download öffnen, fertig.</small></div>
-   <div class="karte" id="k-linux"><h3>🐧 Linux</h3><p>Ubuntu, Mint, Debian und Verwandte (PC)</p><a class="dl" href="https://github.com/zentrog/SimpleVNA/releases/latest">Paket laden</a><small>Nach dem Download öffnen und „Installieren“ wählen.</small></div>
-   <div class="karte" id="k-pi"><h3>🍓 Raspberry Pi <span class="beta">Beta</span></h3><p>Pi 4 und Pi 5 mit 64-Bit-System</p><a class="dl" href="https://github.com/zentrog/SimpleVNA/releases/latest">Paket laden</a><small>Pi 3 und 32 Bit werden nicht unterstützt.</small></div>
-   <div class="karte" id="k-mac"><h3>🍎 Mac <span class="beta">Beta</span></h3><p>Mit Apple-Chip (M1 und neuer)</p><a class="dl" href="https://github.com/zentrog/SimpleVNA/releases/latest">Paket laden</a><small>Noch wenig getestet, Rückmeldungen willkommen.</small></div>
-  </div>
-  <p class="sub" style="margin-top:14px" id="mehr"></p>
- </section>
+ <header>
+  <h1>Antennen messen.<br><em>Einfach. Auf Deutsch.</em></h1>
+  <p class="lead">SimpleVNA erklärt dir in ganzen Sätzen, was die Messung bedeutet und was du als Nächstes tun kannst. Kostenlos, für deinen VNA: LiteVNA, NanoVNA und weitere.</p>
+  <a id="knopf" class="big" href="#download">SimpleVNA herunterladen</a>
+  <p id="erkannt" class="erkannt">Windows · Linux · Raspberry Pi · Mac</p>
+  <div class="shot"><img src="bilder/antenne.png" alt="SimpleVNA misst eine Antenne: Kurve und verständliche Hinweise" width="2100" height="1560"></div>
+ </header>
 
- <section>
-  <h2>So geht's in drei Schritten</h2>
-  <p class="sub">Auch wenn du noch nie eine Antenne gemessen hast.</p>
-  <div class="schritte">
-   <div><b>Installieren</b><br>Herunterladen, die Datei öffnen, den Anweisungen folgen.</div>
-   <div><b>VNA anschließen</b><br>Per USB verbinden. SimpleVNA erkennt das Gerät von allein oder lässt dich es auswählen.</div>
-   <div><b>Messen</b><br>Die Hilfe erklärt in einfachen Worten, was du siehst und was zu tun ist.</div>
-  </div>
- </section>
+ <main>
+  <section id="download">
+   <h2>Download für <span>dein System</span></h2>
+   <p class="sub">Klick auf dein System. Danach musst du nie wieder etwas selbst herunterladen: SimpleVNA aktualisiert sich selbst.</p>
+   <div class="grid" id="karten">
+    <div class="karte" id="k-win"><h3>Windows</h3><p>Windows 10 und 11</p><a class="dl" href="https://github.com/zentrog/SimpleVNA/releases/latest">Installer laden</a><small>Nach dem Download öffnen, fertig.</small></div>
+    <div class="karte" id="k-linux"><h3>Linux</h3><p>Ubuntu, Mint, Debian und Verwandte (PC)</p><a class="dl" href="https://github.com/zentrog/SimpleVNA/releases/latest">Paket laden</a><small>Nach dem Download öffnen und „Installieren“ wählen.</small></div>
+    <div class="karte" id="k-pi"><h3>Raspberry Pi <span class="beta">Beta</span></h3><p>Pi 4 und Pi 5 mit 64-Bit-System</p><a class="dl" href="https://github.com/zentrog/SimpleVNA/releases/latest">Paket laden</a><small>Pi 3 und 32 Bit werden nicht unterstützt.</small></div>
+    <div class="karte" id="k-mac"><h3>Mac <span class="beta">Beta</span></h3><p>Mit Apple-Chip (M1 und neuer)</p><a class="dl" href="https://github.com/zentrog/SimpleVNA/releases/latest">Paket laden</a><small>Noch wenig getestet, Rückmeldungen willkommen.</small></div>
+   </div>
+   <p class="sub" style="margin-top:14px" id="mehr"></p>
+  </section>
 
- <section>
-  <h2>Was SimpleVNA kann</h2>
-  <ul class="fein">
-   <li>Antennen messen: ROS/SWR, Impedanz, Resonanz</li>
-   <li>Abstimmhilfe mit Piepton und großer ROS-Anzeige</li>
-   <li>Kalibrieren Schritt für Schritt erklärt</li>
-   <li>Bau-Assistent für Mantelwellensperre, Unun, EFHW und Filter</li>
-   <li>Bilder und Messdaten speichern (PNG, JPG, Touchstone)</li>
-   <li>Läuft mit vielen VNAs: LiteVNA, NanoVNA-F, SV4401A und weitere</li>
-   <li>Firmware des LiteVNA 64 erneuern, auch auf Deutsch</li>
-   <li>Erklärungen für Einsteiger statt Fachchinesisch</li>
-   <li>Aktualisiert sich selbst, auf jedem System</li>
-  </ul>
- </section>
+  <section id="funktionen">
+   <h2>Was <span>SimpleVNA</span> kann</h2>
+   <p class="sub">Auch wenn du noch nie eine Antenne gemessen hast.</p>
 
- <section>
-  <h2>Häufige Fragen</h2>
-  <details><summary>Was brauche ich dafür?</summary><p>Einen VNA (zum Beispiel Zeenko LiteVNA, NanoVNA-F oder Sysjoint SV4401A), ein USB-Kabel und einen Computer mit Windows, Linux, Raspberry Pi 4/5 (64 Bit) oder einem Mac mit Apple-Chip.</p></details>
-  <details><summary>Was kostet SimpleVNA?</summary><p>Nichts. Es ist ein privates Hobbyprojekt, freie Software mit offenem Quelltext (GPL).</p></details>
-  <details><summary>Welche VNAs funktionieren?</summary><p>Der Zeenko LiteVNA 64 ist vollständig geprüft. Viele weitere Geräte der NanoVNA-Familie (zum Beispiel LiteVNA 67, NanoVNA-F V2, Sysjoint SV4401A) sind eingebaut und laufen als <span class="beta">Beta</span>: Sie werden meist erkannt und können gemessen werden, sind aber noch wenig getestet. Bei unsicherer Erkennung wählst du dein Gerät selbst aus. Die Firmware-Funktion gibt es nur für den LiteVNA 64.</p></details>
-  <details><summary>Wie bekomme ich neue Versionen?</summary><p>Das Programm meldet sich selbst, lädt die neue Version herunter und installiert sie. Auf Linux fragt es dafür einmal nach deinem Passwort.</p></details>
-  <details><summary>Wo melde ich Fehler oder Wünsche?</summary><p>Direkt im Programm über „Rückmeldung“ oder per E-Mail an <a href="mailto:simplevna@do1anb.de">simplevna@do1anb.de</a>.</p></details>
- </section>
-</main>
+   <div class="zeile">
+    <div class="text"><h3>Antenne abgleichen</h3><p>Band wählen, „Messen“ drücken. Du siehst die Kurve und liest in einfachen Worten, ob du senden kannst und ob die Antenne länger oder kürzer werden muss.</p><p>Mit Piepton zum Abstimmen, wenn du den Bildschirm gerade nicht anschauen kannst.</p></div>
+    <div class="shot"><img src="bilder/antenne.png" alt="Antenne abgleichen" loading="lazy" width="2100" height="1560"></div>
+   </div>
 
-<footer>
- <div class="wrap">
+   <div class="zeile um">
+    <div class="text"><h3>Kabel prüfen</h3><p>SimpleVNA zeigt, wie lang dein Kabel ist, wo es einen Knick oder Bruch hat und wie viel Signal unterwegs verloren geht.</p></div>
+    <div class="shot"><img src="bilder/kabel.png" alt="Kabel prüfen" loading="lazy" width="2100" height="1560"></div>
+   </div>
+
+   <div class="zeile">
+    <div class="text"><h3>Kalibrieren Schritt für Schritt</h3><p>Jeder Handgriff wird erklärt, mit Bild und in Reihenfolge. Das Programm sagt dir auch, wenn die Kalibrierung nicht mehr passt.</p></div>
+    <div class="shot"><img src="bilder/kalibrieren.png" alt="Kalibrieren" loading="lazy" width="2100" height="1560"></div>
+   </div>
+
+   <ul class="fein" style="margin-top:30px">
+    <li>ROS/SWR, Impedanz und Resonanz</li>
+    <li>Bau-Assistent für Mantelwellensperre, Unun, EFHW und Filter</li>
+    <li>Bilder und Messdaten speichern (PNG, JPG, Touchstone)</li>
+    <li>Läuft mit vielen VNAs: LiteVNA, NanoVNA-F, SV4401A und weitere</li>
+    <li>Firmware des LiteVNA 64 erneuern, auf Deutsch</li>
+    <li>Aktualisiert sich selbst, auf jedem System</li>
+   </ul>
+  </section>
+
+  <section id="fragen">
+   <h2>Häufige <span>Fragen</span></h2>
+   <details><summary>Was brauche ich dafür?</summary><p>Einen VNA (zum Beispiel Zeenko LiteVNA, NanoVNA-F oder Sysjoint SV4401A), ein USB-Kabel und einen Computer mit Windows, Linux, Raspberry Pi 4/5 (64 Bit) oder einem Mac mit Apple-Chip.</p></details>
+   <details><summary>Was kostet SimpleVNA?</summary><p>Nichts. Es ist ein privates Hobbyprojekt, freie Software mit offenem Quelltext (GPL).</p></details>
+   <details><summary>Welche VNAs funktionieren?</summary><p>Der Zeenko LiteVNA 64 ist vollständig geprüft. Viele weitere Geräte der NanoVNA-Familie (zum Beispiel LiteVNA 67, NanoVNA-F V2, Sysjoint SV4401A) sind eingebaut und laufen als <span class="beta">Beta</span>: Sie werden meist erkannt und können gemessen werden, sind aber noch wenig getestet. Bei unsicherer Erkennung wählst du dein Gerät selbst aus. Die Firmware-Funktion gibt es nur für den LiteVNA 64.</p></details>
+   <details><summary>Wie bekomme ich neue Versionen?</summary><p>Das Programm meldet sich selbst, lädt die neue Version herunter und installiert sie. Auf Linux fragt es dafür einmal nach deinem Passwort.</p></details>
+   <details><summary>Wo melde ich Fehler oder Wünsche?</summary><p>Direkt im Programm über „Feedback senden“ oder per E-Mail an <a href="mailto:simplevna@do1anb.de">simplevna@do1anb.de</a>.</p></details>
+  </section>
+ </main>
+
+ <footer>
   SimpleVNA · früher „Easy-VNA“ · ein Hobbyprojekt von DO1ANB, 73!<br>
   <a href="https://github.com/zentrog/SimpleVNA">Quelltext und alle Versionen auf GitHub</a> ·
   <a href="https://github.com/zentrog/SimpleVNA/blob/main/docs/DATENSCHUTZ.md">Datenschutz</a>
- </div>
-</footer>
+ </footer>
+</div>
 
 <script>
 const API = "https://api.github.com/repos/zentrog/SimpleVNA/releases/latest";
@@ -149,7 +174,7 @@ function erkenne(){
   const find = s => { for(const re of s.res){ const a=assets.find(x=>re.test(x.name)); if(a) return a; } return null; };
   for(const id in SYS){
     const a=find(SYS[id]), k=document.getElementById("k-"+id);
-    if(a){ const l=k.querySelector("a.dl"); l.href=a.browser_download_url; }
+    if(a){ k.querySelector("a.dl").href=a.browser_download_url; }
   }
   const mehr=document.getElementById("mehr");
   const tars=assets.filter(a=>/\.tar\.gz$/i.test(a.name));
@@ -163,7 +188,6 @@ function erkenne(){
     document.getElementById("k-"+id).classList.add("aktiv");
   } else if(id==="mobil"){
     e.textContent="Du bist auf einem Handy. SimpleVNA läuft auf einem Computer: Windows, Linux, Raspberry Pi oder Mac.";
-    knopf.style.display="none";
   }
 })();
 </script>
