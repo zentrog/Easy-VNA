@@ -70,6 +70,49 @@ def main(binfile):
     with tarfile.open(target, "w:gz") as tar:
         tar.add(stage / "SimpleVNA", arcname="SimpleVNA")
     print(target.name, target.stat().st_size)
+    build_deb(version, app, out)
+
+
+def build_deb(version, app, out):
+    """Baut aus dem fertigen Programmordner ein .deb: Doppelklick installiert (Menue, USB-Regel, Bibliotheken)."""
+    arch = {"x86_64": "amd64", "aarch64": "arm64"}[platform.machine()]
+    root = BUILD / f"deb-{version}"
+    shutil.rmtree(root, ignore_errors=True)
+    shutil.copytree(app, root / "opt" / "simplevna", symlinks=True)
+    (root / "usr/bin").mkdir(parents=True)
+    (root / "usr/bin/simplevna").symlink_to("/opt/simplevna/SimpleVNA")
+    for d in ("usr/share/applications", "usr/share/icons/hicolor/256x256/apps", "usr/share/doc/simplevna", "lib/udev/rules.d"):
+        (root / d).mkdir(parents=True)
+    shutil.copy2(BUILD / "art" / "easyvna.png", root / "usr/share/icons/hicolor/256x256/apps/simplevna.png")
+    shutil.copy2(BUILD / "linux" / "60-easyvna.rules", root / "lib/udev/rules.d/60-easyvna.rules")
+    shutil.copytree(ROOT / "lizenzen", root / "usr/share/doc/simplevna/lizenzen")
+    shutil.copy2(ROOT / "LIZENZEN.md", root / "usr/share/doc/simplevna/SimpleVNA-LIZENZEN.md")
+    shutil.copy2(ROOT / "HERKUNFT.md", root / "usr/share/doc/simplevna/HERKUNFT-UND-LIZENZEN.md")
+    (root / "usr/share/applications/simplevna.desktop").write_text(
+        "[Desktop Entry]\nType=Application\nName=SimpleVNA\nComment=Antennen messen mit dem LiteVNA 64\n"
+        "Exec=/opt/simplevna/SimpleVNA\nIcon=simplevna\nTerminal=false\nCategories=Science;Electronics;\n", "utf-8")
+    size = sum(f.stat().st_size for f in (root / "opt").rglob("*") if f.is_file()) // 1024
+    (root / "DEBIAN").mkdir()
+    (root / "DEBIAN/control").write_text(
+        f"Package: simplevna\nVersion: {version}\nSection: hamradio\nPriority: optional\nArchitecture: {arch}\n"
+        f"Installed-Size: {size}\nMaintainer: SimpleVNA <simplevna@do1anb.de>\n"
+        "Depends: libxcb-cursor0, libxcb-icccm4, libxcb-image0, libxcb-keysyms1, libxcb-render-util0, libxcb-xkb1, "
+        "libxkbcommon-x11-0, libegl1, libgl1\n"
+        "Description: SimpleVNA - einfach messen mit dem Zeenko LiteVNA 64\n"
+        " Deutsches Messprogramm fuer den LiteVNA 64: Antennen messen, abstimmen und die Firmware erneuern.\n", "utf-8")
+    post = ("#!/bin/sh\nset -e\n"
+            "udevadm control --reload-rules 2>/dev/null || true\n"
+            "udevadm trigger --subsystem-match=tty 2>/dev/null || true\n"
+            "update-desktop-database -q 2>/dev/null || true\n"
+            "gtk-update-icon-cache -q /usr/share/icons/hicolor 2>/dev/null || true\nexit 0\n")
+    for name in ("postinst", "postrm"):
+        (root / "DEBIAN" / name).write_text(post, "utf-8")
+        (root / "DEBIAN" / name).chmod(0o755)
+    for d in [root] + [p for p in root.rglob("*") if p.is_dir()]:
+        d.chmod(0o755)
+    target = out / f"SimpleVNA-{version}-Linux-{arch}.deb"
+    run("dpkg-deb", "--root-owner-group", "-Zxz", "-b", root, target)
+    print(target.name, target.stat().st_size)
 
 
 if __name__ == "__main__":

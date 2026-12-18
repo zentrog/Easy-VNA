@@ -21,6 +21,8 @@ API = f"https://api.github.com/repos/{meta.REPO}/releases/latest"
 PREFIX = f"https://github.com/{meta.REPO}/releases/download/"
 SETUP = re.compile(r"(?:SimpleVNA|Easy-VNA)-Setup-(\d+(?:\.\d+)+)\.exe")  # alter Name fuer Fassungen bis 1.10
 MAC = re.compile(r"SimpleVNA-(\d+(?:\.\d+)+)-macOS-arm64\.zip")
+DEB = re.compile(r"SimpleVNA-(\d+(?:\.\d+)+)-Linux-(amd64|arm64)\.deb")  # Debian/Ubuntu/Mint/Raspberry Pi OS
+DEB_ORDNER = Path("/opt/simplevna")
 LINUX = re.compile(r"SimpleVNA-(\d+(?:\.\d+)+)-Linux-(x86_64|aarch64)\.tar\.gz")
 FIRMWARE = re.compile(r"(?:SimpleVNA|EasyVNA)_LiteVNA64-V(\d+(?:\.\d+)+)-DE\.bin")
 
@@ -55,6 +57,13 @@ def parse(release):
     if sys.platform.startswith("linux"):  # unter Linux ist das Paket fuer diesen Rechner das "Programm"
         out["setup"] = None
         mine = machine()
+        if from_deb():  # per .deb installiert: das passende .deb ist das Programm
+            deb_arch = {"x86_64": "amd64", "aarch64": "arm64"}.get(mine)
+            for name in assets:
+                m = DEB.fullmatch(name)
+                if m and m.group(2) == deb_arch and (out["setup"] is None or newer(m.group(1), out["setup"][0])):
+                    out["setup"] = (m.group(1), name)
+            return out
         for name in assets:
             m = LINUX.fullmatch(name)
             if m and m.group(2) == mine and (out["setup"] is None or newer(m.group(1), out["setup"][0])):
@@ -81,6 +90,33 @@ def program_folder():
         return None
     folder = Path(sys.executable).resolve().parent
     return folder if (folder / "SimpleVNA").exists() and (folder / "_internal").is_dir() else None
+
+
+def from_deb():
+    """Laeuft das Programm aus einer .deb-Installation (/opt/simplevna)?"""
+    return bool(sys.platform.startswith("linux") and program_folder() == DEB_ORDNER)
+
+
+def can_update_deb():
+    return bool(from_deb() and shutil.which("pkexec") and shutil.which("apt-get"))
+
+
+def install_deb(package):
+    """Neues .deb (Pruefsumme schon verglichen) mit grafischer Passwortabfrage (pkexec) installieren.
+    Gibt den Pfad des Programms zurueck. Bei Abbruch oder Fehler bleibt die alte Fassung."""
+    if not can_update_deb():
+        raise IOError("Das Programm kann sich hier nicht selbst aktualisieren.")
+    package = Path(package).resolve()
+    try:
+        r = subprocess.run(["pkexec", "env", "DEBIAN_FRONTEND=noninteractive", "apt-get", "install", "-y",
+                            "--allow-downgrades", str(package)], capture_output=True, text=True, timeout=900)
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise IOError(f"Die Installation konnte nicht gestartet werden: {exc}")
+    if r.returncode in (126, 127):
+        raise IOError("Die Passwortabfrage wurde abgebrochen. Die alte Fassung bleibt.")
+    if r.returncode != 0:
+        raise IOError("Die Installation ist fehlgeschlagen. Die alte Fassung bleibt.")
+    return DEB_ORDNER / "SimpleVNA"
 
 
 def mac_bundle():
