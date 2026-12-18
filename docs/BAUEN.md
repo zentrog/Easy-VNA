@@ -65,3 +65,24 @@ gemeinsamer `SHA256SUMS.txt`. Vor dem Release wird das Linux-Paket am Linux-Rech
 
 Versionsnummer in `pc/src/easyvna/meta.py`, `pc/easy-vna-build/easyvna.iss` und `version.txt` setzen, bauen,
 dann ein Release mit dem Tag `vX.Y` anlegen und alle Dateien aus `ausgabe/` anhängen.
+
+## Regel: die Download-Seite mitpflegen
+
+Die Download-Seite (`docs/index.html`, online unter https://zentrog.github.io/SimpleVNA/) ist das Gesicht des Projekts
+und muss bei **jeder** Veroeffentlichung mitgepflegt werden, genauso wie README und CHANGELOG.
+
+Was von allein stimmt: Die Download-Knoepfe holen sich die neueste Version und die passenden Dateien per GitHub-Schnittstelle.
+Das klappt aber nur, wenn die Dateinamen der Pakete stimmen:
+`SimpleVNA-Setup-<v>.exe`, `SimpleVNA-<v>-Linux-amd64.deb`, `SimpleVNA-<v>-Linux-arm64.deb`,
+`SimpleVNA-<v>-Linux-x86_64.tar.gz`, `SimpleVNA-<v>-Linux-aarch64.tar.gz`, `SimpleVNA-<v>-macOS-arm64.zip`.
+Aendert sich ein Name oder kommt ein System dazu, die Muster im Skript am Ende der Seite (`SYS`) und die Karten anpassen.
+
+Was von Hand nachzuziehen ist (vor jedem Release pruefen):
+1. Screenshots in `docs/bilder/` neu aufnehmen, wenn sich die Oberflaeche sichtbar geaendert hat (und die Versionsnummer darauf stimmt).
+2. Liste "Was SimpleVNA kann" und Texte bei neuen Funktionen ergaenzen.
+3. FAQ "Welche VNAs funktionieren?": neue Geraete eintragen, Beta-Status aendern, wenn ein Geraet bestaetigt ist.
+4. Systemanforderungen und Plattform-Status (Beta/geprueft) wie in README und INSTALLATION.
+5. Nach dem Push 2 bis 5 Minuten warten, dann die Seite im Browser ansehen (Strg+F5). Nicht mehrfach schnell hintereinander pushen,
+   sonst bricht GitHub fruehere Bauläufe ab. `docs/.nojekyll` muss bleiben.
+
+Beginnerfreundlich bleiben: keine Fachbegriffe ohne Erklaerung, auf einer Webseite wird nur geklickt (nicht "doppelklicken").
