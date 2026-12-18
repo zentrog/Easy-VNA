@@ -4,15 +4,22 @@ Es wird nur die Liste der Veroeffentlichungen abgefragt. Nichts wird ohne Klick 
 """
 import hashlib
 import json
+import os
+import platform
 import re
+import shutil
+import sys
+import tarfile
 import urllib.error
 import urllib.request
+from pathlib import Path
 
 from . import core, meta
 
 API = f"https://api.github.com/repos/{meta.REPO}/releases/latest"
 PREFIX = f"https://github.com/{meta.REPO}/releases/download/"
 SETUP = re.compile(r"(?:SimpleVNA|Easy-VNA)-Setup-(\d+(?:\.\d+)+)\.exe")  # alter Name fuer Fassungen bis 1.10
+LINUX = re.compile(r"SimpleVNA-(\d+(?:\.\d+)+)-Linux-(x86_64|aarch64)\.tar\.gz")
 FIRMWARE = re.compile(r"(?:SimpleVNA|EasyVNA)_LiteVNA64-V(\d+(?:\.\d+)+)-DE\.bin")
 
 
@@ -43,7 +50,72 @@ def parse(release):
             if m and (out[key] is None or newer(m.group(1), out[key][0])
                       or (m.group(1) == out[key][0] and name.startswith("SimpleVNA"))):
                 out[key] = (m.group(1), name)
+    if sys.platform.startswith("linux"):  # unter Linux ist das Paket fuer diesen Rechner das "Programm"
+        out["setup"] = None
+        mine = machine()
+        for name in assets:
+            m = LINUX.fullmatch(name)
+            if m and m.group(2) == mine and (out["setup"] is None or newer(m.group(1), out["setup"][0])):
+                out["setup"] = (m.group(1), name)
     return out
+
+
+def machine():
+    """Bauart dieses Rechners, wie sie im Paketnamen steht (x86_64 oder aarch64)."""
+    m = platform.machine().lower()
+    return {"amd64": "x86_64", "x86_64": "x86_64", "arm64": "aarch64", "aarch64": "aarch64"}.get(m, m)
+
+
+def program_folder():
+    """Ordner des laufenden, gepackten Programms (nur unter Linux im Paket sinnvoll); sonst None."""
+    if not getattr(sys, "frozen", False):
+        return None
+    folder = Path(sys.executable).resolve().parent
+    return folder if (folder / "SimpleVNA").exists() and (folder / "_internal").is_dir() else None
+
+
+def can_update_linux():
+    """Kann sich das Programm selbst ersetzen? Nur im Paketordner, in den der Nutzer schreiben darf."""
+    folder = program_folder()
+    return bool(sys.platform.startswith("linux") and folder and os.access(folder, os.W_OK)
+                and os.access(folder.parent, os.W_OK))
+
+
+def install_linux(archive):
+    """Paket (tar.gz, schon per Pruefsumme geprueft) neben den Programmordner entpacken und austauschen.
+    Gibt den Pfad des neuen Programms zurueck. Bei einem Fehler bleibt die alte Fassung unveraendert."""
+    folder = program_folder()
+    if folder is None or not can_update_linux():
+        raise IOError("Das Programm kann sich hier nicht selbst aktualisieren.")
+    parent = folder.parent
+    new = parent / (folder.name + ".neu")
+    old = parent / (folder.name + ".alt")
+    for p in (new, old):
+        shutil.rmtree(p, ignore_errors=True)
+    tmp = parent / (folder.name + ".entpackt")
+    shutil.rmtree(tmp, ignore_errors=True)
+    tmp.mkdir()
+    try:
+        with tarfile.open(archive, "r:gz") as tar:
+            tar.extractall(tmp, filter="data")  # verweigert Pfade ausserhalb und gefaehrliche Eintraege
+        tops = [p for p in tmp.iterdir() if p.is_dir()]
+        if len(tops) != 1 or not (tops[0] / "SimpleVNA").is_file() or not (tops[0] / "_internal").is_dir():
+            raise IOError("Das Paket sieht nicht wie SimpleVNA aus. Die alte Fassung bleibt.")
+        tops[0].rename(new)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    try:
+        folder.rename(old)
+        try:
+            new.rename(folder)
+        except OSError:
+            old.rename(folder)  # zurueck zur alten Fassung
+            raise
+    except OSError as exc:
+        shutil.rmtree(new, ignore_errors=True)
+        raise IOError(f"Die neue Fassung konnte nicht eingesetzt werden: {exc}")
+    shutil.rmtree(old, ignore_errors=True)
+    return folder / "SimpleVNA"
 
 
 def check():

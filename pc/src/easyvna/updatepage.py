@@ -11,7 +11,8 @@ from . import core, flasher, meta, update
 from .pages import _scroll
 from .widgets import button, label
 
-WINDOWS = sys.platform == "win32"  # nur dort installiert sich das Programm selbst neu
+WINDOWS = sys.platform == "win32"
+SELBST = WINDOWS or update.can_update_linux()  # Windows und Linux (im Paket) installieren sich selbst neu
 
 
 def bundled_firmware():
@@ -70,7 +71,7 @@ class UpdatePage(QtWidgets.QScrollArea):
         box.addWidget(self.auto)
         row = QtWidgets.QHBoxLayout()
         self.btn_check = button("Jetzt suchen", lambda: self.check(False))
-        self.btn_setup = button("Programm aktualisieren" if WINDOWS else "Neue Version herunterladen",
+        self.btn_setup = button("Programm aktualisieren" if SELBST else "Neue Version herunterladen",
                                 self.update_program)
         row.addWidget(self.btn_check)
         row.addWidget(self.btn_setup)
@@ -149,10 +150,10 @@ class UpdatePage(QtWidgets.QScrollArea):
         fw = self.firmware_choice()
         if setup and update.newer(setup[0], meta.VERSION) and ("programm", setup[0]) not in self.told:
             self.told.add(("programm", setup[0]))
-            text = ("Jetzt aktualisieren? Das Programm startet danach von selbst neu." if WINDOWS else
+            text = ("Jetzt aktualisieren? Das Programm startet danach von selbst neu." if SELBST else
                     "Die Download-Seite öffnet sich im Browser.")
             if self.ask(f"SimpleVNA {setup[0]} ist verfügbar (du hast {meta.VERSION}).\n\n{text}",
-                        "Jetzt aktualisieren" if WINDOWS else "Zur Download-Seite"):
+                        "Jetzt aktualisieren" if SELBST else "Zur Download-Seite"):
                 self.update_program(asked=True)
         elif fw and self.device_fw[:1].isdigit() and update.newer(fw[0], self.device_fw) \
                 and ("firmware", fw[0]) not in self.told:
@@ -263,7 +264,7 @@ class UpdatePage(QtWidgets.QScrollArea):
         release = self.release
         name = release["setup"][1]
         self.told.add(("programm", release["setup"][0]))
-        if not WINDOWS:  # Linux und macOS: Paket von Hand laden
+        if not SELBST:  # macOS und Linux ausserhalb des Pakets: Paket von Hand laden
             QtGui.QDesktopServices.openUrl(QtCore.QUrl(f"https://github.com/{meta.REPO}/releases/latest"))
             return
         if not asked and QtWidgets.QMessageBox.question(
@@ -276,6 +277,14 @@ class UpdatePage(QtWidgets.QScrollArea):
                 self.status.setText(str(error))
                 return
             # Pruefsumme wurde verglichen. Ohne Rueckfragen drueberinstallieren, das Setup startet neu.
+            if not WINDOWS:  # Linux: Paket austauschen und neu starten
+                try:
+                    exe = update.install_linux(path)
+                except (IOError, OSError) as exc:
+                    self.status.setText(str(exc))
+                    return
+                self.app.device.close()
+                os.execv(str(exe), [str(exe)])
             os.startfile(path, arguments="/SILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /NEUSTART=1")
             QtWidgets.QApplication.instance().quit()
 
