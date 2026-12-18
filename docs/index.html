@@ -67,6 +67,11 @@
  .zeile h3{font-size:1.45rem;margin:0 0 8px;color:var(--acc)}
  .zeile p{margin:0 0 10px;color:var(--text)}
  .zeile .shot{margin:0}
+ .geraet{margin:44px 0 10px}
+ .geraet h3{font-size:1.45rem;margin:0 0 8px;color:var(--acc)}
+ .geraet p{color:var(--mut);max-width:720px}
+ .reihe{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-top:16px}
+ .reihe img{width:100%;height:auto;border-radius:12px;border:1px solid var(--line);box-shadow:0 10px 30px #000a}
  ul.fein{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:10px 24px}
  ul.fein li::before{content:"✓ ";color:var(--acc);font-weight:700}
  details{background:var(--card);border-radius:12px;padding:12px 18px;margin:10px 0;border:1px solid var(--line)}
@@ -123,6 +128,17 @@
    <div class="zeile">
     <div class="text"><h3>Kalibrieren Schritt für Schritt</h3><p>Jeder Handgriff wird erklärt, mit Bild und in Reihenfolge. Das Programm sagt dir auch, wenn die Kalibrierung nicht mehr passt.</p></div>
     <div class="shot"><img src="bilder/kalibrieren.png" alt="Kalibrieren" loading="lazy" width="2100" height="1560"></div>
+   </div>
+
+   <div class="geraet">
+    <h3>Auch das Gerät spricht Deutsch</h3>
+    <p>Mit der SimpleVNA-Firmware für den LiteVNA 64 bekommt auch der Bildschirm am Gerät deutsche Menüs, Hilfetexte und eine Messung ohne PC. Die Bilder sind echte Aufnahmen vom Gerät.</p>
+    <div class="reihe">
+     <img src="bilder/geraet-menue.png" alt="Hauptmenü am Gerät" loading="lazy" width="320" height="480">
+     <img src="bilder/geraet-multiband.png" alt="Multiband-Scan am Gerät" loading="lazy" width="320" height="480">
+     <img src="bilder/geraet-kabel.png" alt="Kabelprüfung am Gerät" loading="lazy" width="320" height="480">
+     <img src="bilder/geraet-smith.png" alt="Smith-Diagramm am Gerät" loading="lazy" width="320" height="480">
+    </div>
    </div>
 
    <ul class="fein" style="margin-top:30px">
