@@ -75,7 +75,7 @@ extern uint32_t capture_cycles, capture_seq, capture_retries;   /* of the last c
 /* The capture's timing revision: raw phases differ between revisions, so a
  * calibration made under another one is refused. 1: stages 21-23 (a
  * conversion lost at each segment boundary); 2: stage 24 on (none). */
-#define CAPTURE_REV 2
+#define CAPTURE_REV 3
 float vbat_volts(void);
 void vna_adc_init(void);
 uint16_t adc_single(int ch);              /* e.g. 9 = PB1, the jog ladder */

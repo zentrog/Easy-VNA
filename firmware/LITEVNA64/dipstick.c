@@ -129,6 +129,7 @@ float dt_port_z(void);
 // What is kept in flash (in the area AetherVNA sets aside for saved data)
 //------------------------------------------------------------------------------
 #define LV_MAGIC       0x564C5444u                  // "DTLV"
+#define LV_CALMAGIC    0x324C5444u                  // "DTL2": calibrations made since the phase fix (V1.7); older ones are not valid
 #define CONFIG_ADDR    (LV_FLASH_BASE)              // 1 sector
 #define RESULTS_ADDR   (LV_FLASH_BASE + 0x0800u)    // 1 sector: saved results
 #define SLOT_ADDR(i)   (LV_FLASH_BASE + 0x1000u + (uint32_t)(i) * 0x2000u)   // 4 sectors a calibration
@@ -196,13 +197,13 @@ static void config_load(void) {
 static const properties_t *get_properties(int id) {
   if (id < 0 || id >= SAVEAREA_MAX) return NULL;
   const properties_t *p = (const properties_t *)SLOT_ADDR(id);
-  if (p->magic != LV_MAGIC || p->checksum != checksum(p, offsetof(properties_t, checksum))) return NULL;
+  if (p->magic != LV_CALMAGIC || p->checksum != checksum(p, offsetof(properties_t, checksum))) return NULL;
   return p;
 }
 static bool caldata_verify(int id) { return get_properties(id) != NULL; }
 static int caldata_save(int id) {
   if (id < 0 || id >= SAVEAREA_MAX) return -1;
-  current_props.magic = LV_MAGIC;
+  current_props.magic = LV_CALMAGIC;
   current_props.checksum = checksum(&current_props, offsetof(properties_t, checksum));
   return lv_flash_erase(SLOT_ADDR(id), 0x2000) && lv_flash_write(SLOT_ADDR(id), &current_props, sizeof current_props) ? 0 : -1;
 }

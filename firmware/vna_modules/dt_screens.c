@@ -1102,8 +1102,23 @@ static char *fmt_len(char *p, float m, bool feet) {
 }
 
 // Box of every coax type, sitting just above the keys. Same geometry as dt_coax_hit.
+// How many rows fit on the screen at the smallest row height, and which one is first (the list scrolls with the selection)
+static int coax_vis(const dt_model_t *m) {
+  int room = DT_KEYS_Y - 6 - (DT_CABLE_COAX_Y + 4) - 28;
+  int v = room / 22;
+  if (v < 1) v = 1;
+  return m->coax_n < v ? m->coax_n : v;
+}
+static int coax_first(const dt_model_t *m) {
+  int v = coax_vis(m);
+  int s = m->coax_sel - v / 2;
+  if (s > m->coax_n - v) s = m->coax_n - v;
+  if (s < 0) s = 0;
+  return s;
+}
+
 static int coax_box(const dt_model_t *m, int *head, int *row_h, int *bx, int *bw) {
-  int n = m->coax_n < 1 ? 1 : m->coax_n;
+  int n = coax_vis(m) < 1 ? 1 : coax_vis(m);
   int head_h = 28, gap = 6;
   int top_min = DT_CABLE_COAX_Y + 4;             // keep the length card clear of the box
   int room = DT_KEYS_Y - gap - top_min;
@@ -1119,23 +1134,29 @@ static int coax_box(const dt_model_t *m, int *head, int *row_h, int *bx, int *bw
 static void build_coax_sheet(const dt_model_t *m) {
   int head, rh, x, w;
   int top = coax_box(m, &head, &rh, &x, &w);
-  int n = m->coax_n;
+  int n = coax_vis(m), first = coax_first(m);
   int box_h = head + rh * n;
   dt_rect(x, top, w, box_h, T->panel);
   dt_rect(x, top, w, 3, T->accent);              // lip: the box is pushed up off the keys
   dt_frame(x, top, w, box_h, 1, T->border);
   dt_text(x + 14, top + (head - dt_font_bodyb.height) / 2, &dt_font_bodyb, T->accent_text, DT_LEFT, TR("COAX TYPE", "KOAXTYP"));
   dt_text(x + w - 14, top + (head - dt_font_small.height) / 2, &dt_font_small, T->muted, DT_RIGHT, "VF");
+  if (m->coax_n > n) {   // list is longer than the box: show the place in it
+    char pos[16];
+    char *pp = dt_fmt_fixed(pos, (float)(m->coax_sel + 1), 0); pp = cat(pp, " / "); dt_fmt_fixed(pp, (float)m->coax_n, 0);
+    dt_text(x + w / 2, top + (head - dt_font_small.height) / 2, &dt_font_small, T->muted, DT_CENTER, dt_strdup(pos));
+  }
   dt_hline(x + 1, top + head - 1, w - 2, 1, T->rule);
   const dt_font_t *nf = rh >= dt_font_big.height + 2 ? &dt_font_big : &dt_font_bodyb;
   int y = top + head;
-  for (int i = 0; i < n; i++, y += rh) {
+  for (int r = 0; r < n; r++, y += rh) {
+    int i = first + r;
     bool sel = (i == m->coax_sel);
-    int rh_draw = (i + 1 == n) ? rh - 1 : rh;    // leave the box's bottom edge
+    int rh_draw = (r + 1 == n) ? rh - 1 : rh;    // leave the box's bottom edge
     if (sel) {
       dt_rect(x + 1, y, w - 2, rh_draw, T->bg);
       dt_rect(x + 1, y, 5, rh_draw, T->accent);
-    } else if (i + 1 < n)
+    } else if (r + 1 < n)
       dt_hline(x + 14, y + rh - 1, w - 28, 1, T->rule);
     dt_text(x + 16, y + (rh - nf->height) / 2, nf, sel ? T->accent_text : T->text, DT_LEFT, m->coax_name[i]);
     char b[8];
@@ -1148,11 +1169,11 @@ int dt_coax_hit(const dt_model_t *m, int x, int y) {
   if (!m->coax_open || m->coax_n < 1) return -2;
   int head, rh, bx, bw;
   int top = coax_box(m, &head, &rh, &bx, &bw);
-  int bot = top + head + rh * m->coax_n;
+  int bot = top + head + rh * coax_vis(m);
   if (x < bx || x >= bx + bw || y < top || y >= bot) return -2;
   if (y < top + head) return -1;
-  int i = (y - top - head) / rh;
-  return i < m->coax_n ? i : -1;
+  int r = (y - top - head) / rh;
+  return r < coax_vis(m) ? coax_first(m) + r : -1;
 }
 
 // 1 2 3 / 4 5 6 / 7 8 9 / backspace 0 OK. The "0." in the box cannot be edited.
@@ -1211,7 +1232,7 @@ static void build_cable(const dt_model_t *m) {
   highlight(y, h, T->accent);
   dt_text(18, y + 8, &dt_font_small, T->muted, DT_LEFT, shorted ? TR("DISTANCE TO SHORT", "ABSTAND ZUM KURZSCHLUSS") : TR("LENGTH", "L\210NGE"));
   if (m->cab_busy) dt_text(18, y + 34, &dt_font_big, T->accent_text, DT_LEFT, TR("Measuring...", "Messung..."));
-  else if (ok && !alias) {
+  else if (ok && !alias && m->cab_len >= 0.02f) {
     float v = m->cab_feet ? m->cab_len * 3.28084f : m->cab_len;
     dt_fmt_fixed(b1, v, v < 10 ? 2 : 1);
     int w = dt_text_width(&dt_font_huge, b1);
@@ -1221,13 +1242,13 @@ static void build_cable(const dt_model_t *m) {
     dt_text(DT_W - 14, y + 66, &dt_font_body, T->muted, DT_RIGHT, dt_strdup(b2));
     dt_text(DT_W - 14, y + 26, &dt_font_big, shorted ? T->warn : T->good, DT_RIGHT, shorted ? TR("SHORT", "KURZSCHL.") : TR("OPEN END", "OFFEN"));
   } else
-    dt_text(18, y + 40, &dt_font_big, T->muted, DT_LEFT, m->cab_flags ? (alias ? TR("Too long", "Zu lang") : TR("Far end loaded", "Ende belastet")) : "-");
+    dt_text(18, y + 40, &dt_font_big, T->muted, DT_LEFT, m->cab_flags ? (alias ? TR("Too long", "Zu lang") : ok ? TR("No cable end found", "Kein Kabelende gefunden") : TR("Far end loaded", "Ende belastet")) : "-");
   y += h;
   if (m->coax_open) { build_coax_sheet(m); soft_keys(m); return; }
   int rh = DT_CHECK_ROW_H;
   char *p = cat(b1, m->cab_coax); p = cat(p, "  VF "); dt_fmt_fixed(p, m->cab_vf, 2);
   row(y, rh, TR("COAX", "KOAX"), dt_strdup(b1), T->accent_text); y += rh;
-  row(y, rh, TR("FAR END", "FERNES ENDE"), !ok ? "-" : shorted ? TR("short: a fault?", "Kurzschluss: Fehler?") : TR("open", "offen"), shorted ? T->warn : T->text); y += rh;
+  row(y, rh, TR("FAR END", "FERNES ENDE"), !ok ? "-" : m->cab_len < 0.02f ? TR("leave open, not port 2", "offen lassen, nicht Port 2") : shorted ? TR("short: a fault?", "Kurzschluss: Fehler?") : TR("open", "offen"), shorted ? T->warn : T->text); y += rh;
   // Loss on the band in use, then the other side (146 MHz for an HF band, 28 MHz
   // for a VHF/UHF one); TABLE lists every band
   bool loss_ok = m->cab_flags && !(m->cab_flags & 0x04);

@@ -8,7 +8,7 @@ on:
     inputs:
       firmware_tag:
         description: "Release-Tag, aus dem die fertige Firmware (.bin und SHA256SUMS.txt) geholt wird"
-        default: "v1.11"
+        default: "v1.13"
         required: true
   push:  # nur auf dem Testzweig, damit sich der Ablauf vor dem Zusammenfuehren erproben laesst
     branches: [pakete-test]
@@ -42,7 +42,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir fw
-          gh release download "${{ inputs.firmware_tag || 'v1.11' }}" --repo "${{ github.repository }}" \
+          gh release download "${{ inputs.firmware_tag || 'v1.13' }}" --repo "${{ github.repository }}" \
             --dir fw --pattern 'SimpleVNA_LiteVNA64-V*-DE.bin' --pattern SHA256SUMS.txt
           ls -l fw
       - name: Paket bauen und pruefen

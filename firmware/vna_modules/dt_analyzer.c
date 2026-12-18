@@ -478,8 +478,8 @@ void dt_cable_analyze(dt_cable_t *c, freq_t f_lo, freq_t f_hi) {
   if (maxstep > 0.75f * VNA_PI) c->flags |= DT_CABLE_ALIAS;
   float e = dt_wrap(icpt);
   if (e > VNA_PI / 2 || e < -VNA_PI / 2) c->flags |= DT_CABLE_SHORT;
-  c->delay = -slope / (2 * VNA_PI) * 1e-6f;          // seconds, round trip
-  if (c->delay < 0) c->delay = 0;
+  c->delay = slope / (2 * VNA_PI) * 1e-6f;           // seconds, round trip
+  if (c->delay < 0) c->delay = -c->delay;            // the sign of the phase slope depends on the hardware layer; only its size is the length
   c->f_lo = f_lo; c->f_hi = f_hi;
   c->loss_lo = dt_loss_at(f_lo);
   c->loss_hi = dt_loss_at(f_hi);

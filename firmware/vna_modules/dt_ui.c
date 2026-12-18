@@ -68,6 +68,8 @@ static uint8_t ck_edit, ck_set;  // UP/DOWN change the row; the clock has been s
 static const struct { const char *name; float vf; } dt_coax[] = {
   {"RG-58", 0.66f}, {"RG-8X", 0.78f}, {"RG-213", 0.66f}, {"LMR-240", 0.84f},
   {"LMR-400", 0.85f}, {"RG-174", 0.66f}, {"RG-316", 0.69f}, {"RG-6", 0.85f}, {"RG-59", 0.66f},
+  {"RG-142", 0.69f}, {"RG-179", 0.69f}, {"RG-402", 0.70f}, {"LMR-195", 0.80f}, {"LMR-600", 0.87f},
+  {"Ecoflex 10", 0.85f}, {"Ecoflex 15", 0.86f},   // 16 at most: the saved choice is a 4-bit number
 };
 #define DT_COAX_COUNT ((int)(sizeof dt_coax / sizeof dt_coax[0]))
 #define DT_VF_MIN 30                 // custom velocity factor: 0.30 or more (real coax is about 0.60-0.95)

@@ -503,7 +503,8 @@ int measure_point(int i, uint64_t f)
         aref += c_abs(z[0]);
         service();
     }
-    p->s11 = c_mk(a11.re / avg, a11.im / avg); p->s21 = c_mk(a21.re / avg, a21.im / avg);
+    /* SimpleVNA: the DFT above uses im -= x*cos, which conjugates the phasor, so S11 and S21 came out mirrored (a capacitor looked like a coil). The imaginary part is flipped here once. */
+    p->s11 = c_mk(a11.re / avg, -a11.im / avg); p->s21 = c_mk(a21.re / avg, -a21.im / avg);
     p->ref = aref / avg; p->f_tuned = tuned; p->flags = fl;
     return 0;
 }

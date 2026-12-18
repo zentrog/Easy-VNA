@@ -1,8 +1,9 @@
-"""Geraet, Kalibrierung und Auswertung - ohne Oberflaeche."""
+﻿"""Geraet, Kalibrierung und Auswertung - ohne Oberflaeche."""
 
 import json
 import math
 import os
+import re
 import shutil
 import sys
 import time
@@ -54,6 +55,7 @@ CAL_PLANS = {
 }
 
 CHUNK = 201
+PHASE_FIX = False  # True: Firmware ab V1.7 (Phase richtig); aeltere SimpleVNA-Kalibrierungen sind dann ungueltig
 IM_GERAET = False  # True: das Geraet kalibriert selbst (Textgeraete), SimpleVNA rechnet dann nicht noch einmal
 MAX_DATEI = 50_000_000  # Byte; eine groessere Messdatei oeffnen wir nicht
 
@@ -73,6 +75,19 @@ def present():
     from serial.tools import list_ports
     return {p.device: p.serial_number or "" for p in list_ports.comports()
             if (p.vid, p.pid) == (0x04B4, 0x0008)}
+
+
+def usb_liste():
+    """Serielle USB-Geraete mit Kennung als Text fuer Fehlermeldungen (hilft bei \"nicht erkannt\"-Meldungen)."""
+    try:
+        from serial.tools import list_ports
+        zeilen = [f"  {p.device}: {p.vid:04X}:{p.pid:04X} {p.description}" for p in list_ports.comports()
+                  if p.vid is not None and p.pid is not None]
+    except Exception:  # Anzeige ist nur eine Zugabe
+        return ""
+    if not zeilen:
+        return "\n\nAm Rechner ist kein serielles USB-Geraet zu sehen (anderes Kabel oder nur zum Laden?)."
+    return "\n\nGefundene serielle USB-Geraete (VID:PID), bitte bei Meldungen mitschicken:\n" + "\n".join(zeilen)
 
 
 def present_andere():
@@ -137,7 +152,7 @@ class Device:
 
     def connect(self, bestaetigt=False):
         """Verbinden. Geraete der NanoVNA-Familie nur, wenn sicher erkannt oder vom Nutzer bestaetigt."""
-        global IM_GERAET
+        global IM_GERAET, PHASE_FIX
         from NanoVNASaver.Hardware.Hardware import get_interfaces, get_VNA
 
         self.close()
@@ -146,7 +161,7 @@ class Device:
             if present() and sys.platform.startswith("linux"):  # Geraet da, aber keine Rechte
                 raise IOError("LiteVNA gefunden, aber kein Zugriff erlaubt.\nEinmal im Programmordner "
                               "„sudo ./installieren.sh“ ausführen und das Gerät neu einstecken.")
-            raise IOError("Kein VNA gefunden.\nPer USB anschließen und einschalten.")
+            raise IOError("Kein VNA gefunden.\nPer USB anschließen und einschalten." + usb_liste())
         iface = found[0]
         iface.open()
         iface.timeout = 0.05
@@ -158,6 +173,14 @@ class Device:
             self.close()
             raise NeedsConfirm(self.erkennung)
         IM_GERAET = self.text_family
+        if not self.text_family:
+            try:
+                m = re.search(r"SimpleVNA.*?\bV(\d+)\.(\d+)", self.firmware_text())
+            except Exception:
+                m = None
+            PHASE_FIX = bool(m and (int(m.group(1)), int(m.group(2))) >= (1, 7))
+        else:
+            PHASE_FIX = False
 
     def _erkenne(self, port):
         """Geraeteerkennung (nur lesend), siehe geraete.py."""
@@ -489,9 +512,17 @@ class Calibration:
         self.std = dict(self.STD)
         self.note = ""
         self.device = ""  # Seriennummer des Geraets, mit dem gemessen wurde
+        self.phase_neu = PHASE_FIX  # mit der korrigierten Phase (Firmware ab V1.7) gemessen
+
+    @property
+    def phase_alt(self):
+        """Kalibrierung stammt aus der Zeit vor der Phasenkorrektur und passt nicht zur neuen Firmware."""
+        return self.freq is not None and PHASE_FIX and not self.phase_neu
 
     @property
     def valid(self):
+        if self.phase_alt:
+            return False
         if self.freq is None or len(self.freq) < 2 or not np.all(np.diff(self.freq) > 0):
             return False
         need = [self.open, self.short, self.load]
@@ -574,7 +605,8 @@ class Calibration:
 
     def save(self, path=None):
         extra = {k: self.std[k] for k in self.std}
-        data = dict(note=np.array(self.note), device=np.array(self.device), **extra,
+        data = dict(note=np.array(self.note), device=np.array(self.device),
+                    phase_neu=np.array(bool(self.phase_neu)), **extra,
                     **{k: getattr(self, k) for k in self.KEYS if getattr(self, k) is not None})
         if path:
             np.savez(path, **data)
@@ -602,6 +634,7 @@ class Calibration:
                 c.note = str(z["note"])
             if "device" in z:
                 c.device = str(z["device"])
+            c.phase_neu = bool(z["phase_neu"]) if "phase_neu" in z else False
         return c.check()
 
     @classmethod

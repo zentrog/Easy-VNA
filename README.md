@@ -15,7 +15,7 @@ SimpleVNA dreht den Spieß um. Du klickst, was du wissen willst, und bekommst ei
 
 Ob Funkamateur, CB-Funker, Bastler oder einfach neugierig: Vorwissen brauchst du nicht. Und wer welches hat, findet den Expertenmodus.
 
-**Läuft heute mit dem LiteVNA 64.** Weitere VNAs sollen folgen, soweit es technisch geht.
+**Läuft heute mit dem LiteVNA 64.** Weitere VNAs sollen folgen, soweit es technisch geht. **Nicht verbindbar** sind Geräte, die über USB kein Messprotokoll anbieten, zum Beispiel der NanoVNA-F V2 mit der DipStick-Firmware (Stand Dezember 2026); dort die Originalfirmware nutzen. Bei „nicht erkannt“ zeigt das Programm jetzt die gefundenen USB-Geräte mit Kennung (VID:PID) an, bitte bei Meldungen mitschicken.
 
 ![Antenne abgleichen](docs/bilder/antenne.png)
 *Die Bilder zeigen Beispieldaten.*

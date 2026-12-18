@@ -1096,7 +1096,10 @@ class Main(QtWidgets.QMainWindow):
 
     def update_status(self):
         ports = "PORT 1 + 2" if self.cal.two_port else "PORT 1"
-        if self.cal.valid and not self.connected:
+        if self.cal.phase_alt:
+            self.cal_state.setText("● Bitte neu kalibrieren (neue Firmware)")
+            self.cal_state.setStyleSheet(f"color:{T.warn};")
+        elif self.cal.valid and not self.connected:
             self.cal_state.setText("● Kalibrierung gespeichert")
             self.cal_state.setStyleSheet(f"color:{T.dim};")
         elif self.cal.valid and self.cal.device and self.cal.device == self.device.serial:
