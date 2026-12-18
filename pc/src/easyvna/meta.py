@@ -1,22 +1,22 @@
 """Name, Fassung und Herkunft des Programms."""
 
-NAME = "Easy-VNA"
-APP = "Easy-VNA PC"
-VERSION = "1.10"
-REPO = "zentrog/Easy-VNA"
-DATE = "17.12.2026"
+NAME = "SimpleVNA"
+APP = "SimpleVNA PC"
+VERSION = "1.11"
+REPO = "zentrog/SimpleVNA"
+DATE = "18.12.2026"
 AUTHOR = "Andreas Bodyn"
 CALL = "DO1ANB"
 MAIL = "andreas.bodyn@gmx.de"
 
 ABOUT = f"""<h3>{APP} {VERSION} ({DATE})</h3>
 <p>Deutsche Bearbeitung und Weiterentwicklung: <b>{AUTHOR}, {CALL}</b><br>{MAIL}</p>
-<p><b>Eigene Version von DO1ANB.</b> Easy-VNA baut auf DipStick auf, kommt aber nicht vom DipStick-Team. Fragen und Fehler
+<p><b>Eigene Version von DO1ANB.</b> SimpleVNA baut auf DipStick auf, kommt aber nicht vom DipStick-Team. Fragen und Fehler
 bitte an mich (Knopf „Feedback senden“), nicht an die Originale.</p>
 <p><b>Grundlage dieses Programms</b></p>
 <ul>
 <li>NanoVNA-Saver, Copyright &copy; 2019, 2020 Rune B. Broberg, Copyright &copy; 2020 ff. NanoVNA-Saver Authors.
-Easy-VNA PC verwendet dessen Geräteansteuerung.<br>https://github.com/NanoVNA-Saver/nanovna-saver</li>
+SimpleVNA PC verwendet dessen Geräteansteuerung.<br>https://github.com/NanoVNA-Saver/nanovna-saver</li>
 </ul>
 <p><b>Grundlage der zugehörigen Geräte-Firmware {NAME}</b></p>
 <ul>

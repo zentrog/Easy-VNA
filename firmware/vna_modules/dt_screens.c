@@ -542,6 +542,52 @@ static int meter_x(float swr, int x0, int w) {
   return x0 + (int)(v * (w - 1));
 }
 
+#ifdef LV_FAST
+// Giant seven-segment digit (0..9, 10 = dash), readable from across the garden
+static void mega_digit(int x, int y, int w, int h, int t, int d, dt_color_t c) {
+  static const uint8_t seg[11] = {0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x6F, 0x40};
+  uint8_t s = seg[d];
+  int half = h / 2;
+  if (s & 0x01) dt_rect(x, y, w, t, c);
+  if (s & 0x02) dt_rect(x + w - t, y, t, half + t / 2, c);
+  if (s & 0x04) dt_rect(x + w - t, y + half - t / 2, t, h - half + t / 2, c);
+  if (s & 0x08) dt_rect(x, y + h - t, w, t, c);
+  if (s & 0x10) dt_rect(x, y + half - t / 2, t, h - half + t / 2, c);
+  if (s & 0x20) dt_rect(x, y, t, half + t / 2, c);
+  if (s & 0x40) dt_rect(x, y + half - t / 2, w, t, c);
+}
+
+static void build_tune_mega(const dt_model_t *m) {
+  char b1[24];
+  bool ok = (m->flags & DTM_VALID) && !(m->flags & DTM_OPEN);
+  dt_color_t c = !ok ? T->muted : m->swr <= 1.5f ? T->good : m->swr <= 2.0f ? T->strong : T->warn;
+  if (!ok || !(m->swr < 99.95f)) strcpy(b1, "-.--");
+  else dt_fmt_fixed(b1, m->swr, m->swr < 9.995f ? 2 : 1);
+  const int dw = 86, dh = 230, t = 24, gap = 12, dot = 22;
+  int width = -gap;
+  for (const char *p = b1; *p; p++) width += (*p == '.' ? dot : dw) + gap;
+  int x = (DT_W - width) / 2, y = 18;
+  for (const char *p = b1; *p; p++) {
+    if (*p == '.') { dt_rect(x, y + dh - dot, dot, dot, c); x += dot + gap; }
+    else { mega_digit(x, y, dw, dh, t, *p == '-' ? 10 : *p - '0', c); x += dw + gap; }
+  }
+  const char *tag = !(m->flags & DTM_VALID) ? TR("Measuring...", "Messung...")
+                    : (m->flags & DTM_OPEN) ? TR("No load", "Keine Last")
+                    : m->swr <= 1.5f ? TR("SWR  GOOD", "SWR  GUT") : m->swr <= 2.0f ? "SWR  OK" : TR("SWR  HIGH", "SWR  HOCH");
+  dt_text(DT_W / 2, 268, &dt_font_title, c, DT_CENTER, tag);
+  dt_fmt_freq(b1, m->tune_f);
+  dt_text(DT_W / 2, 308, &dt_font_big, T->text, DT_CENTER, dt_strdup(b1));
+  int x0 = 8, w = DT_W - 16, by = 340, bh = 90;                 // the big bar
+  dt_rect(x0, by, w, bh, T->panel);
+  if (ok) {
+    dt_rect(x0, by, meter_x(m->swr, x0, w) - x0 + 1, bh, c);
+    if (m->tune_best > 0.0f) dt_vline(meter_x(m->tune_best, x0, w), by - 5, bh + 10, 4, T->strong);
+  }
+  if (m->uncal) dt_text(DT_W / 2, by + bh + 8, &dt_font_bodyb, T->warn, DT_CENTER, TR("NOT CALIBRATED HERE", "HIER NICHT KALIBRIERT"));
+  else dt_text(DT_W / 2, by + bh + 8, &dt_font_small, T->muted, DT_CENTER, TR("Tap: back", "Antippen: zur\207ck"));
+}
+#endif
+
 static void build_tune(const dt_model_t *m) {
   char b1[24];
   int y = DT_STATUS_H, h = 100;
@@ -608,7 +654,11 @@ static void build_tune(const dt_model_t *m) {
   // SWR meter
   y += 8;
   int x0 = 18, w = DT_W - 36, bh = 22;
+#ifdef LV_FAST
+  dt_text(x0, y, &dt_font_small, T->accent_text, DT_LEFT, TR("SWR METER  -  TAP: GIANT", "SWR-ANZEIGE  -  ANTIPPEN: RIESIG"));
+#else
   dt_text(x0, y, &dt_font_small, T->muted, DT_LEFT, TR("SWR METER", "SWR-ANZEIGE"));
+#endif
   y += 20;
   dt_rect(x0, y, w, bh, T->panel);
   if (ok) {
@@ -800,7 +850,7 @@ static void build_about(const dt_model_t *m) {
   status_bar(m);
   dt_rect(18, 44, 60, 60, T->accent);
   dt_text(48, 60, &dt_font_big, T->on_accent, DT_CENTER, "DT");
-  dt_text(92, 42, &dt_font_title, T->strong, DT_LEFT, "Easy-VNA");
+  dt_text(92, 42, &dt_font_title, T->strong, DT_LEFT, "SimpleVNA");
   dt_text(92, 72, &dt_font_body, T->text, DT_LEFT, "Andreas Bodyn  DO1ANB");
   dt_text(92, 92, &dt_font_small, T->muted, DT_LEFT, m->version ? m->version : "");
   dt_text(92, 105, &dt_font_small, T->muted, DT_LEFT, "andreas.bodyn@gmx.de");
@@ -1403,7 +1453,12 @@ void dt_screen_build(const dt_model_t *m) {
     case DT_SCR_CAL_STEP: build_cal_step(m); break;
     case DT_SCR_CAL_DONE: build_cal_done(m); break;
     case DT_SCR_ABOUT:    build_about(m); break;
+#ifdef LV_FAST
+    case DT_SCR_TUNE:     if (m->tune_mega) { build_tune_mega(m); break; }
+                          status_bar(m); build_tune(m); soft_keys(m); break;
+#else
     case DT_SCR_TUNE:     status_bar(m); build_tune(m); soft_keys(m); break;
+#endif
     case DT_SCR_KEYPAD:   status_bar(m); build_keypad(m); soft_keys(m); break;
     case DT_SCR_CHART:    status_bar(m); build_chart(m); break;
     case DT_SCR_CABLE:    status_bar(m); build_cable(m); break;

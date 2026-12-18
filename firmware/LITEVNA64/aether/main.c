@@ -82,11 +82,14 @@ void *memcpy(void *d, const void *s, unsigned n) { uint8_t *p = d; const uint8_t
 
 /* ---- clocks ---- */
 static uint32_t core_hz = 48000000;
-void delay_cycles(uint32_t n) { uint32_t t0 = DWT_CYCCNT; while (DWT_CYCCNT - t0 < n) ; }
+#ifdef LV_FAST
+uint32_t lv_mult = 1;
+#endif
+void delay_cycles(uint32_t n) { n = CYC(n); uint32_t t0 = DWT_CYCCNT; while (DWT_CYCCNT - t0 < n) ; }
 void delay_us(uint32_t us)
 {
-    while (us > 10000) { delay_cycles(core_hz / 100); us -= 10000; wdt_feed(); }
-    delay_cycles(us * (core_hz / 1000000));
+    while (us > 10000) { delay_cycles(48000000 / 100); us -= 10000; wdt_feed(); }
+    delay_cycles(us * 48);
 }
 
 static void clocks_init(void)
@@ -120,11 +123,24 @@ int clock_use_tcxo(void)
     CRM_CTRL &= ~(1u << 24);
     while (CRM_CTRL & (1u << 25)) ;
     uint32_t cfg = CRM_CFG & ~((3u << 29) | (0xFu << 18) | (1u << 17) | (1u << 16) | (1u << 31));
+#ifdef LV_FAST
+    /* PLL = 24 MHz x8 = 192 MHz; APB1 and APB2 /4 stay at 48 MHz, so ADC and SPI keep their clocks */
+    cfg &= ~((7u << 8) | (7u << 11));
+    CRM_CFG = cfg | (1u << 16) | (6u << 18) | (1u << 31) | (5u << 8) | (5u << 11);
+#else
     CRM_CFG = cfg | (1u << 16);
+#endif
     CRM_CTRL |= 1u << 24;
     for (uint32_t t = 0; !(CRM_CTRL & (1u << 25)); t++) { if (t > 2000000) { CRM_CTRL &= ~(1u << 24); return 0; } wdt_feed(); }
+#ifdef LV_FAST
+    CRM_MISC3 |= 3u << 4;                /* step the clock up (needed above 108 MHz) */
+#endif
     CRM_CFG = (CRM_CFG & ~3u) | 2u;
     while (((CRM_CFG >> 2) & 3) != 2) ;
+#ifdef LV_FAST
+    CRM_MISC3 &= ~(3u << 4);
+    core_hz = 192000000; lv_mult = 4;
+#endif
     return 1;
 }
 
@@ -151,6 +167,26 @@ void enter_bootloader(void)
 /* ---- main loop ---- */
 volatile uint32_t ms_ticks;
 static uint32_t last_cyc;
+
+#ifdef LV_FAST
+/* Power saving: only the AHB divider moves (core 192 or 48 MHz). APB1 and APB2 stay
+ * at 48 MHz and the PLL keeps running, so ADC, SPI and USB do not notice. */
+void lv_tempo(int eco)
+{
+    if (!clock_on_tcxo() || (eco ? 1u : 4u) == lv_mult) return;
+    uint32_t cfg = CRM_CFG & ~((0xFu << 4) | (7u << 8) | (7u << 11));
+    if (eco) {
+        CRM_CFG = cfg | (9u << 4);                               /* AHB /4, APB /1 */
+        core_hz = 48000000; lv_mult = 1;
+    } else {
+        CRM_CFG = cfg | (8u << 4) | (4u << 8) | (4u << 11);      /* AHB /2, APB /2 */
+        delay_cycles(48000);
+        CRM_CFG = cfg | (5u << 8) | (5u << 11);                  /* AHB /1, APB /4 */
+        core_hz = 192000000; lv_mult = 4;
+    }
+    last_cyc = DWT_CYCCNT;
+}
+#endif
 static void tick(void)
 {
     uint32_t now = DWT_CYCCNT, per = core_hz / 1000;

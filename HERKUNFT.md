@@ -1,10 +1,10 @@
-# Easy-VNA – Herkunft, Änderungen und Lizenzen
+# SimpleVNA – Herkunft, Änderungen und Lizenzen
 
-Easy-VNA ist eine **geänderte Fassung** freier Software. Geändert von **Andreas Bodyn, DO1ANB**
+SimpleVNA ist eine **geänderte Fassung** freier Software. Geändert von **Andreas Bodyn, DO1ANB**
 (andreas.bodyn@gmx.de), Stand **17. Dezember 2026**.
 
 Die ursprünglichen Autoren haben diese Fassung weder geprüft noch unterstützen sie sie.
-Easy-VNA ist eine eigene Version von DO1ANB auf Basis von DipStick, nicht vom DipStick-Team. Fehler bitte an Andreas Bodyn melden, nicht an die Originale.
+SimpleVNA ist eine eigene Version von DO1ANB auf Basis von DipStick, nicht vom DipStick-Team. Fehler bitte an Andreas Bodyn melden, nicht an die Originale.
 
 ## Grundlage
 
@@ -19,7 +19,7 @@ Easy-VNA ist eine eigene Version von DO1ANB auf Basis von DipStick, nicht vom Di
 | PC-Programm | https://github.com/NanoVNA-Saver/nanovna-saver | © 2019, 2020 Rune B. Broberg; © 2020 ff. NanoVNA-Saver Authors | GPL v3 oder neuer |
 | Bibliotheken | Qt/PySide6, NumPy, SciPy, pyserial, Python | jeweilige Autoren | LGPLv3, BSD, PSF; Details in LIZENZEN.md |
 
-Teile der Originale, die für den LiteVNA 64 und für Easy-VNA PC nicht gebraucht werden, wurden am
+Teile der Originale, die für den LiteVNA 64 und für SimpleVNA PC nicht gebraucht werden, wurden am
 17.12.2026 entfernt (unter anderem ChibiOS, die Firmware anderer Geräte und die Oberfläche von
 NanoVNA-Saver). Die vollständigen Originale stehen unter den oben genannten Adressen.
 
@@ -27,17 +27,17 @@ NanoVNA-Saver). Die vollständigen Originale stehen unter den oben genannten Adr
 
 **Firmware:** deutsche Bildschirmtexte; Start immer im Hauptmenü; Uhr in der Statusleiste; Helligkeit;
 USB-Konsole; Sicherung auf SD-Karte und Dateiexport; Zweitor-Messung; PC-Betrieb (NanoVNA-V2-Protokoll);
-Name Easy-VNA; Info-Bildschirm mit Bearbeiter und Herkunft; Werbebanner des Originals entfernt.
+Name SimpleVNA; Info-Bildschirm mit Bearbeiter und Herkunft; Werbebanner des Originals entfernt.
 Die Spenden- und YouTube-Codes des Originalautors Dude Tested sind erhalten und als seine gekennzeichnet.
 Die Einzelschritte stehen in der Git-Historie.
 
-**PC-Programm Easy-VNA PC:** neue deutsche Oberfläche für Einsteiger und Fortgeschrittene mit Erklärungen,
+**PC-Programm SimpleVNA PC:** neue deutsche Oberfläche für Einsteiger und Fortgeschrittene mit Erklärungen,
 eigene Kalibrierung, Auswertungen und Diagramme. Die Geräteansteuerung stammt aus NanoVNA-Saver,
 dessen dafür gebrauchte Teile unter `pc/src/NanoVNASaver` beiliegen.
 
 ## Lizenz
 
-Easy-VNA steht unter der **GNU General Public License, Version 3 oder neuer** (Ordner `lizenzen`).
+SimpleVNA steht unter der **GNU General Public License, Version 3 oder neuer** (Ordner `lizenzen`).
 Bei Weitergabe sind die Bedingungen der GPLv3 einzuhalten. Zugehörigen Quelltext nach einer zulässigen Methode bereitstellen, Vermerke erhalten und Änderungen mit Datum kennzeichnen. **Es gibt keine Gewährleistung**, soweit das Gesetz das zulässt.
 
 ## Einzelne Komponenten

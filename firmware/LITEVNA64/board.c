@@ -102,7 +102,11 @@ int lv_sd_read(const char *name, void *data, uint32_t len) { return sd_file_read
 void lv_backlight(int percent)
 {
     if (percent >= 100) { REG(0x40007400u) &= ~(1u << 16); pin_out(P_BACKLIGHT, 1); return; }
+#ifdef LV_FAST
+    if (percent < 1) percent = 1;
+#else
     if (percent < 10) percent = 10;
+#endif
     REG(0x4002101Cu) |= 1u << 29;                    /* DAC clock */
     pin_cfg(P_BACKLIGHT, 0x0);                       /* analog */
     REG(0x40007400u) |= 1u << 16;                    /* channel 2 on */

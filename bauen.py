@@ -1,4 +1,4 @@
-"""Baut Easy-VNA: Firmware, Windows-Programm, Installationsprogramm und Pruefsummen.
+"""Baut SimpleVNA: Firmware, Windows-Programm, Installationsprogramm und Pruefsummen.
 
     .venv\\Scripts\\python.exe bauen.py              alles bauen, Ergebnis in ausgabe\\
     .venv\\Scripts\\python.exe bauen.py firmware     nur die Firmware
@@ -15,9 +15,12 @@ ROOT = Path(__file__).resolve().parent
 FW = ROOT / "firmware" / "LITEVNA64"
 BUILD = ROOT / "pc" / "easy-vna-build"
 OUT = ROOT / "ausgabe"
-TOOLCHAIN = r"C:\Program Files (x86)\Arm GNU Toolchain arm-none-eabi\14.2 rel1\bin"
-BASH = r"C:\Program Files\Git\bin\bash.exe"
-ISCC = Path(os.environ["LOCALAPPDATA"]) / "Programs" / "Inno Setup 6" / "ISCC.exe"
+# Werkzeuge: Umgebungsvariable (ARM_TOOLCHAIN, GIT_BASH, ISCC), sonst PATH, sonst der uebliche Ort
+TOOLCHAIN = os.environ.get("ARM_TOOLCHAIN") or ("" if shutil.which("arm-none-eabi-gcc") else
+                                                r"C:\Program Files (x86)\Arm GNU Toolchain arm-none-eabi\14.2 rel1\bin")
+BASH = os.environ.get("GIT_BASH") or r"C:\Program Files\Git\bin\bash.exe"
+ISCC = os.environ.get("ISCC") or shutil.which("ISCC") or str(
+    Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "Inno Setup 6" / "ISCC.exe")
 
 
 def run(*args, **kw):
@@ -28,17 +31,34 @@ def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def check_versions():
+    """Programmversion in meta.py, easyvna.iss und version.txt muss uebereinstimmen."""
+    import re
+
+    txt = (BUILD / "version.txt").read_text("utf-8")
+    found = {
+        "meta.py": re.search(r'^VERSION = "([^"]+)"', (ROOT / "pc/src/easyvna/meta.py").read_text("utf-8"), re.M).group(1),
+        "easyvna.iss": re.search(r'#define Version "([^"]+)"', (BUILD / "easyvna.iss").read_text("utf-8-sig")).group(1),
+        "version.txt FileVersion": re.search(r"'FileVersion', '([^']+)'", txt).group(1),
+        "version.txt ProductVersion": re.search(r"'ProductVersion', '([^']+)'", txt).group(1),
+        "version.txt filevers": ".".join(re.search(r"filevers=\((\d+), (\d+)", txt).groups()),
+    }
+    if len(set(found.values())) != 1:
+        raise SystemExit("Versionsnummern stimmen nicht ueberein: " + ", ".join(f"{k}={v}" for k, v in found.items()))
+
+
 def firmware():
-    env = dict(os.environ, DT_LANG="de", PATH=TOOLCHAIN + os.pathsep + os.environ["PATH"])
+    env = dict(os.environ, DT_LANG="de", PATH=(TOOLCHAIN + os.pathsep if TOOLCHAIN else "") + os.environ["PATH"])
     shutil.rmtree(FW / "build", ignore_errors=True)
     run(BASH, "compile.sh", cwd=FW, env=env)
-    (binfile,) = (FW / "build").glob("EasyVNA_LiteVNA64-V*-DE.bin")
+    (binfile,) = (FW / "build").glob("SimpleVNA_LiteVNA64-V*-DE.bin")
     OUT.mkdir(exist_ok=True)
     print("Firmware:", binfile.name, sha(binfile))
     return binfile
 
 
 def program(binfile):
+    check_versions()
     version = next(line.split('"')[1] for line in (ROOT / "pc/src/easyvna/meta.py").read_text("utf-8").splitlines()
                    if line.startswith("VERSION"))
     for d in ("dist", "build", f"stage-{version}", "ausgabe", "firmware", "art"):
@@ -47,27 +67,27 @@ def program(binfile):
     shutil.copy2(binfile, BUILD / "firmware")
     (BUILD / "firmware" / "SHA256SUMS.txt").write_text(f"{sha(binfile)}  {binfile.name}\n", "ascii")
     run(sys.executable, "grafik.py", cwd=BUILD)
-    run(sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean", "--windowed", "--name", "Easy-VNA",
+    run(sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean", "--windowed", "--name", "SimpleVNA",
         "--icon", "art/easyvna.ico",
         "--version-file", "version.txt", "--paths", "../src", "--add-data", "firmware;firmware",
         "easyvna_start.py", cwd=BUILD)
-    run(sys.executable, "paket_windows.py", "dist/Easy-VNA", cwd=BUILD)
+    run(sys.executable, "paket_windows.py", "dist/SimpleVNA", cwd=BUILD)
     stage = BUILD / f"stage-{version}"
-    shutil.copytree(BUILD / "dist" / "Easy-VNA", stage)
+    shutil.copytree(BUILD / "dist" / "SimpleVNA", stage)
     shutil.copytree(ROOT / "lizenzen", stage / "lizenzen")
     shutil.copy2(BUILD / "art" / "easyvna.ico", stage / "zeichen.ico")
-    shutil.copy2(ROOT / "LIZENZEN.md", stage / "Easy-VNA-LIZENZEN.md")
+    shutil.copy2(ROOT / "LIZENZEN.md", stage / "SimpleVNA-LIZENZEN.md")
     shutil.copy2(ROOT / "HERKUNFT.md", stage / "HERKUNFT-UND-LIZENZEN.md")
     run(ISCC, "/Qp", f"/DStage={stage.name}", "easyvna.iss", cwd=BUILD)
 
     shutil.rmtree(OUT, ignore_errors=True)
     OUT.mkdir()
-    files = [BUILD / "ausgabe" / f"Easy-VNA-Setup-{version}.exe", binfile]
+    files = [BUILD / "ausgabe" / f"SimpleVNA-Setup-{version}.exe", binfile]
     for f in files:
         shutil.copy2(f, OUT)
     (OUT / "SHA256SUMS.txt").write_text("".join(f"{sha(f)}  {f.name}\n" for f in files), "ascii")
-    shutil.copy2(ROOT / "bibliotheksquellen" / "Easy-VNA-Bibliotheksquellen.zip",
-                 OUT / f"Easy-VNA-{version}-Bibliotheksquellen.zip")
+    shutil.copy2(ROOT / "bibliotheksquellen" / "SimpleVNA-Bibliotheksquellen.zip",
+                 OUT / f"SimpleVNA-{version}-Bibliotheksquellen.zip")
     for f in sorted(OUT.iterdir()):
         print(f.name, f.stat().st_size)
 

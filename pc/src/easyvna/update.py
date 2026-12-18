@@ -12,8 +12,8 @@ from . import core, meta
 
 API = f"https://api.github.com/repos/{meta.REPO}/releases/latest"
 PREFIX = f"https://github.com/{meta.REPO}/releases/download/"
-SETUP = re.compile(r"Easy-VNA-Setup-(\d+(?:\.\d+)+)\.exe")
-FIRMWARE = re.compile(r"EasyVNA_LiteVNA64-V(\d+(?:\.\d+)+)-DE\.bin")
+SETUP = re.compile(r"(?:SimpleVNA|Easy-VNA)-Setup-(\d+(?:\.\d+)+)\.exe")  # alter Name fuer Fassungen bis 1.10
+FIRMWARE = re.compile(r"(?:SimpleVNA|EasyVNA)_LiteVNA64-V(\d+(?:\.\d+)+)-DE\.bin")
 
 
 def number(text):
@@ -26,7 +26,7 @@ def newer(a, b):
 
 
 def _open(url):
-    req = urllib.request.Request(url, headers={"User-Agent": f"Easy-VNA/{meta.VERSION}",
+    req = urllib.request.Request(url, headers={"User-Agent": f"SimpleVNA/{meta.VERSION}",
                                                "Accept": "application/vnd.github+json"})
     return urllib.request.urlopen(req, timeout=15)
 
@@ -39,7 +39,9 @@ def parse(release):
     for name in assets:
         for key, pattern in (("setup", SETUP), ("firmware", FIRMWARE)):
             m = pattern.fullmatch(name)
-            if m and (out[key] is None or newer(m.group(1), out[key][0])):
+            # bei gleicher Version den neuen Namen (SimpleVNA...) dem alten (Easy-VNA...) vorziehen
+            if m and (out[key] is None or newer(m.group(1), out[key][0])
+                      or (m.group(1) == out[key][0] and name.startswith("SimpleVNA"))):
                 out[key] = (m.group(1), name)
     return out
 
@@ -88,6 +90,17 @@ def auto_enabled():
         return json.loads((core.data_dir() / "update.json").read_text(encoding="utf-8"))["auto"]
     except (OSError, ValueError, KeyError, TypeError):
         return True
+
+
+def hint_seen():
+    return (core.data_dir() / "datenschutz_hinweis.json").exists()
+
+
+def set_hint_seen():
+    try:
+        (core.data_dir() / "datenschutz_hinweis.json").write_text("{}", encoding="utf-8")
+    except OSError:
+        pass
 
 
 def set_auto(on):

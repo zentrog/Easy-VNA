@@ -2,7 +2,7 @@
 
 ## 1. Verbinden
 
-Gerät einschalten, per USB anschließen, Easy-VNA PC starten. Links unten steht **„LiteVNA verbunden“**.
+Gerät einschalten, per USB anschließen, SimpleVNA PC starten. Links unten steht **„LiteVNA verbunden“**.
 
 ## 2. Kalibrieren
 

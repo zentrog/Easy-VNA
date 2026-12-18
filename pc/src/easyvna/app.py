@@ -1,6 +1,7 @@
-"""Easy-VNA PC - Antenne, Kabel, Filter messen, ohne VNA-Vorwissen."""
+"""SimpleVNA PC - Antenne, Kabel, Filter messen, ohne VNA-Vorwissen."""
 
 import ctypes
+import json
 import sys
 import threading
 import time
@@ -10,6 +11,7 @@ from PySide6 import QtCore, QtGui, QtWidgets
 from PySide6.QtCore import Qt
 
 from . import advice, chrome, core, logo, meta, texts, update
+from .baupage import BauPage
 from .expert import ExpertPage
 from .guidepage import GuidePage
 from .pages import AboutPage, DevicePage, HelpPage, LookPage
@@ -277,7 +279,7 @@ class Page(QtWidgets.QWidget):
             self.data = data
             self.redraw()
             if self.app.device.doubt:
-                self.note.setText(core.doubt_text(self.app.device.doubt))
+                self.note.setText(core.doubt_text(self.app.device.doubt, self.app.device.doubt_freqs))
             self.btn_image.setEnabled(True)
             self.btn_file.setEnabled(True)
             if self.live.isChecked() and self.isVisible():
@@ -932,7 +934,7 @@ class CalPage(QtWidgets.QWidget):
         self.app.cal = self.new
         self.new.save()
         self.app.update_status()
-        self.overview("⚠ " + core.doubt_text(self.app.device.doubt) if self.app.device.doubt else "")
+        self.overview("⚠ " + core.doubt_text(self.app.device.doubt, self.app.device.doubt_freqs) if self.app.device.doubt else "")
         self.head.setText("✔ Fertig kalibriert")
 
     def abort(self):
@@ -970,11 +972,11 @@ class Job(QtCore.QObject):
 class Main(QtWidgets.QMainWindow):
     def __init__(self, device=None, cal=None):
         super().__init__()
-        self.setWindowTitle("Easy-VNA PC")
+        self.setWindowTitle("SimpleVNA PC")
         self.setWindowIcon(logo.icon())
         self.setStyleSheet(T.stylesheet())
         self.device = device or core.Device()
-        self.cal = cal if cal is not None else core.Calibration.load_file()
+        self.cal = cal if cal is not None else core.Calibration.load_safe()
         self.job = None
         self.connected = False
         self.flashing = False
@@ -1002,13 +1004,13 @@ class Main(QtWidgets.QMainWindow):
         sl.addLayout(head)
         sl.addSpacing(8)
         self.stack = QtWidgets.QStackedWidget()
-        self.pages = [AntennaPage(self), CablePage(self), FilterPage(self), GuidePage(self), CalPage(self), ExpertPage(self),
+        self.pages = [AntennaPage(self), CablePage(self), FilterPage(self), GuidePage(self), CalPage(self), BauPage(self), ExpertPage(self),
                       DevicePage(self), LookPage(self), HelpPage(), AboutPage(), UpdatePage(self)]
         self.updates = self.pages[-1]
         self.nav = QtWidgets.QButtonGroup(self)
         for i, (name, page) in enumerate(zip(
-                ("Antenne abgleichen", "Kabel prüfen", "Filter / Durchgang", "Assistenten", "Kalibrieren", "Experte", "Gerät",
-                 "Aussehen", "Verstehen", "Über Easy-VNA", "Firmware && Updates"), self.pages)):
+                ("Antenne abgleichen", "Kabel prüfen", "Filter / Durchgang", "Assistenten", "Kalibrieren", "Bauen", "Experte", "Gerät",
+                 "Aussehen", "Verstehen", "Über SimpleVNA", "Firmware && Updates"), self.pages)):
             if isinstance(page, QtWidgets.QScrollArea):
                 self.stack.addWidget(page)
             else:  # auf kleinen Bildschirmen rollen statt abschneiden
@@ -1017,7 +1019,7 @@ class Main(QtWidgets.QMainWindow):
                 area.setFrameShape(QtWidgets.QFrame.Shape.NoFrame)
                 area.setWidget(page)
                 self.stack.addWidget(area)
-            group = {0: "MESSEN", 5: "GERÄT UND WERKZEUGE", 8: "HILFE"}.get(i)
+            group = {0: "MESSEN", 5: "GERÄT UND WERKZEUGE", 9: "HILFE"}.get(i)
             if group:
                 head = QtWidgets.QHBoxLayout()
                 head.setContentsMargins(0, 12, 0, 0)
@@ -1183,7 +1185,7 @@ class Main(QtWidgets.QMainWindow):
                         "geladen." if new.valid else
                         "Anderer VNA erkannt.\n\nFür dieses Gerät gibt es noch keine Kalibrierung. Bitte unter "
                         "„Kalibrieren“ neu messen. Die Werte des anderen Geräts bleiben gespeichert.")
-        QtWidgets.QMessageBox.information(self, "Easy-VNA PC", self.hinweis)
+        QtWidgets.QMessageBox.information(self, "SimpleVNA PC", self.hinweis)
 
     def watch(self):
         """Merkt, wenn ein VNA abgezogen oder angesteckt wird."""
@@ -1223,18 +1225,35 @@ class Main(QtWidgets.QMainWindow):
             text = ("Der Anschluss ist belegt.\n\nIst NanoVNA-Saver noch geöffnet? "
                     "Bitte dort schließen und dann „Neu verbinden“ drücken.")
         self.last_error = text
-        QtWidgets.QMessageBox.warning(self, "Easy-VNA PC", text)
+        QtWidgets.QMessageBox.warning(self, "SimpleVNA PC", text)
 
     def closeEvent(self, event):
         if self.flashing:
-            QtWidgets.QMessageBox.information(self, "Easy-VNA PC", "Die Firmware wird gerade geschrieben. Bitte warten.")
+            QtWidgets.QMessageBox.information(self, "SimpleVNA PC", "Die Firmware wird gerade geschrieben. Bitte warten.")
             event.ignore()
             return
         self.cancel()
         if self.job:
             self.job.thread.join(5)
         self.device.close()
+        self.save_window()
         event.accept()
+
+    def save_window(self):
+        """Position, Groesse, Monitor und Vollbild-Zustand merken (gleich auf Windows, Linux und Mac)."""
+        try:
+            data = bytes(self.saveGeometry().toBase64()).decode("ascii")
+            (core.data_dir() / "fenster.json").write_text(json.dumps({"geometry": data}), encoding="utf-8")
+        except (OSError, ValueError):
+            pass
+
+    def restore_window(self):
+        """Fenster wie beim letzten Schliessen oeffnen. Gibt False zurueck, wenn nichts gespeichert ist."""
+        try:
+            data = json.loads((core.data_dir() / "fenster.json").read_text(encoding="utf-8"))["geometry"]
+            return bool(self.restoreGeometry(QtCore.QByteArray.fromBase64(data.encode("ascii"))))
+        except (OSError, ValueError, KeyError, AttributeError):
+            return False
 
 
 def main():
@@ -1251,9 +1270,38 @@ def main():
     bars = chrome.TitleBars(app)
     app.installEventFilter(bars)
     window = Main()
-    window.resize(1400, 860)
-    window.showMaximized()
+    if window.restore_window():
+        window.show()          # restoreGeometry stellt auch "maximiert" und den Monitor wieder her
+    else:
+        window.resize(1400, 860)
+        window.showMaximized()
     QtCore.QTimer.singleShot(200, window.connect_device)
-    if update.auto_enabled():
-        QtCore.QTimer.singleShot(1500, lambda: window.updates.check(True))
+    def start_check():
+        if update.auto_enabled():
+            window.updates.check(True)
+
+    def first_hint():  # einmaliger Hinweis, bevor die erste Update-Pruefung losgeht
+        from . import datenschutz
+        box = QtWidgets.QMessageBox(window)
+        box.setWindowTitle("Hinweis zum Start")
+        box.setText("SimpleVNA schaut beim Start bei GitHub nach, ob es eine neue Fassung gibt. "
+                    "Dabei sieht GitHub deine IP-Adresse. Es werden keine Messungen und keine "
+                    "persönlichen Daten gesendet.\n\nDu kannst das jederzeit auf der Seite "
+                    "\"Firmware && Updates\" abschalten.".replace("&&", "&"))
+        ok = box.addButton("Verstanden", QtWidgets.QMessageBox.ButtonRole.AcceptRole)
+        off = box.addButton("Abschalten", QtWidgets.QMessageBox.ButtonRole.DestructiveRole)
+        more = box.addButton("Datenschutz lesen", QtWidgets.QMessageBox.ButtonRole.HelpRole)
+        box.exec()
+        if box.clickedButton() is more:
+            text_window(window, "Datenschutz", datenschutz.TEXT)
+            box.exec()
+        if box.clickedButton() is off:
+            update.set_auto(False)
+        update.set_hint_seen()
+        start_check()
+
+    if update.hint_seen():
+        QtCore.QTimer.singleShot(1500, start_check)
+    else:
+        QtCore.QTimer.singleShot(1200, first_hint)
     app.exec()

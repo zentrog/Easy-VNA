@@ -1,19 +1,19 @@
-# Easy-VNA – Lizenzen und Quelltext
+# SimpleVNA – Lizenzen und Quelltext
 
 Stand 17.12.2026. Bearbeitet von Andreas Bodyn, DO1ANB, andreas.bodyn@gmx.de.
 Die Rechte an übernommenen Teilen bleiben bei ihren Urhebern. Woher was stammt, steht in
 `HERKUNFT.md` (im Programmordner `HERKUNFT-UND-LIZENZEN.md`).
 
 Die Programme stehen unter der GPL Version 3 oder neuer. Keine Gewährleistung, soweit das Gesetz das zulässt.
-Der Quelltext von Firmware und PC-Programm steht unter https://github.com/zentrog/Easy-VNA (Ordner `firmware` und `pc`).
+Der Quelltext von Firmware und PC-Programm steht unter https://github.com/zentrog/SimpleVNA (Ordner `firmware` und `pc`).
 
 ## Bibliotheken im Windows-Programm
 
 | Teil | Version | Lizenz | Quelltext |
 |---|---|---|---|
-| Qt (Core, Gui, Widgets, Network, OpenGL, SVG) | 6.12.1 | LGPLv3 | `Easy-VNA-<Version>-Bibliotheksquellen.zip` |
+| Qt (Core, Gui, Widgets, Network, OpenGL, SVG) | 6.12.1 | LGPLv3 | `SimpleVNA-<Version>-Bibliotheksquellen.zip` |
 | Qt-Übersetzung `qtbase_de.qm` | 6.12.1 | LGPLv3 / GPL | https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/ (qttranslations) |
-| PySide6 und shiboken6 | 6.12.1 | LGPLv3 | `Easy-VNA-<Version>-Bibliotheksquellen.zip` |
+| PySide6 und shiboken6 | 6.12.1 | LGPLv3 | `SimpleVNA-<Version>-Bibliotheksquellen.zip` |
 | NumPy | 2.5.5 | BSD und weitere | https://github.com/numpy/numpy/tree/v2.5.5 |
 | SciPy | 1.18.1 | BSD und weitere | https://github.com/scipy/scipy/tree/v1.18.1 |
 | pyserial | 3.5 | BSD | https://pypi.org/project/pyserial/3.5/ |
@@ -24,7 +24,7 @@ Der Quelltext von Firmware und PC-Programm steht unter https://github.com/zentro
 Die Qt- und PySide-Dateien liegen als einzelne DLL-Dateien vor. Du darfst sie durch eigene, geänderte
 Fassungen ersetzen und das Programm dafür untersuchen (LGPLv3).
 
-Die Bibliotheksquellen sind ein zweiter Download. Wer Easy-VNA weitergibt oder hochlädt, bietet ihn an
+Die Bibliotheksquellen sind ein zweiter Download. Wer SimpleVNA weitergibt oder hochlädt, bietet ihn an
 derselben Stelle mit an.
 
 Nicht enthalten, weil nicht gebraucht: Qt Virtual Keyboard, Qt PDF, Qt Quick und QML.

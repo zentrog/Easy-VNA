@@ -2,7 +2,7 @@
 
 ## Programm (Windows, 64 Bit)
 
-1. Unter [Releases](../../../releases/latest) die Datei `Easy-VNA-Setup-….exe` herunterladen.
+1. Unter [Releases](../../../releases/latest) die Datei `SimpleVNA-Setup-….exe` herunterladen.
 2. Starten. Das Programm ist nicht signiert, deshalb kann Windows warnen:
    **Weitere Informationen → Trotzdem ausführen**.
 3. Lizenz bestätigen, Hinweis lesen, Zielordner wählen. Für die Installation nur für dich sind keine
@@ -10,25 +10,55 @@
 
 Entfernen geht über die Windows-Einstellungen unter „Apps“.
 
+## Programm (Linux, 64 Bit) – Beta
+
+Getestet unter Ubuntu 26.04 mit XFCE. Andere Verteilungen sollten gehen, sind aber nicht erprobt.
+
+1. Unter [Releases](../../../releases/latest) die Datei `SimpleVNA-…-Linux-x86_64.tar.gz` herunterladen.
+2. Entpacken, zum Beispiel nach `~/SimpleVNA`:
+   `tar xzf SimpleVNA-*-Linux-x86_64.tar.gz -C ~`
+3. Einmal einrichten: `cd ~/SimpleVNA && sudo ./installieren.sh`
+   Das installiert fehlende Systembibliotheken (Ubuntu/Debian und Fedora), erlaubt dir den Zugriff auf den
+   LiteVNA 64 und legt einen Eintrag im Startmenü an.
+4. Gerät einmal abziehen und wieder einstecken. Starten über das Startmenü oder `~/SimpleVNA/SimpleVNA`.
+
+Meldet das Programm „LiteVNA gefunden, aber kein Zugriff erlaubt“, fehlt Schritt 3.
+
+Unterschiede zu Windows: Updates lädst du selbst von der Release-Seite (das Programm öffnet sie dir), und der
+Piepton zum Abstimmen braucht `pw-play`, `paplay` oder `aplay`, die fast jede Desktop-Installation hat.
+Entfernen: Ordner löschen, dazu `/etc/udev/rules.d/60-easyvna.rules` und
+`/usr/share/applications/easy-vna.desktop`.
+
+## Programm (Raspberry Pi) – Beta
+
+Unterstützt wird der **Raspberry Pi 4 und neuer mit 64-Bit-System** (Raspberry Pi OS 64 Bit, `uname -m` zeigt
+`aarch64`). **Nicht unterstützt** sind der Pi 3B und 32-Bit-Systeme: Es gibt dafür kein Qt-Paket, und die
+Oberfläche wäre auf dem 3B zu zäh. Eine Datei `SimpleVNA-…-Linux-aarch64.tar.gz` gibt es, sobald das Paket
+gebaut und auf einem Pi erprobt ist. Die Einrichtung ist dann dieselbe wie unter Linux.
+
+## Programm (macOS)
+
+Noch nicht verfügbar. Wer einen Mac mit LiteVNA 64 hat und testen möchte, bitte [melden](../../../issues).
+
 ## Virenwarnung
 
-Easy-VNA ist noch nicht digital signiert und neu. Windows kann deshalb „Der Computer wurde durch Windows
+SimpleVNA ist noch nicht digital signiert und neu. Windows kann deshalb „Der Computer wurde durch Windows
 geschützt“ melden (dann **Weitere Informationen → Trotzdem ausführen**), und manche Virenscanner schlagen bei
 so gebauten Programmen fälschlich an.
 
 - Nur von der [Release-Seite](../../../releases/latest) laden.
-- Prüfsumme vergleichen: `Get-FileHash .\Easy-VNA-Setup-1.8.exe` und mit `SHA256SUMS.txt` vergleichen.
+- Prüfsumme vergleichen: `Get-FileHash .\SimpleVNA-Setup-1.8.exe` und mit `SHA256SUMS.txt` vergleichen.
 - Den Virenschutz nicht abschalten. Bei einem Fund nicht installieren, sondern [melden](../../../issues).
 
 ## Firmware auf das Gerät
 
-Nur für den **Zeenko LiteVNA 64**. Ob der Weg zurück zur Werksfirmware klappt, ist nicht sicher: Bei einem Gerät hat es
-geklappt, bei einem anderen nicht ([Einzelheiten](https://github.com/HamRadioDude/NanoVNA-DipStick/issues/150)).
+Nur für den **Zeenko LiteVNA 64**. Zurück zur Werksfirmware geht über den Bootloader, aber
+nicht jede Original-Version startet auf jedem Gerät ([Befund](FIRMWARE-BEFUND.md)).
 
 1. Akku laden. Gerät mit einem **Datenkabel** per USB anschließen und einschalten.
-2. In Easy-VNA PC auf **Firmware & Updates** gehen, den Hinweis lesen und das Häkchen setzen.
+2. In SimpleVNA PC auf **Firmware & Updates** gehen, den Hinweis lesen und das Häkchen setzen.
 3. **Firmware aufspielen** klicken und bestätigen.
-4. Läuft schon Easy-VNA auf dem Gerät, geschieht alles von selbst. Sonst bittet das Programm dich:
+4. Läuft schon SimpleVNA auf dem Gerät, geschieht alles von selbst. Sonst bittet das Programm dich:
    Gerät ausschalten, **Multifunktionstaster gedrückt halten** und einschalten. Der Bildschirm bleibt schwarz.
 5. Während des Schreibens nichts abziehen und nicht ausschalten. Danach startet das Gerät neu.
 

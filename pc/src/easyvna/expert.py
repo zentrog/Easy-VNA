@@ -389,7 +389,7 @@ class ExpertPage(QtWidgets.QWidget):
             self.data = data
             self.redraw()
             if self.app.device.doubt:
-                self.note.setText(core.doubt_text(self.app.device.doubt))
+                self.note.setText(core.doubt_text(self.app.device.doubt, self.app.device.doubt_freqs))
             if self.live.isChecked() and self.isVisible():
                 QtCore.QTimer.singleShot(10, lambda: self.live.isChecked() and not self.app.busy() and self.measure())
                 return

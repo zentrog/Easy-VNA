@@ -13,3 +13,4 @@ pc/easy-vna-build/firmware/
 *.cal
 release/
 pc/easy-vna-build/art/
+original-firmware/

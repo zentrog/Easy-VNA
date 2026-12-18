@@ -1,6 +1,6 @@
-"""Startdatei fuer die Windows-Fassung von Easy-VNA PC.
+"""Startdatei fuer die Windows-Fassung von SimpleVNA PC.
 
-Easy-VNA.exe --selbsttest ordner   prueft ohne Fenster: Oberflaeche, Geraet, Messung
+SimpleVNA.exe --selbsttest ordner   prueft ohne Fenster: Oberflaeche, Geraet, Messung
 """
 import multiprocessing
 import sys

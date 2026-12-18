@@ -1,7 +1,7 @@
-# Easy-VNA Firmware für den LiteVNA 64
+# SimpleVNA Firmware für den LiteVNA 64
 
 Deutsche Gerätesoftware für den **Zeenko LiteVNA 64** (4-Zoll-Touchscreen). Sie misst ohne Computer und arbeitet
-mit Easy-VNA PC zusammen.
+mit SimpleVNA PC zusammen.
 
 ## Vorher lesen
 
@@ -15,7 +15,7 @@ mit Easy-VNA PC zusammen.
 
 ## Aufspielen
 
-Am einfachsten mit Easy-VNA PC auf der Seite **Firmware & Updates**, siehe
+Am einfachsten mit SimpleVNA PC auf der Seite **Firmware & Updates**, siehe
 [Installieren](../../docs/INSTALLATION.md). Der Bootloader des Geräts wird dabei nicht überschrieben.
 
 **Lass beim Neustart die Finger vom Taster.** Wird er dabei zur Seite gedrückt, kann der eingebaute Lader des
@@ -43,7 +43,7 @@ Das Gerät meldet sich als serieller Anschluss. `help` zeigt alle Befehle, unter
 
 ## Gespeicherte Daten
 
-Easy-VNA speichert ab Adresse 0x08050000. Denselben Bereich nutzen AetherVNA und MafiaVNA64. **Deren auf dem Gerät
+SimpleVNA speichert ab Adresse 0x08050000. Denselben Bereich nutzen AetherVNA und MafiaVNA64. **Deren auf dem Gerät
 gespeicherte Kalibrierungen können dabei verloren gehen.**
 
 ## Selbst bauen
@@ -52,7 +52,7 @@ gespeicherte Kalibrierungen können dabei verloren gehen.**
 sh LITEVNA64/compile.sh
 ```
 
-Gebraucht wird die ARM GNU Toolchain. Mehr unter [Selbst bauen](../../docs/BAUEN.md). Ohne Easy-VNA PC lässt sich
+Gebraucht wird die ARM GNU Toolchain. Mehr unter [Selbst bauen](../../docs/BAUEN.md). Ohne SimpleVNA PC lässt sich
 die Datei auch mit `lv_flash.py` aufspielen:
 
 ```

@@ -4,6 +4,7 @@ import json
 import math
 import os
 import shutil
+import sys
 import time
 from pathlib import Path
 from struct import pack, unpack_from
@@ -53,6 +54,7 @@ CAL_PLANS = {
 }
 
 CHUNK = 201
+MAX_DATEI = 50_000_000  # Byte; eine groessere Messdatei oeffnen wir nicht
 
 
 def data_dir() -> Path:
@@ -86,7 +88,7 @@ def cal_for(cal, serial):
     """Passende Kalibrierung zum Geraet; None, wenn die geladene bleiben kann."""
     if not serial or (cal.valid and cal.device == serial):
         return None
-    stored = Calibration.load_file(cal_path(serial))
+    stored = Calibration.load_safe(cal_path(serial))
     if stored.valid:
         return stored
     if cal.valid and cal.device:  # gehoert nachweislich zu einem anderen Geraet
@@ -101,7 +103,18 @@ class Device:
         self.vna = None
         self.port = ""
         self.serial = ""
-        self.doubt = 0  # Punkte, vor denen das Geraet gewarnt hat
+        self._doubt = 0  # Punkte, vor denen das Geraet gewarnt hat
+        self.doubt_freqs = []  # und bei welchen Frequenzen
+
+    @property
+    def doubt(self):
+        return self._doubt
+
+    @doubt.setter
+    def doubt(self, n):
+        self._doubt = n
+        if not n:
+            self.doubt_freqs = []
 
     def connect(self):
         from NanoVNASaver.Hardware.Hardware import get_interfaces, get_VNA
@@ -109,6 +122,9 @@ class Device:
         self.close()
         found = get_interfaces()
         if not found:
+            if present() and sys.platform.startswith("linux"):  # Geraet da, aber keine Rechte
+                raise IOError("LiteVNA gefunden, aber kein Zugriff erlaubt.\nEinmal im Programmordner "
+                              "„sudo ./installieren.sh“ ausführen und das Gerät neu einstecken.")
             raise IOError("Kein LiteVNA gefunden.\nPer USB anschließen und einschalten.")
         iface = found[0]
         iface.open()
@@ -145,6 +161,8 @@ class Device:
 
     def firmware_text(self):
         """Versionszeile der Firmware ('' bei anderer Firmware)."""
+        if self.text_family:
+            return ""
         serial = self.vna.serial
         old = serial.timeout
         with serial.lock:
@@ -160,12 +178,30 @@ class Device:
                 serial.timeout = old
         return next((line.strip() for line in text.splitlines() if "for LiteVNA" in line), "")
 
+    def identity(self):
+        """Hardware-Kennung aus den Registern 0xF0 bis 0xF4 des NanoVNA-V2-Protokolls.
+        Gibt auch bei einem Fehler zurueck, was bis dahin gelesen wurde (Name -> Zahl)."""
+        out = {}
+        if self.text_family:
+            return out
+        for name, reg in (("Bauart", 0xF0), ("Protokoll", 0xF1), ("Hardware", 0xF2),
+                          ("FW-Haupt", 0xF3), ("FW-Neben", 0xF4)):
+            try:
+                out[name] = self._ask(bytes((0x10, reg)), 1, 0.3)[0]
+            except (IOError, OSError, AttributeError, ValueError):
+                break
+        return out
+
     def battery(self):
-        """Akkuspannung in Volt (Register 0x5C der Easy-VNA-Firmware, Millivolt)."""
+        """Akkuspannung in Volt (Register 0x5C der SimpleVNA-Firmware, Millivolt)."""
+        if self.text_family:
+            raise IOError(f"Das Gerät ({self.model()}) meldet die Akkuspannung nicht an das Programm.")
         return int.from_bytes(self._ask(bytes((0x11, 0x5C)), 2), "little") / 1000
 
     def screenshot(self):
         """Geraetebildschirm als (Breite, Hoehe, RGB565-Bytes, hohes Byte zuerst)."""
+        if self.text_family:
+            raise IOError(f"Das Bildschirmfoto ist für das Gerät ({self.model()}) noch nicht eingebaut.")
         serial = self.vna.serial
         with serial.lock:
             head = self._ask(bytes((0x20, 0xEE, 0)), 5, 3.0)
@@ -182,12 +218,57 @@ class Device:
             raise IOError("Das Bildschirmfoto kam unvollstaendig an.")
         return width, height, data
 
+    @property
+    def text_family(self):
+        """True bei Geraeten mit der Textsprache der NanoVNA-Familie (NanoVNA-F V2, SV4401A, H, H4 ...).
+        Der LiteVNA 64 und die V2-Familie sprechen dagegen das Binaerprotokoll."""
+        return self.vna is not None and hasattr(self.vna, "sweep_method")
+
+    def model(self):
+        return getattr(self.vna, "name", "") or "VNA"
+
+    def chunk_size(self, points):
+        """Punkte je Messabschnitt. LiteVNA: wie bisher. Textsprache: nur Anzahlen, die das Geraet kennt."""
+        if not self.text_family:
+            return min(CHUNK, points)
+        valid = sorted(getattr(self.vna, "valid_datapoints", (101,)))
+        fit = [n for n in valid if n <= points]
+        if not fit:
+            raise IOError(f"Dieses Gerät misst mindestens {valid[0]} Punkte.")
+        return fit[-1]
+
+    def _segment_text(self, start, stop, points, part=None, cancelled=lambda: False):
+        """Messabschnitt ueber die Textsprache der NanoVNA-Familie (ueber die Geraeteklasse von NanoVNA-Saver).
+        Das Geraet liefert die Werte mit seiner eigenen Kalibrierung."""
+        if cancelled():
+            return None
+        vna = self.vna
+        vna.datapoints = int(points)
+        vna.setSweep(int(start), int(stop))
+        time.sleep(0.1 + 0.004 * points)  # das Geraet braucht einen Moment fuer den Durchlauf
+        if vna.sweep_method != "scan_mask":
+            freqs = vna.read_frequencies()
+            step = (stop - start) / max(points - 1, 1)
+            if len(freqs) != points or abs(freqs[0] - start) > max(step, 1e3) or abs(freqs[-1] - stop) > max(step, 1e3):
+                raise IOError("Das Gerät hat nicht den gewünschten Frequenzbereich gemessen.\nBitte noch einmal messen.")
+        if cancelled():
+            return None
+        s11 = np.array(vna.readValues("data 0"), complex)
+        s21 = np.array(vna.readValues("data 1"), complex)
+        if len(s11) != points or len(s21) != points:
+            raise IOError("Das Gerät hat unvollständige Daten geliefert.")
+        if part:
+            part(s11, s21)
+        return s11, s21
+
     def segment(self, start, stop, points, part=None, cancelled=lambda: False):
         """Bis zu 255 Punkte messen. part(s11, s21) bekommt laufend die schon gemessenen Punkte.
 
         Die Befehle gehen ohne feste Wartezeiten ans Geraet; gemessen wird dort unveraendert.
         Liefert None, wenn abgebrochen wurde.
         """
+        if self.text_family:
+            return self._segment_text(start, stop, points, part, cancelled)
         serial = self.vna.serial
         step = (stop - start) / (points - 1)
         s11 = np.zeros(points, complex)
@@ -226,6 +307,7 @@ class Device:
                                           "Bitte noch einmal messen.")
                         if point_flags:
                             self.doubt += 1
+                            self.doubt_freqs.append(start + step * done)
                         s11[done] = complex(ar, ai) / complex(fr, fi)
                         s21[done] = complex(br, bi) / complex(fr, fi)
                         done += 1
@@ -242,7 +324,7 @@ def sweep(device, start, stop, points, progress=None, cancelled=lambda: False, p
     freqs = np.linspace(start, stop, points).round()
     s11 = np.zeros(points, complex)
     s21 = np.zeros(points, complex)
-    size = min(CHUNK, points)
+    size = device.chunk_size(points)
     starts = list(range(0, points - size + 1, size))
     if starts[-1] + size < points:
         starts.append(points - size)
@@ -307,7 +389,11 @@ def sweep_advanced(device, start, stop, points, averages=1, discard=0, log=False
 def load_touchstone(path):
     """S1P oder S2P lesen -> (Frequenzen, S11, S21)."""
     scale, mode, ref, rows = 1e9, "MA", 50.0, []
-    for line in Path(path).read_text(encoding="latin-1").splitlines():
+    path = Path(path)
+    if path.stat().st_size > MAX_DATEI:
+        raise ValueError(f"Die Datei ist zu groß ({path.stat().st_size // 1_000_000} MB, "
+                         f"erlaubt sind {MAX_DATEI // 1_000_000} MB).")
+    for n, line in enumerate(path.read_text(encoding="latin-1").splitlines(), 1):
         line = line.split("!")[0].strip()
         if not line:
             continue
@@ -318,9 +404,14 @@ def load_touchstone(path):
             if "R" in t[:-1]:
                 ref = float(t[t.index("R") + 1])
             continue
-        rows.append([float(x) for x in line.split()])
+        try:
+            rows.append([float(x) for x in line.split()])
+        except ValueError:
+            raise ValueError(f"Zeile {n} ist keine Messzeile: {line[:40]!r}") from None
     if not rows or ref != 50.0:
         raise ValueError("Keine lesbaren 50-Ohm-Messdaten in der Datei.")
+    if len({len(r) for r in rows}) != 1 or len(rows[0]) < 3:
+        raise ValueError("Die Zeilen der Datei haben unterschiedlich viele Spalten oder zu wenige.")
 
     def cplx(x, y):
         if mode == "RI":
@@ -330,6 +421,8 @@ def load_touchstone(path):
 
     t = np.array(rows).T
     f = t[0] * scale
+    if not np.all(np.isfinite(t)) or np.any(np.diff(f) <= 0):
+        raise ValueError("Die Frequenzen müssen aufsteigend sein, und alle Werte müssen Zahlen sein.")
     s11 = cplx(t[1], t[2])
     s21 = cplx(t[3], t[4]) if len(t) >= 5 else np.zeros_like(s11)
     return f, s11, s21
@@ -422,6 +515,21 @@ class Calibration:
                 out21 = (s21 - iso) / e10e32 * (track / den)
         return out11, out21
 
+    def check(self):
+        """Geladene Kalibrierdaten auf Brauchbarkeit prüfen, sonst ValueError in Klartext."""
+        if self.freq is None:
+            return self
+        f = np.asarray(self.freq)
+        if f.ndim != 1 or len(f) < 2 or not np.all(np.isfinite(f)) or np.any(np.diff(f) <= 0):
+            raise ValueError("Die Frequenzen der Kalibrierung sind unbrauchbar (nicht aufsteigend oder keine Zahlen).")
+        for k in self.KEYS[1:]:
+            v = getattr(self, k)
+            if v is None:
+                continue
+            if np.shape(v) != f.shape or not np.all(np.isfinite(v)):
+                raise ValueError(f"Die Kalibrierdaten '{k}' sind unvollständig oder enthalten ungültige Werte.")
+        return self
+
     def save(self, path=None):
         extra = {k: self.std[k] for k in self.std}
         data = dict(note=np.array(self.note), device=np.array(self.device), **extra,
@@ -452,7 +560,15 @@ class Calibration:
                 c.note = str(z["note"])
             if "device" in z:
                 c.device = str(z["device"])
-        return c
+        return c.check()
+
+    @classmethod
+    def load_safe(cls, path=None):
+        """Wie load_file, aber eine kaputte Datei ergibt eine leere Kalibrierung statt eines Absturzes."""
+        try:
+            return cls.load_file(path)
+        except Exception:  # beschädigte oder fremde Datei
+            return cls()
 
     @classmethod
     def load_saver(cls, path):
@@ -465,6 +581,8 @@ class Calibration:
                 rows.append([float(x) for x in line.split()])
         if not rows:
             raise ValueError("In der Datei stehen keine Kalibrierdaten.")
+        if len({len(r) for r in rows}) != 1:
+            raise ValueError("Die Zeilen der Datei haben unterschiedlich viele Spalten.")
         t = np.array(rows).T
         c = cls()
         c.freq = t[0]
@@ -476,10 +594,18 @@ class Calibration:
                 setattr(c, name, values)
         if c.through is not None and c.isolation is None:
             c.isolation = np.zeros_like(c.through)
-        return c
+        return c.check()
 
 
-def doubt_text(n):
+def doubt_text(n, freqs=None):
+    """Hinweis auf Punkte, bei denen das Geraet ein schwaches Signal gemeldet hat. Mit Frequenzbereich, damit man
+    sieht, ob es nur ganz oben liegt (dort ist das Signal oft schwaecher) oder mitten im Bereich."""
+    if freqs:
+        lo, hi = min(freqs), max(freqs)
+        wo = f" zwischen {fmt_freq(lo)} und {fmt_freq(hi)}" if hi > lo else f" bei {fmt_freq(lo)}"
+        return (f"Bei {n} Messpunkten{wo} meldete das Gerät ein schwaches Signal. Das muss kein Defekt sein: "
+                "bei sehr hohen Frequenzen ist das Signal oft schwächer. Die Kurve dort mit Vorsicht lesen. "
+                "Liegt die Stelle mitten im Bereich, bitte die Stecker prüfen.")
     return (f"Bei {n} Messpunkten war das Signal schwach oder gestört. Die Kurve dort mit Vorsicht lesen und "
             "Stecker prüfen.")
 
@@ -666,7 +792,7 @@ def filter_report(freqs, s21):
 
 def touchstone(path, freqs, s11, s21=None):
     with open(path, "w", encoding="ascii") as f:
-        f.write("! Easy-VNA PC\n")
+        f.write("! SimpleVNA PC\n")
         if s21 is not None:
             f.write("! ACHTUNG: S12 und S22 wurden NICHT gemessen und stehen nur als Platzhalter 0 in der Datei.\n")
         f.write("# Hz S RI R 50\n")

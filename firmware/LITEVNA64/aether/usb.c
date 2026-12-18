@@ -35,7 +35,7 @@ static const uint8_t cfg_desc[67] = {
     7, 5, 0x02, 0x02, DATA_SIZE, 0, 0,                 /* EP2 OUT bulk */
     7, 5, 0x81, 0x02, DATA_SIZE, 0, 0,                 /* EP1 IN bulk */
 };
-static const char *const strings[] = { "Easy-VNA", "Easy-VNA LiteVNA64" };
+static const char *const strings[] = { "SimpleVNA", "SimpleVNA LiteVNA64" };
 
 static uint8_t line_coding[7] = { 0x00, 0xC2, 0x01, 0x00, 0, 0, 8 };
 static const uint8_t *ep0_data; static uint16_t ep0_left; static uint8_t ep0_zlp;
@@ -205,7 +205,11 @@ static uint8_t usb_on_pll;
 static void usb_clock_select(void)
 {
     if (clock_on_tcxo()) {
+#ifdef LV_FAST
+        CRM_CFG = (CRM_CFG & ~((1u << 27) | (3u << 22))) | (1u << 27) | (2u << 22);   /* 192 / 4 */
+#else
         CRM_CFG = (CRM_CFG & ~((1u << 27) | (3u << 22))) | (1u << 22);
+#endif
         CRM_MISC3 &= ~(1u << 8);
         ACC_CTRL1 = 0;
         usb_on_pll = 1;
@@ -222,7 +226,7 @@ int pc_rx_byte(uint8_t c, int typed);
 
 /* A computer that is connected but not reading must not slow the unit down:
  * wait 100 ms once, then drop output until the host takes data again. */
-#define TX_PATIENCE (100u * 48000u)
+#define TX_PATIENCE CYC(100u * 48000u)
 static uint8_t tx_stuck; static uint16_t stuck_tail;
 void con_putc(char c)
 {
@@ -369,7 +373,7 @@ void usb_poll(void)
     usb_poll_once();
     if (!ep0_seen) return;
     uint32_t start = DWT_CYCCNT, last = start;
-    while (DWT_CYCCNT - last < 3u * 48000u && DWT_CYCCNT - start < 30u * 48000u) {
+    while (DWT_CYCCNT - last < CYC(3u * 48000u) && DWT_CYCCNT - start < CYC(30u * 48000u)) {
         ep0_seen = 0;
         usb_poll_once();
         if (ep0_seen) last = DWT_CYCCNT;

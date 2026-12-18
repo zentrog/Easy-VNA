@@ -12,6 +12,6 @@ des Webspace führt wie üblich eigene Serverprotokolle.
 
 ## Einrichten
 
-1. Auf dem Webspace den Ordner `easyvna` anlegen und `feedback.php` hineinladen.
+1. Auf dem Webspace den Ordner `simplevna` anlegen und `feedback.php` hineinladen.
 2. In der Datei die Empfängeradresse (`ZIEL`) prüfen.
 3. Die Adresse der Datei steht im Programm in `pc/src/easyvna/feedback.py` (`URL`).

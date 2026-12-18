@@ -2,7 +2,6 @@
 
 import html
 import re
-import sys
 import time
 
 import numpy as np
@@ -204,7 +203,7 @@ class GuidePage(QtWidgets.QWidget):
             field.setMaximumWidth(380)
             self.inputs[p.key] = field
             self.form.addRow(p.name, field)
-        self.tone.setVisible(g.antenna and g.key != "lora" and sys.platform == "win32")
+        self.tone.setVisible(g.antenna and g.key != "lora" and tone.available())
         self.clear_result()
         self.views.setCurrentIndex(1)
 
@@ -279,7 +278,7 @@ class GuidePage(QtWidgets.QWidget):
         self.verdict.setText(r.head)
         self.verdict.setStyleSheet(f"font-size:{T.size + 7}pt; font-weight:700; color:{T.level(r.level)};")
         if self.app.device.doubt:
-            self.note.setText("⚠ " + core.doubt_text(self.app.device.doubt))
+            self.note.setText("⚠ " + core.doubt_text(self.app.device.doubt, self.app.device.doubt_freqs))
         _clear(self.facts)
         for row, (name, value) in enumerate(r.facts):
             self.facts.addWidget(label(name, "dim"), row, 0, Qt.AlignmentFlag.AlignTop)

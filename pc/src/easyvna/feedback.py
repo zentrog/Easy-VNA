@@ -2,6 +2,7 @@
 
 Gesendet wird nur nach Klick, an ein Skript auf dem Webspace von DO1ANB (server/feedback.php).
 """
+import hashlib
 import json
 import platform
 import threading
@@ -10,17 +11,55 @@ import urllib.request
 
 from PySide6 import QtCore, QtWidgets
 
-from . import meta
-from .widgets import button, label
+from . import datenschutz, meta
+from .widgets import button, label, text_window
 
-ADDRESS = "easyvna@do1anb.de"
-URL = "https://do1anb.de/easyvna/feedback.php"
+ADDRESS = "simplevna@do1anb.de"
+URL = "https://do1anb.de/simplevna/feedback.php"
+
+
+def _device_lines(app):
+    """Angaben zum angeschlossenen Geraet. Jeder Teil darf scheitern, ohne das Feedback zu stoppen."""
+    lines = []
+    if not getattr(app, "connected", False):
+        return ["Gerät: nicht verbunden"]
+    dev = app.device
+    try:
+        lines.append(f"Gerät: {type(dev.vna).__name__}, Anschluss {dev.port}")
+    except Exception:
+        lines.append("Gerät: verbunden")
+    if dev.serial:  # nur eine Pruefsumme, nie die Seriennummer selbst
+        lines.append("Geräte-Kennung (Prüfsumme): " + hashlib.sha256(dev.serial.encode()).hexdigest()[:8])
+    if getattr(app, "job", None) is None:  # waehrend einer Messung das Geraet nicht anfragen
+        try:
+            ident = dev.identity()
+            if ident:
+                lines.append("Hardware-Register: " + ", ".join(f"{k} {v}" for k, v in ident.items()))
+        except Exception:
+            pass
+        try:
+            lines.append(f"Akku: {dev.battery():.2f} V")
+        except Exception:
+            pass
+    try:
+        cal = app.cal
+        lines.append("Kalibrierung: " + (f"gültig, {len(cal.freq)} Punkte" if cal.valid and cal.freq is not None
+                                           else "keine"))
+    except Exception:
+        pass
+    return lines
 
 
 def technical(app):
     """Was auf Wunsch mitgeht. Der Anwender sieht genau diesen Text."""
-    return (f"Easy-VNA {meta.VERSION}\nFirmware: {app.updates.device_fw or 'nicht gelesen'}\n"
-            f"System: {platform.system()} {platform.release()} ({platform.version()})")
+    lines = [f"SimpleVNA {meta.VERSION}", f"Firmware: {app.updates.device_fw or 'nicht gelesen'}",
+             f"System: {platform.system()} {platform.release()} ({platform.version()}), {platform.machine()}",
+             f"Python {platform.python_version()}, Qt {QtCore.qVersion()}"]
+    lines += _device_lines(app)
+    last = getattr(app, "last_error", "")
+    if last:
+        lines.append("Letzte Fehlermeldung: " + str(last).replace("\n", " ")[:300])
+    return "\n".join(lines)
 
 
 def send(data, url=URL):
@@ -67,7 +106,11 @@ class Dialog(QtWidgets.QDialog):
         form.addRow("Deine E-Mail", self.mail)
         box.addLayout(form)
         self.text = QtWidgets.QPlainTextEdit()
-        self.text.setPlaceholderText("Was ist passiert? Was hast du vorher geklickt?")
+        self.text.setPlaceholderText(
+            "Was ist passiert? Was hast du vorher geklickt? Was hast du erwartet?\n"
+            "Bei Messabweichungen helfen besonders: was angeschlossen war (Antenne, Kabel, Adapter), "
+            "ob und wie kalibriert wurde, der Frequenzbereich, und wie die Messung in einem anderen "
+            "Programm oder Gerät aussieht (Bild oder Zahlen).")
         box.addWidget(self.text, 1)
         self.tech = QtWidgets.QCheckBox("Diese technischen Angaben mitschicken:")
         self.tech.setChecked(True)
@@ -81,15 +124,19 @@ class Dialog(QtWidgets.QDialog):
         self.btn_send = button("Senden", self.submit)
         row.addWidget(self.btn_send)
         row.addWidget(button("Text kopieren", self.copy))
+        row.addWidget(button("Datenschutz", self.privacy))
         row.addStretch()
         row.addWidget(button("Schließen", self.reject))
         box.addLayout(row)
         self.sent.connect(self.finished_sending, QtCore.Qt.ConnectionType.QueuedConnection)
 
     def data(self):
-        return {"programm": "Easy-VNA", "art": self.kind.currentText(), "name": self.name.text().strip(),
+        return {"programm": "SimpleVNA", "art": self.kind.currentText(), "name": self.name.text().strip(),
                 "mail": self.mail.text().strip(), "text": self.text.toPlainText().strip()[:5000],
                 "technik": technical(self.app) if self.tech.isChecked() else ""}
+
+    def privacy(self):
+        self._privacy = text_window(self, "Datenschutz", datenschutz.TEXT)
 
     def copy(self):
         d = self.data()

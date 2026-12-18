@@ -35,11 +35,16 @@ void spi_init(void)
 }
 static inline void spi_tx(uint8_t b) { while (!(SPI_STS & 2)) ; SPI_DT = b; }
 static void spi_idle(void) { while (!(SPI_STS & 2)) ; while (SPI_STS & 0x80) ; }
+#ifdef LV_FAST
+#define LV_SPI_DIV 0u   /* /2 = 24 MHz */
+#else
+#define LV_SPI_DIV 1u
+#endif
 void spi_speed(int slow)
 {
     spi_idle();
     SPI_CTRL1 &= ~(1u << 6);
-    SPI_CTRL1 = (SPI_CTRL1 & ~(7u << 3)) | ((slow ? 6u : 1u) << 3);   /* /128 (375 kHz) or /4 */
+    SPI_CTRL1 = (SPI_CTRL1 & ~(7u << 3)) | ((slow ? 6u : LV_SPI_DIV) << 3);   /* /128 (375 kHz) or /4 */
     SPI_CTRL1 |= 1u << 6;
 }
 uint8_t spi_xfer(uint8_t b)

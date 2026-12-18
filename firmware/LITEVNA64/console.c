@@ -58,11 +58,11 @@ void console_line(char *line)
                  "sdget NAME  a file from the card, as hex\r\n"
                  "sdsave      calibrations to the SD card\r\n"
                  "sdload      calibrations from the SD card\r\n"
-                 "erase       forget every Easy-VNA setting and calibration\r\n"
+                 "erase       forget every SimpleVNA setting and calibration\r\n"
                  "bootloader  restart ready for a firmware file\r\n"
                  "reset       restart\r\n");
     }
-    else if (streq(line, "version")) con_puts("Easy-VNA for LiteVNA 64 (DO1ANB, based on DipStick) " DT_BUILD " " __DATE__ " " __TIME__ " (hardware layer: AetherVNA)\r\n");
+    else if (streq(line, "version")) con_puts("SimpleVNA for LiteVNA 64 (DO1ANB, based on DipStick) " DT_BUILD " " __DATE__ " " __TIME__ " (hardware layer: AetherVNA)\r\n");
     else if (streq(line, "usb")) usb_report();
     else if (streq(line, "time")) { while (*args == ' ') args++; if (*args) clock_set(args); else clock_line(); }
     else if (streq(line, "sweep")) dipstick_sweep_report();

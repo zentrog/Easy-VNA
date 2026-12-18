@@ -1,6 +1,6 @@
-"""Entfernt aus einem frischen PyInstaller-onedir-Build die Qt-Teile, die Easy-VNA nicht braucht.
+"""Entfernt aus einem frischen PyInstaller-onedir-Build die Qt-Teile, die SimpleVNA nicht braucht.
 
-Aufruf: python paket_windows.py <Pfad zum frisch gebauten Easy-VNA-Ordner>
+Aufruf: python paket_windows.py <Pfad zum frisch gebauten SimpleVNA-Ordner>
 Weniger Teile bedeuten weniger Lizenzpflichten. Danach bleiben Qt Base, Qt SVG und PySide6.
 Es wird nichts veraendert, nur weggelassen. Bricht ab, wenn noch etwas davon gebraucht wird.
 """
@@ -13,8 +13,8 @@ DROP = ("qt6pdf", "qpdf", "qt6virtualkeyboard", "qtvirtualkeyboard", "qt6qml", "
         "qwebp", "qtiff", "qicns", "qtga", "qwbmp")
 
 root = Path(sys.argv[1]).resolve()
-if not (root / "Easy-VNA.exe").is_file() or not (root / "_internal").is_dir():
-    raise SystemExit("Kein gueltiger Easy-VNA-onedir-Build.")
+if not (root / "SimpleVNA.exe").is_file() or not (root / "_internal").is_dir():
+    raise SystemExit("Kein gueltiger SimpleVNA-onedir-Build.")
 pyside = root / "_internal" / "PySide6"
 files = [p for p in root.rglob("*") if p.is_file()]
 removed = {p for p in files if p.suffix.lower() == ".dll" and p.name.lower().startswith(DROP)}

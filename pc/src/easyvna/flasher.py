@@ -42,7 +42,7 @@ def _identity(s):
 
 
 def _version(s):
-    """Versionstext der laufenden Easy-VNA-Firmware oder ''."""
+    """Versionstext der laufenden SimpleVNA-Firmware oder ''."""
     s.write(bytes(8))
     time.sleep(0.1)
     s.reset_input_buffer()
@@ -53,7 +53,7 @@ def _version(s):
 
 def firmware_number(text):
     """'... V1.1 Dec 17 ...' -> '1.1'; fremde Firmware -> ''."""
-    m = re.search(r"Easy-VNA.*?\bV(\d+(?:\.\d+)+)", text)
+    m = re.search(r"(?:SimpleVNA|Easy-VNA).*?\bV(\d+(?:\.\d+)+)", text)  # Firmware bis 1.4 nannte sich Easy-VNA
     return m.group(1) if m else ""
 
 
@@ -80,7 +80,7 @@ def find(mode=None):
 
 
 def enter_bootloader(port):
-    """Befehl an die Easy-VNA-Firmware senden. True, wenn er hinausging.
+    """Befehl an die SimpleVNA-Firmware senden. True, wenn er hinausging.
 
     Das Geraet startet sofort neu; die Antwort kommt dann oft nicht mehr an und
     der Anschluss verschwindet beim Lesen. Ob es geklappt hat, zeigt erst wait().

@@ -1,4 +1,4 @@
-"""Zeichen von Easy-VNA: eine SWR-Kurve mit ihrem Tiefpunkt. Wird gezeichnet, nicht geladen. GPL v3 oder neuer."""
+"""Zeichen von SimpleVNA: eine SWR-Kurve mit ihrem Tiefpunkt. Wird gezeichnet, nicht geladen. GPL v3 oder neuer."""
 from PySide6 import QtCore, QtGui
 
 GREEN, DARK, DEEP, GRID = "#3ddc84", "#12231a", "#08100c", "#24402f"

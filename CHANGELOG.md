@@ -1,5 +1,33 @@
 # Änderungen
 
+## 1.11 (18.12.2026)
+**Neuer Name: aus Easy-VNA wird SimpleVNA.** Es gibt schon eine andere Firmware namens „EasyVNA“ (OE4JHW); damit es keine Verwechslung gibt, heißt dieses Projekt jetzt SimpleVNA. Der Inhalt ist derselbe.
+- **Firmware 1.5** (vorher 1.4): nur der Name ändert sich (Startbild, Konsole, USB-Name), sonst ist sie gleich. Wer 1.4 hat, muss nicht wechseln.
+- Programm, Installer, Firmware (Startbild, Konsole, USB-Name), Anleitungen und Dateinamen heißen jetzt SimpleVNA. Das GitHub-Projekt ist umgezogen nach github.com/zentrog/SimpleVNA; alte Links werden von GitHub weitergeleitet.
+- **Umstieg von 1.10:** Die Update-Suche in 1.10 findet diese Fassung nicht mehr, weil sich die Download-Adresse geändert hat. Bitte einmal `SimpleVNA-Setup-1.11.exe` von Hand laden und installieren; es ersetzt die alte Installation, Kalibrierung und Einstellungen bleiben erhalten. Ab 1.11 geht Aktualisieren wieder im Programm.
+- Der Datenordner (`%APPDATA%\EasyVNA`, unter Linux `~/.config/EasyVNA`) heißt bewusst weiter so, damit nichts verloren geht.
+- Feedback geht an `simplevna@do1anb.de`; das Programm nutzt die neue Serveradresse.
+- Datenschutz: Der Text im Programm und `docs/DATENSCHUTZ.md` nennen jetzt Verantwortlichen, Hoster und Speicherdauer. Die Update-Suche bleibt standardmäßig an, beim ersten Start gibt es einen einmaligen Hinweis mit „Abschalten“.
+- Feedback: Die technischen Angaben sind ausführlicher (Version, Firmware, System, Gerät, Akku, Kalibrierstand; die Seriennummer nur als Kurzprüfsumme). Das Textfeld nennt, welche Angaben bei Messabweichungen helfen.
+- Messhinweis „Signal schwach“ nennt jetzt den betroffenen Frequenzbereich und erklärt, dass das bei sehr hohen Frequenzen normal sein kann und kein Defekt sein muss.
+- Bau-Assistent: Einsteiger-Einführung und Begriffe (Wirkanteil, Curie-Punkt, Sättigung, Selbstresonanz, C0G/NP0 u. a.), Warnungen zu hohen Spannungen bei Unun und endgespeistem Übertrager, Hinweis auf vorheriges Kalibrieren, neue Wickel- und Schaltbilder, Platzangabe im Ring. Rechnet und zeigt auf allen Systemen gleich.
+- Fenstergröße, -position und Bildschirm werden gemerkt (noch nicht mit zwei Monitoren getestet).
+- Vorbereitung für weitere Geräte (NanoVNA-F V2, Sysjoint SV4401A): Grundlage für deren Textprotokoll ist eingebaut, aber **noch nicht mit echten Geräten getestet und nicht freigegeben**. Unterstützt wird weiter nur der LiteVNA 64.
+- Neue Screenshots in der Anleitung.
+- **Plattformen:** Windows (Installer), Linux x86_64 (Beta), Raspberry Pi ab Pi 4 mit 64-Bit-System (Beta) und Mac (Beta). Linux, Raspberry Pi und Mac sind gebaut, aber noch nicht auf echter Hardware getestet (Mac: ohne Tester, Pi: Test steht aus). Der Wechsel auf zwei Monitore, der Hinweisdialog und die Hardware-Zeile im Feedback sind nur unter Windows bzw. mit Simulation gesehen worden.
+
+### Davor (Entwicklungsstand nach 1.10)
+Bau-Assistent: alle sieben Bauanleitungen auf Verständlichkeit, Logik und Plausibilität geprüft.
+- Doppelte Bilder entfernt: Das Schaltbild beim 4:1- und 9:1-Unun und das Filterbild erschienen zweimal. Jedes Bild wird jetzt nur einmal gezeigt.
+- Filter: Erwartungswerte beim Nachmessen aus den echten Bauteilwerten gerechnet (vorher falsch: „bei f0 etwa 3 dB“); bei Tschebyscheff wird die 3-dB-Frequenz genannt.
+- Filter: Luftspulen werden als Luftspulen beschrieben (Dorn, Länge), nicht als Ringspulen; Ferrit-Warnung nur bei Ringspulen; Teile durchnummeriert („Kondensator 1 von links“).
+- Filter: Nur ungerade Stufenzahlen (3, 5, 7, 9); gerade Eingaben werden auf die nächste ungerade Zahl korrigiert.
+- Endgespeister Übertrager: Drahtlängen beider Wicklungen, Beschriftung der Enden, Kondensator-Spannungsfestigkeit aus der Leistung, Abstand der heißen Klemme.
+- Texte: „Warum nicht besser bewertet“ bei „Geht mit Abstrichen“, Widerstandsvorschlag (E12) zum Nachmessen, richtiger Assistentenname „Balun oder Unun prüfen“, „Geht: Geht:“ im gespeicherten Text behoben, Zahlenformat („93,95 MHz“ statt „93.9536 MHz“), Isolierband nur bei leitendem Kern.
+- Einführung: Für außermittig gespeiste Dipole wird kein Unun mehr empfohlen (sie brauchen einen 4:1-Balun, den der Assistent nicht baut).
+- Geprüft: 5526 Varianten ohne Fehler und ohne doppelte Bilder; Verschaltung 4:1 und 9:1 sowie Filterwerte von Hand nachgerechnet.
+- Geändert: baurezepte.py, baupage.py, baueinfuehrung.py.
+
 ## 1.10 (17.12.2026)
 - Verständlichere Herkunftsangabe: „Eigene Version von DO1ANB auf Basis von DipStick“.
 - Firmware 1.4: Der Hinweis steht nicht mehr auf dem Startbild, nur noch auf der Info-Seite.

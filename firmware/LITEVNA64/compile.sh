@@ -6,9 +6,9 @@
 # Works in any POSIX shell, Git Bash on Windows included; `make` runs the same script.
 set -e
 cd "$(dirname "$0")"
-VERSION=V1.4
+VERSION=V1.5
 CROSS=${CROSS:-arm-none-eabi-}
-OUT=build/EasyVNA_LiteVNA64-$VERSION
+OUT=build/SimpleVNA_LiteVNA64-$VERSION
 # Sprache: deutsch ist Vorgabe, "DT_LANG=en sh compile.sh" baut die englische Fassung
 LANGDEF=
 if [ "${DT_LANG:-de}" = de ]; then LANGDEF=-DDT_LANG_DE; SUF=-DE; else SUF=; fi
@@ -21,6 +21,7 @@ AETHER="$COMMON -ffreestanding -fno-builtin -Werror -DGIT_VERSION=\"easyvna\""
 DT="$COMMON -fno-strict-aliasing -Wno-unused-parameter -Wno-unused-function -Wno-unused-variable -std=gnu11 \
     -DDT_V2 -DDT_LITEVNA -DDT_HOST_PORT_ARROW -DDT_BUILD=\"$VERSION\" -I. -I.. -I../vna_modules"
 if [ "$1" = eraser ]; then OUT=build/LiteVNA64_Eraser$SUF; DT="$DT -DLV_ERASE_ONLY"; fi
+if [ "$1" = fast ]; then OUT=build/SimpleVNA_TEST192$SUF; AETHER="$AETHER -DLV_FAST"; DT="$DT -DLV_FAST"; fi
 LD=link.ld
 if [ "$1" = info ]; then OUT=build/LiteVNA64_Info$SUF; DT="$DT -DLV_INFO_ONLY"; mkdir -p build; sed "s/LENGTH = 96K/LENGTH = 224K/" link.ld > build/link_info.ld; LD=build/link_info.ld; fi
 mkdir -p build

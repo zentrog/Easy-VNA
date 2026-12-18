@@ -71,6 +71,8 @@ def flash(port: serial.Serial, image: bytes, dry_run: bool) -> None:
         log.info("%-17s 0x%02x", REG_NAMES[reg], value)
     if not in_bootloader(identity):
         raise RuntimeError("the unit is running its firmware, not the bootloader: switch it on with the jog pressed in")
+    if identity[0xF0] != 2:  # wie flasher.py im PC-Programm: nur die Bauart des LiteVNA 64
+        raise RuntimeError("this unit reports a different device variant: nothing was written")
     if dry_run:
         log.info("dry run: bootloader found, %d bytes would be written at 0x%08x; nothing sent", len(image), FLASH_START)
         return

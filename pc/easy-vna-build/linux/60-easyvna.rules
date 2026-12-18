@@ -1,0 +1,3 @@
+# SimpleVNA: Zugriff auf den Zeenko LiteVNA 64 (USB 04b4:0008) fuer den angemeldeten Nutzer.
+# ModemManager soll das Geraet nicht als Modem abfragen, das stoert Messung und Aufspielen.
+SUBSYSTEM=="tty", ATTRS{idVendor}=="04b4", ATTRS{idProduct}=="0008", MODE="0660", TAG+="uaccess", ENV{ID_MM_DEVICE_IGNORE}="1"

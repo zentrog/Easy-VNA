@@ -1,7 +1,7 @@
 <?php
-// Nimmt Rueckmeldungen aus Easy-VNA entgegen und stellt sie per Mail zu. GPL v3 oder neuer.
+// Nimmt Rueckmeldungen aus SimpleVNA entgegen und stellt sie per Mail zu. GPL v3 oder neuer.
 // Kein Passwort noetig: der Webspace verschickt selbst. Empfaenger ist fest eingetragen.
-const ZIEL = 'easyvna@do1anb.de';
+const ZIEL = 'simplevna@do1anb.de';
 const JE_STUNDE = 5;    // je Absenderadresse
 const JE_TAG = 100;     // insgesamt
 
@@ -20,11 +20,11 @@ function feld(array $d, string $name, int $max): string {
     return str_replace("\0", '', $v);
 }
 
-if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') ende(405, 'Nur fuer Easy-VNA.');
+if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') ende(405, 'Nur fuer SimpleVNA.');
 $roh = file_get_contents('php://input', false, null, 0, 40001);
 if (strlen($roh) > 40000) ende(413, 'Der Text ist zu lang.');
 $d = json_decode($roh, true);
-if (!is_array($d) || ($d['programm'] ?? '') !== 'Easy-VNA') ende(400, 'Ungueltige Anfrage.');
+if (!is_array($d) || ($d['programm'] ?? '') !== 'SimpleVNA') ende(400, 'Ungueltige Anfrage.');
 
 $art = feld($d, 'art', 40);
 $text = feld($d, 'text', 20000);
@@ -55,10 +55,10 @@ if ($datei && flock($datei, LOCK_EX)) {
 
 $inhalt = "Art: $art\nName/Rufzeichen: " . ($name ?: '-') . "\nAntwort an: " . ($mail ?: '-')
     . "\n\n$text\n\n--- Technische Angaben ---\n" . ($technik ?: 'nicht mitgeschickt') . "\n";
-$kopf = ['From: Easy-VNA <' . ZIEL . '>', 'MIME-Version: 1.0', 'Content-Type: text/plain; charset=utf-8',
+$kopf = ['From: SimpleVNA <' . ZIEL . '>', 'MIME-Version: 1.0', 'Content-Type: text/plain; charset=utf-8',
          'Content-Transfer-Encoding: base64'];
 if ($mail !== '') $kopf[] = 'Reply-To: ' . $mail;
-$betreff = '=?UTF-8?B?' . base64_encode("Easy-VNA Rueckmeldung: $art") . '?=';
+$betreff = '=?UTF-8?B?' . base64_encode("SimpleVNA Rueckmeldung: $art") . '?=';
 if (!mail(ZIEL, $betreff, chunk_split(base64_encode($inhalt)), implode("\r\n", $kopf), '-f ' . ZIEL)) {
     ende(500, 'Der Server konnte die Mail nicht verschicken.');
 }

@@ -5,7 +5,7 @@ import time
 import numpy as np
 from PySide6 import QtCore, QtGui, QtWidgets
 
-from . import meta, texts
+from . import meta, texts, tone
 from .theme import PRESETS, ROLES, T
 from .widgets import Para, button, card, label, spin
 
@@ -73,8 +73,64 @@ class LookPage(QtWidgets.QScrollArea):
         row.addStretch()
         cl.addLayout(row)
         box.addWidget(frame)
+        box.addWidget(self.tone_card())
         box.addStretch()
         self.paint_swatches()
+
+    def tone_card(self):
+        frame, cl = card("Piepton zum Abstimmen")
+        where = ("Wähle, wo der Ton herauskommt." if tone.can_choose() else
+                 "Der Ton kommt aus dem Standard-Lautsprecher des Systems." if tone.available() else
+                 "Kein Abspieler gefunden. Unter Linux wird pw-play, paplay oder aplay gebraucht.")
+        cl.addWidget(label(f"Hörst du beim Abstimmen nichts? Hier kannst du den Ton ausprobieren. {where}",
+                           "dim", wrap=True))
+        row = QtWidgets.QHBoxLayout()
+        self.out = None
+        if tone.can_choose():
+            self.out = QtWidgets.QComboBox()
+            self.out.setMinimumWidth(320)
+            self.out.activated.connect(self.pick_output)
+            row.addWidget(label("Ausgabe:"))
+            row.addWidget(self.out)
+        test = button("♪ Ton testen", self.test_tone)
+        test.setEnabled(tone.available())
+        row.addWidget(test)
+        row.addStretch()
+        cl.addLayout(row)
+        self.tone_note = label("", "dim", wrap=True)
+        cl.addWidget(self.tone_note)
+        return frame
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        if self.out is not None:
+            self.fill_outputs()
+
+    def fill_outputs(self):
+        """Liste frisch holen: Kopfhörer oder USB-Lautsprecher können inzwischen dazugekommen sein."""
+        self.outs = tone.outputs()
+        default = tone.default_output()
+        names = {o["name"]: o["text"] for o in self.outs}
+        self.out.clear()
+        self.out.addItem(f"Standard des Systems ({names.get(default, 'unbekannt')})", "")
+        for o in self.outs:
+            self.out.addItem(o["text"] + ("  (stumm)" if o["mute"] else ""), o["name"])
+        i = self.out.findData(tone.output())
+        self.out.setCurrentIndex(max(i, 0))
+
+    def pick_output(self):
+        tone.set_output(self.out.currentData())
+        self.test_tone()
+
+    def test_tone(self):
+        tone.test()
+        note = ""
+        if self.out is not None:
+            name = self.out.currentData() or tone.default_output()
+            if any(o["name"] == name and o["mute"] for o in self.outs):
+                note = "⚠ Diese Ausgabe ist im System stummgeschaltet. Bitte in den Toneinstellungen einschalten."
+        self.tone_note.setText(note or "Du solltest fünf Töne hören, von tief nach hoch: so klingt es, "
+                               "wenn das SWR besser wird.")
 
     def paint_swatches(self):
         for role, b in self.swatches.items():
@@ -130,7 +186,7 @@ class DevicePage(QtWidgets.QScrollArea):
         cl.addLayout(row)
         box.addWidget(frame)
         frame, cl = card("Bildschirm des Geräts")
-        cl.addWidget(Para("Holt ein Foto der Easy-VNA-Oberfläche vom Messgerät, zum Beispiel für eine Anleitung oder um "
+        cl.addWidget(Para("Holt ein Foto der SimpleVNA-Oberfläche vom Messgerät, zum Beispiel für eine Anleitung oder um "
                           "es jemandem zu zeigen."))
         row = QtWidgets.QHBoxLayout()
         row.addWidget(button("Bildschirm abholen", self.screenshot))
@@ -179,7 +235,7 @@ class AboutPage(QtWidgets.QScrollArea):
     def __init__(self):
         super().__init__()
         box = _scroll(self)
-        box.addWidget(label("\u00dcber Easy-VNA", "title"))
+        box.addWidget(label("\u00dcber SimpleVNA", "title"))
         text = QtWidgets.QLabel(meta.ABOUT)
         text.setWordWrap(True)
         text.setTextInteractionFlags(QtCore.Qt.TextInteractionFlag.TextSelectableByMouse)

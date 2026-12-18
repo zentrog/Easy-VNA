@@ -426,7 +426,12 @@ static void plot_set_measure_mode(int m) { (void)m; }
 static void request_to_redraw(int f) { redraw_request |= (uint16_t)f; }
 static void si5351_set_band_mode(uint16_t t) { (void)t; }
 static void lcd_set_flip(bool f) { (void)f; }
-static void lcd_setBrightness(int b) { lv_backlight(b); }
+static void lcd_setBrightness(int b) {
+#ifdef LV_FAST
+  if ((config._spare & 1) && b > 25) b = 25;   // Eco caps the backlight, the stored value stays
+#endif
+  lv_backlight(b);
+}
 #define __LCD_BRIGHTNESS__
 static void ui_mode_normal(void) { ui_mode = UI_NORMAL; }
 
@@ -634,7 +639,7 @@ static void stop(const char *a, const char *b) {
   state = 2;                                // the USB console goes on working
 }
 
-/* Startbild von Easy-VNA: dasselbe Zeichen wie am PC (pc/src/easyvna/logo.py). */
+/* Startbild von SimpleVNA: dasselbe Zeichen wie am PC (pc/src/easyvna/logo.py). */
 #define LOGO_GREEN 0x3EF0
 #define LOGO_CARD  0x1103
 #define LOGO_GRID  0x2205
@@ -665,7 +670,7 @@ static void boot_logo(void) {
       disc(LOGO_X(px), LOGO_Y(py), 7, LOGO_GREEN);
     }
   disc(LOGO_X(50), LOGO_Y(74), 13, 0xFFFF);
-  centred(272, "Easy-VNA", LOGO_GREEN, 4);
+  centred(272, "SimpleVNA", LOGO_GREEN, 4);
   centred(316, "Messen und verstehen", C_TEXT, 1);
   centred(336, "LiteVNA 64  " DT_BUILD, C_MUTED, 1);
   centred(440, "Andreas Bodyn  DO1ANB", C_MUTED, 1);
@@ -673,7 +678,7 @@ static void boot_logo(void) {
 
 static void start(void) {
   int hw = lv_init();
-  if (hw & LV_NO_CLOCK) { stop(TR("No reference clock", "Kein Referenztakt"), TR("Easy-VNA cannot measure without it.", "Easy-VNA kann ohne ihn nicht messen.")); return; }
+  if (hw & LV_NO_CLOCK) { stop(TR("No reference clock", "Kein Referenztakt"), TR("SimpleVNA cannot measure without it.", "SimpleVNA kann ohne ihn nicht messen.")); return; }
 #ifdef LV_INFO_ONLY
   // The "info" file (sh compile.sh info): writes nothing to flash. It is linked with its stack at the
   // top of 224 KB of RAM, as the stock firmware is, so if this screen shows at all, the bootloader
@@ -731,6 +736,12 @@ static void start(void) {
   // and stops. For going back to the stock firmware, which did not start on one unit with DipStick's
   // data left there. It does the same as the console's `erase`, without needing the console.
   centred(190, TR("Erasing saved data...", "L\206sche Daten..."), C_ACCENT, 2);
+  // Also reset the battery-powered domain (clock and backup registers); it survives flashing.
+  *(volatile uint32_t *)0x4002101Cu |= (1u << 28) | (1u << 27);   // power control, backup registers
+  *(volatile uint32_t *)0x40007000u |= 1u << 8;                   // allow writes to that domain
+  *(volatile uint32_t *)0x40021020u |= 1u << 16;                  // reset it
+  lv_sleep_ms(10);
+  *(volatile uint32_t *)0x40021020u &= ~(1u << 16);
   int erased = lv_flash_erase(LV_FLASH_BASE, LV_FLASH_END - LV_FLASH_BASE);
   lv_fill(0, 0, LV_W, LV_H, C_BG);
   centred(190, erased ? TR("Saved data erased", "Daten gel\206scht") : TR("ERASE FAILED", "L\211SCHEN FEHLER"), erased ? C_ACCENT : C_BAD, 2);
@@ -746,8 +757,14 @@ static void start(void) {
     lv_sleep_ms(3000);
   }
   config_load();
+#ifdef LV_FAST
+  if (config._brightness >= 1 && config._brightness < 25) config._brightness = 25;
+#endif
   if (config._brightness < 25 || config._brightness > 100) config._brightness = 100;   // never a dark screen
-  lv_backlight(config._brightness);
+  lcd_setBrightness(config._brightness);
+#ifdef LV_FAST
+  lv_tempo(config._spare & 1);
+#endif
   if (load_properties(0)) {                 // like NanoVNA-D: start on the first saved calibration, if there is one
     set_sweep_points(101);
     frequency0 = 13825000; frequency1 = 14525000;

@@ -89,6 +89,13 @@ enum {
 
 /* main.c */
 extern volatile uint32_t ms_ticks;
+/* LV_FAST: core at 192 MHz. CYC() turns cycle counts written for 48 MHz into core cycles. */
+#ifdef LV_FAST
+extern uint32_t lv_mult;
+#define CYC(x) ((x) * lv_mult)
+#else
+#define CYC(x) (x)
+#endif
 void delay_cycles(uint32_t n);
 void delay_us(uint32_t us);
 void wdt_feed(void);

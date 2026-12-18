@@ -136,7 +136,12 @@ static void dt_fv2_set_lcd(const uint8_t id[3]) {
 enum { S_THEME, S_JOG, S_TOUCH, S_REF, S_ITU, S_ABOUT, S_COUNT, S_BRIGHT = S_COUNT, S_SCREEN, S_GEN, S_BACKUP, S_RESTORE, S_DFU };
 #elif defined(DT_LITEVNA)
 // LiteVNA 64: like the V2_2, but its backlight can be dimmed
+#ifdef LV_FAST
+void lv_tempo(int eco);
+enum { S_THEME, S_BRIGHT, S_TEMPO, S_SCREEN, S_JOG, S_TOUCH, S_REF, S_ITU, S_CLOCK, S_BACKUP, S_RESTORE, S_DFU, S_ABOUT, S_COUNT, S_GEN = S_COUNT };
+#else
 enum { S_THEME, S_BRIGHT, S_SCREEN, S_JOG, S_TOUCH, S_REF, S_ITU, S_CLOCK, S_BACKUP, S_RESTORE, S_DFU, S_ABOUT, S_COUNT, S_GEN = S_COUNT };
+#endif
 #elif defined(DT_V2)
 // V2_2: no dimmable backlight, no SD card, no H4 generator chip: those entries
 // sit past S_COUNT, so they are never listed (their code stays as is). They
@@ -295,6 +300,9 @@ static void dt_view_range(int b, freq_t *lo, freq_t *hi) {
 }
 
 static void dt_tune_leave(void);
+#ifdef LV_FAST
+static uint8_t tune_mega;            // Tune Mode as a full-screen readout
+#endif
 static int dt_sd_restore(uint8_t mark);
 static float dt_cx_len_m(void);
 static bool dt_cx_vf_ok(void);
@@ -642,7 +650,7 @@ static char *ex_float(char *p, float v) {        // " -0.123456"
 static void ex_line(const char *s) { lv_sd_put(s, strlen(s)); }
 static void ex_header(const char *cal) {
   char line[80], *p; int t[6];
-  ex_line("! Easy-VNA LiteVNA 64\r\n");
+  ex_line("! SimpleVNA LiteVNA 64\r\n");
   if (lv_clock_get(t) == 1) {
     p = p2_str(line, "! "); p = ex_uint(p, t[0]); *p++ = '-'; p = dt_2(p, t[1]); *p++ = '-'; p = dt_2(p, t[2]);
     *p++ = ' '; p = dt_2(p, t[3]); *p++ = ':'; p = dt_2(p, t[4]); p2_str(p, "\r\n"); ex_line(line);
@@ -973,6 +981,10 @@ static void dt_build_screen(void) {
     M.screen = DT_SCR_LIST; M.title = TR("SETTINGS", "EINSTELLUNGEN");
     M.items[S_THEME].label = TR("Theme", "Farbschema");               M.items[S_THEME].value = dt_themes[M.theme].name;
     M.items[S_BRIGHT].label = TR("Brightness", "Helligkeit");         M.items[S_BRIGHT].value = bright;
+#ifdef LV_FAST
+    M.items[S_TEMPO].label = TR("Power", "Energie");                  M.items[S_TEMPO].value = (config._spare & 1) ? "Eco" : "Normal";
+    if ((config._spare & 1) && config._brightness > 25) M.items[S_BRIGHT].value = "25% (Eco)";
+#endif
 #ifdef DT_V2
     // The SAA-2N's panel sits the other way round from the H4's: its upright
     // view is the alternative rotation, which the V2 host sets as its default
@@ -1017,6 +1029,9 @@ static void dt_build_screen(void) {
     M.note = U.sel == S_BACKUP || U.sel == S_RESTORE
            ? "Calibrations go to the card's DIPSTICK folder, one file per slot. Restore puts them back."
 #endif
+#ifdef LV_FAST
+           : U.sel == S_TEMPO ? TR("Eco: slower processor, brightness 25%, saves battery.", "Eco: weniger Takt, Helligkeit 25%, schont den Akku.")
+#endif
            : U.sel == S_GEN ? "Must match the H4's oscillator chip (most new ones are MS5351). Wrong = bad readings above 300 MHz."
            : U.sel == S_DFU ? TR("Press twice: the screen goes dark, ready for a new firmware over USB. Switch off and on to cancel.", "Zweimal dr\207cken: Bildschirm wird dunkel, bereit f\207r neue Firmware per USB. Aus/ein bricht ab.")
            : U.sel == S_REF ? "75 " OHM TR(" for TV coax and 75 ", " f\207r TV-Koax und 75-") OHM TR(" antennas. Calibrate with the usual 50 ", "-Antennen. Wie gewohnt mit 50-") OHM TR(" LOAD.", "-Dummyload kalibrieren.")
@@ -1053,6 +1068,9 @@ static void dt_build_screen(void) {
     for (int b = 0; b < DT_BAND_COUNT; b++)
       if (U.tune_f >= dt_band_lo(b) && U.tune_f <= dt_band_hi(b)) { M.band = dt_bands[b].name; break; }
     M.tune_f = U.tune_f; M.tune_step = dt_tune_steps[U.tune_step];
+#ifdef LV_FAST
+    M.tune_mega = tune_mega;
+#endif
     if (U.tune_have) {
       M.flags = DTM_VALID | (U.tune_swr > 50.0f || U.tune_swr != U.tune_swr ? DTM_OPEN : 0);
       M.swr = U.tune_swr; M.r = U.tune_r; M.x = U.tune_x;
@@ -2001,6 +2019,9 @@ static void dt_tune_apply(void) {
 }
 
 static void dt_tune_open(void) {
+#ifdef LV_FAST
+  tune_mega = 0;
+#endif
   freq_t f = 14200000;
   if (dt_band >= 0) {
     f = dt_target_freq ? dt_target_freq : dt_band_center(dt_band);
@@ -2178,11 +2199,21 @@ static void dt_select(void) {
   case V_SETTINGS:
     switch (U.sel) {
       case S_THEME:  DT_CFG_THEME = (DT_CFG_THEME & 0xF0) | ((DT_THEME_IDX + 1) % DT_THEME_COUNT); break;
+#ifdef LV_FAST
+      case S_BRIGHT: {                       // test build: extra low steps 1, 5, 10, 15
+                     int b = config._brightness;
+                     config._brightness = b >= 100 ? 1 : b < 5 ? 5 : b < 15 ? b + 5 : b < 25 ? 25 : b + 25 - b % 25;
+                     }
+#else
       case S_BRIGHT: config._brightness = config._brightness >= 100 ? 25 : config._brightness + 25 - config._brightness % 25;
+#endif
 #ifdef __LCD_BRIGHTNESS__
                      lcd_setBrightness(config._brightness);
 #endif
                      break;
+#ifdef LV_FAST
+      case S_TEMPO:  config._spare ^= 1; lv_tempo(config._spare & 1); lcd_setBrightness(config._brightness); break;
+#endif
       case S_SCREEN: DT_CFG_FLAGS ^= DT_FLAG_ROT_ALT; dt_apply_rotation(); break;
       case S_JOG:    DT_CFG_FLAGS ^= DT_FLAG_JOG_REV; break;
       case S_TOUCH:  dt_touch_calibrate(); break;
@@ -2464,6 +2495,9 @@ static void dt_help_open(void) {
 static void dt_touch(int lx, int ly) {
   int x, y;
   dt_touch_to_portrait(lx, ly, &x, &y);
+#ifdef LV_FAST
+  if (U.view == V_TUNE && tune_mega) { tune_mega = 0; U.dirty = true; return; }   // any tap leaves the giant readout
+#endif
   if (y < DT_STATUS_H && x < DT_W / 2) { dt_help_open(); return; }   // tap the title: help
 #ifdef DT_LITEVNA
   if (y < DT_STATUS_H) { dt_save_shot(); return; }   // tap the status bar on the right: screenshot to SD
@@ -2503,6 +2537,9 @@ static void dt_touch(int lx, int ly) {
   }
   if (U.view == V_TUNE && y < DT_STATUS_H + 100) dt_go(V_MENU, M_TUNE);
   if (U.view == V_TUNE && y >= DT_STATUS_H + 100 && y < DT_STATUS_H + 100 + DT_CHECK_ROW_H) dt_kp_open();   // tap FREQUENCY
+#ifdef LV_FAST
+  if (U.view == V_TUNE && y >= DT_STATUS_H + 100 + DT_CHECK_ROW_H && y < DT_KEYS_Y) { tune_mega = 1; U.dirty = true; }
+#endif
   if (U.view == V_CABLE && !U.cab_busy) {
     if (U.vf_edit) {
       int vk = dt_vf_key_at(x, y);
