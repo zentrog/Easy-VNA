@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://zentrog.github.io/SimpleVNA/sitemap.xml
