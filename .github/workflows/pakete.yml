@@ -14,7 +14,7 @@ on:
     branches: [pakete-test]
 
 permissions:
-  contents: read
+  contents: write   # nur damit ein noch nicht veroeffentlichter Entwurf (Draft) gelesen werden kann
 
 jobs:
   paket:
@@ -42,8 +42,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir fw
-          gh release download "${{ inputs.firmware_tag || 'v1.13' }}" --repo "${{ github.repository }}" \
-            --dir fw --pattern 'SimpleVNA_LiteVNA64-V*-DE.bin' --pattern SHA256SUMS.txt
+          TAG="${{ inputs.firmware_tag || 'v1.13' }}"
+          # Auch ein noch nicht veroeffentlichter Entwurf (Draft) hat einen tag_name in der Liste, "gh release download" findet ihn aber nicht
+          gh api --paginate "repos/${{ github.repository }}/releases?per_page=100" \
+            --jq ".[] | select(.tag_name==\"$TAG\") | .assets[] | select(.name|test(\"^SimpleVNA_LiteVNA64-V.*-DE.bin$|^SHA256SUMS.txt$\")) | \"\(.id) \(.name)\"" > fw-assets.txt
+          cat fw-assets.txt
+          while read -r id name; do
+            gh api -H "Accept: application/octet-stream" "repos/${{ github.repository }}/releases/assets/$id" > "fw/$name"
+          done < fw-assets.txt
           ls -l fw
       - name: Paket bauen und pruefen
         run: python pc/easy-vna-build/${{ matrix.script }} "$(ls fw/SimpleVNA_LiteVNA64-V*-DE.bin)"
