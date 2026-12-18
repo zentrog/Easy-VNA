@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SimpleVNA herunterladen</title>
+<style>
+ body{font-family:system-ui,Segoe UI,Arial,sans-serif;background:#10151c;color:#e8edf3;margin:0;line-height:1.5}
+ main{max-width:640px;margin:0 auto;padding:40px 20px;text-align:center}
+ h1{font-size:2em;margin:.2em 0}
+ p.sub{color:#9fb0c3;margin-top:0}
+ a.big{display:inline-block;background:#2f8cff;color:#fff;text-decoration:none;font-size:1.3em;font-weight:600;padding:18px 34px;border-radius:12px;margin:24px 0 8px}
+ a.big:hover{background:#1f77e6}
+ .klein{color:#9fb0c3;font-size:.95em}
+ .karte{background:#18202b;border-radius:12px;padding:14px 18px;margin:12px 0;text-align:left}
+ .karte a{color:#6db3ff}
+ details{margin-top:28px;text-align:left}
+ summary{cursor:pointer;color:#9fb0c3}
+ .beta{color:#f0b040}
+</style>
+</head>
+<body>
+<main>
+ <h1>SimpleVNA</h1>
+ <p class="sub">Einfach messen mit dem Zeenko LiteVNA 64 – auf Deutsch, auch für Einsteiger.</p>
+
+ <div id="treffer">
+  <p id="system" class="klein">Ich suche das passende Programm für deinen Computer …</p>
+  <a id="knopf" class="big" href="https://github.com/zentrog/SimpleVNA/releases/latest">SimpleVNA herunterladen</a>
+  <p id="info" class="klein"></p>
+ </div>
+
+ <div class="karte">
+  <b>Danach musst du nichts mehr selbst laden.</b><br>
+  SimpleVNA prüft selbst, ob es eine neue Version gibt, lädt sie herunter und installiert sie auf Wunsch von allein.
+ </div>
+
+ <details>
+  <summary>Falsches System erkannt? Andere Version wählen</summary>
+  <div id="liste"></div>
+ </details>
+
+ <p class="klein" style="margin-top:36px"><a style="color:#6db3ff" href="https://github.com/zentrog/SimpleVNA">Projektseite auf GitHub</a></p>
+</main>
+
+<script>
+const API = "https://api.github.com/repos/zentrog/SimpleVNA/releases/latest";
+const SYSTEME = [
+  {id:"win",   name:"Windows",                        re:/SimpleVNA-Setup-.*\.exe$/i,            hinweis:"Doppelklicken und den Anweisungen folgen."},
+  {id:"linux", name:"Linux (normaler PC)",            re:/Linux-x86_64\.tar\.gz$/i,              hinweis:"Entpacken, dann im Ordner installieren.sh ausführen."},
+  {id:"pi",    name:"Raspberry Pi 4/5 (64 Bit)",      re:/Linux-aarch64\.tar\.gz$/i,             hinweis:"Entpacken, dann im Ordner installieren.sh ausführen.", beta:true},
+  {id:"mac",   name:"Mac mit Apple-Chip",             re:/macOS-arm64\.zip$/i,                   hinweis:"Entpacken und das Programm in den Ordner Programme ziehen.", beta:true}
+];
+
+function erkenne(){
+  const ua = navigator.userAgent || "";
+  const pf = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || "";
+  if (/Android|iPhone|iPad|iPod/i.test(ua)) return "mobil";
+  if (/Win/i.test(pf) || /Windows/i.test(ua)) return "win";
+  if (/Mac/i.test(pf) || /Macintosh/i.test(ua)) return "mac";
+  if (/Linux|X11|CrOS/i.test(pf + ua)) return /arm|aarch64/i.test(pf + ua) ? "pi" : "linux";
+  return "";
+}
+
+(async function(){
+  const id = erkenne();
+  let rel = null;
+  try { rel = await (await fetch(API)).json(); } catch(e){}
+  const assets = (rel && rel.assets) || [];
+  const finde = s => assets.find(a => s.re.test(a.name));
+
+  const liste = document.getElementById("liste");
+  SYSTEME.forEach(s => {
+    const a = finde(s);
+    const d = document.createElement("div");
+    d.className = "karte";
+    d.innerHTML = "<b>" + s.name + "</b>" + (s.beta ? ' <span class="beta">(Beta)</span>' : "") +
+      "<br>" + (a ? '<a href="' + a.browser_download_url + '">' + a.name + "</a>" : '<a href="https://github.com/zentrog/SimpleVNA/releases/latest">Zur Download-Seite</a>') +
+      '<br><span class="klein">' + s.hinweis + "</span>";
+    liste.appendChild(d);
+  });
+
+  const sys = document.getElementById("system"), knopf = document.getElementById("knopf"), info = document.getElementById("info");
+  const s = SYSTEME.find(x => x.id === id);
+  if (s && finde(s)) {
+    const a = finde(s);
+    sys.textContent = "Erkannt: " + s.name + (rel ? " · Version " + (rel.tag_name || "").replace(/^v/, "") : "");
+    knopf.href = a.browser_download_url;
+    knopf.textContent = "SimpleVNA für " + s.name.split(" (")[0] + " herunterladen";
+    info.innerHTML = s.hinweis + (s.beta ? ' <span class="beta">Beta: noch wenig getestet.</span>' : "");
+  } else if (id === "mobil") {
+    sys.textContent = "Du bist gerade auf einem Handy oder Tablet. SimpleVNA läuft auf einem Computer (Windows, Linux, Raspberry Pi oder Mac).";
+    knopf.style.display = "none";
+  } else {
+    sys.textContent = "Dein System habe ich nicht sicher erkannt. Bitte unten wählen.";
+    knopf.style.display = "none";
+    document.querySelector("details").open = true;
+  }
+})();
+</script>
+</body>
+</html>
