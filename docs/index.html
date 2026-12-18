@@ -74,10 +74,10 @@
 <main class="wrap">
  <section id="download">
   <h2>Download für dein System</h2>
-  <p class="sub">Such dir das Symbol deines Computers aus. Danach musst du nie wieder etwas selbst herunterladen: SimpleVNA aktualisiert sich selbst.</p>
+  <p class="sub">Klick auf dein System. Danach musst du nie wieder etwas selbst herunterladen: SimpleVNA aktualisiert sich selbst.</p>
   <div class="grid" id="karten">
-   <div class="karte" id="k-win"><h3>🪟 Windows</h3><p>Windows 10 und 11</p><a class="dl" href="https://github.com/zentrog/SimpleVNA/releases/latest">Installer laden</a><small>Doppelklick, fertig.</small></div>
-   <div class="karte" id="k-linux"><h3>🐧 Linux</h3><p>Ubuntu, Mint, Debian und Verwandte (PC)</p><a class="dl" href="https://github.com/zentrog/SimpleVNA/releases/latest">Paket laden</a><small>Doppelklick, „Installieren“ drücken.</small></div>
+   <div class="karte" id="k-win"><h3>🪟 Windows</h3><p>Windows 10 und 11</p><a class="dl" href="https://github.com/zentrog/SimpleVNA/releases/latest">Installer laden</a><small>Nach dem Download öffnen, fertig.</small></div>
+   <div class="karte" id="k-linux"><h3>🐧 Linux</h3><p>Ubuntu, Mint, Debian und Verwandte (PC)</p><a class="dl" href="https://github.com/zentrog/SimpleVNA/releases/latest">Paket laden</a><small>Nach dem Download öffnen und „Installieren“ wählen.</small></div>
    <div class="karte" id="k-pi"><h3>🍓 Raspberry Pi <span class="beta">Beta</span></h3><p>Pi 4 und Pi 5 mit 64-Bit-System</p><a class="dl" href="https://github.com/zentrog/SimpleVNA/releases/latest">Paket laden</a><small>Pi 3 und 32 Bit werden nicht unterstützt.</small></div>
    <div class="karte" id="k-mac"><h3>🍎 Mac <span class="beta">Beta</span></h3><p>Mit Apple-Chip (M1 und neuer)</p><a class="dl" href="https://github.com/zentrog/SimpleVNA/releases/latest">Paket laden</a><small>Noch wenig getestet, Rückmeldungen willkommen.</small></div>
   </div>
@@ -88,7 +88,7 @@
   <h2>So geht's in drei Schritten</h2>
   <p class="sub">Auch wenn du noch nie eine Antenne gemessen hast.</p>
   <div class="schritte">
-   <div><b>Installieren</b><br>Datei laden, doppelklicken, den Anweisungen folgen.</div>
+   <div><b>Installieren</b><br>Herunterladen, die Datei öffnen, den Anweisungen folgen.</div>
    <div><b>VNA anschließen</b><br>Per USB verbinden. SimpleVNA erkennt das Gerät von allein oder lässt dich es auswählen.</div>
    <div><b>Messen</b><br>Die Hilfe erklärt in einfachen Worten, was du siehst und was zu tun ist.</div>
   </div>
@@ -130,9 +130,9 @@
 <script>
 const API = "https://api.github.com/repos/zentrog/SimpleVNA/releases/latest";
 const SYS = {
-  win:   {name:"Windows", res:[/SimpleVNA-Setup-.*\.exe$/i], hint:"Doppelklicken und den Anweisungen folgen."},
-  linux: {name:"Linux",   res:[/Linux-amd64\.deb$/i, /Linux-x86_64\.tar\.gz$/i], hint:"Doppelklicken, im Fenster „Installieren“ wählen, Passwort eingeben."},
-  pi:    {name:"Raspberry Pi", res:[/Linux-arm64\.deb$/i, /Linux-aarch64\.tar\.gz$/i], hint:"Doppelklicken, im Fenster „Installieren“ wählen.", beta:true},
+  win:   {name:"Windows", res:[/SimpleVNA-Setup-.*\.exe$/i], hint:"Nach dem Download die Datei öffnen und den Anweisungen folgen."},
+  linux: {name:"Linux",   res:[/Linux-amd64\.deb$/i, /Linux-x86_64\.tar\.gz$/i], hint:"Nach dem Download die Datei öffnen, „Installieren“ wählen, Passwort eingeben."},
+  pi:    {name:"Raspberry Pi", res:[/Linux-arm64\.deb$/i, /Linux-aarch64\.tar\.gz$/i], hint:"Nach dem Download die Datei öffnen und „Installieren“ wählen.", beta:true},
   mac:   {name:"Mac", res:[/macOS-arm64\.zip$/i], hint:"Entpacken und in den Ordner „Programme“ ziehen.", beta:true}
 };
 function erkenne(){
