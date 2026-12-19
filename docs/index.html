@@ -151,6 +151,15 @@
    </ul>
   </section>
 
+  <section id="mehr-info">
+   <h2>Mehr als <span>nur messen</span></h2>
+   <div class="grid">
+    <div class="karte"><h3>Auch ohne VNA nützlich</h3><p>Du brauchst kein Messgerät, um SimpleVNA zu nutzen. Der Bau-Assistent rechnet und zeichnet dir Mantelwellensperren, Baluns, Ununs, Endspeisungen und Filter Schritt für Schritt. Dazu gibt es verständliche Erklärungen zum Nachlesen, was die Messwerte bedeuten. Zum Bauen, Lernen und Verstehen reicht der Computer.</p></div>
+    <div class="karte"><h3>Dein Aussehen</h3><p>Nicht jeder mag Grün auf Schwarz. Im Programm wählst du unter „Aussehen“ zwischen Dunkelblau, Grau, Bernstein, Hell und Hoher Kontrast oder stellst eigene Farben und die Schriftgröße ein.</p></div>
+    <div class="karte"><h3>Es geht weiter</h3><p>SimpleVNA wächst. Weitere Funktionen und Geräte sind in Arbeit, und Wünsche aus der Praxis fließen laufend ein. Sag uns über „Feedback senden“, was dir fehlt.</p></div>
+   </div>
+  </section>
+
   <section id="fragen">
    <h2>Häufige <span>Fragen</span></h2>
    <details><summary>Was brauche ich dafür?</summary><p>Einen VNA (zum Beispiel Zeenko LiteVNA, NanoVNA-F oder Sysjoint SV4401A), ein USB-Kabel und einen Computer mit Windows, Linux, Raspberry Pi 4/5 (64 Bit) oder einem Mac mit Apple-Chip.</p></details>
@@ -159,22 +168,30 @@
    <details><summary>Wie bekomme ich neue Versionen?</summary><p>Das Programm meldet sich selbst, lädt die neue Version herunter und installiert sie. Auf Linux fragt es dafür einmal nach deinem Passwort.</p></details>
    <details><summary>Wo melde ich Fehler oder Wünsche?</summary><p>Direkt im Programm über „Feedback senden“ oder per E-Mail an <a href="mailto:simplevna@do1anb.de">simplevna@do1anb.de</a>.</p></details>
   </section>
+  <section id="haftung">
+   <h2>Haftungs<span>ausschluss</span></h2>
+   <p class="sub">SimpleVNA und die zugehörige Firmware sind ein privates, nicht kommerzielles Hobbyprojekt und werden ohne jede Gewähr bereitgestellt, so wie sie sind. Die Nutzung geschieht auf eigene Verantwortung.</p>
+   <details><summary>Messwerte und Bauanleitungen</summary><p>Messergebnisse, Hinweise, Rechenwerte und Bauanleitungen sind Hilfen und keine zugesicherten Eigenschaften. Bauteilwerte sind Durchschnittswerte, erst die Messung am eigenen Aufbau zeigt, was wirklich vorliegt. Prüfe wichtige Ergebnisse selbst nach. Für die Sicherheit beim Senden, bei hohen Spannungen und beim Aufbau von Antennen bist du selbst verantwortlich.</p></details>
+   <details><summary>Firmware und Geräte</summary><p>Das Aufspielen der Firmware geschieht auf eigenes Risiko. Es ist nicht sicher, dass sich ein Gerät danach auf die Werksfirmware zurücksetzen lässt. Für Schäden an Geräten, Daten oder Zubehör wird nicht gehaftet, soweit das gesetzlich zulässig ist. Das Projekt ist inoffiziell und steht in keiner Verbindung zu den Herstellern der unterstützten Geräte.</p></details>
+   <details><summary>Gesetzliche Haftung</summary><p>Unberührt bleibt die Haftung für Vorsatz und grobe Fahrlässigkeit sowie für Schäden an Leben, Körper und Gesundheit, soweit das Gesetz sie vorschreibt. Die Software steht unter der GPL, deren Lizenztext zusätzlich gilt.</p></details>
+  </section>
  </main>
 
  <footer>
-  SimpleVNA · früher „Easy-VNA“ · ein Hobbyprojekt von DO1ANB, 73!<br>
+  SimpleVNA · ein Hobbyprojekt von DO1ANB, 73!<br>Aktuelle Programmversion: <span id="ver">–</span><br>
   <a href="https://github.com/zentrog/SimpleVNA">Quelltext und alle Versionen auf GitHub</a> ·
-  <a href="https://github.com/zentrog/SimpleVNA/blob/main/docs/DATENSCHUTZ.md">Datenschutz</a>
+  <a href="https://github.com/zentrog/SimpleVNA/blob/main/docs/DATENSCHUTZ.md">Datenschutz</a> ·
+  <a href="#haftung">Haftungsausschluss</a>
  </footer>
 </div>
 
 <script>
 const API = "https://api.github.com/repos/zentrog/SimpleVNA/releases/latest";
 const SYS = {
-  win:   {name:"Windows", res:[/SimpleVNA-Setup-.*\.exe$/i], hint:"Nach dem Download die Datei öffnen und den Anweisungen folgen."},
-  linux: {name:"Linux",   res:[/Linux-amd64\.deb$/i, /Linux-x86_64\.tar\.gz$/i], hint:"Nach dem Download die Datei öffnen, „Installieren“ wählen, Passwort eingeben."},
-  pi:    {name:"Raspberry Pi", res:[/Linux-arm64\.deb$/i, /Linux-aarch64\.tar\.gz$/i], hint:"Nach dem Download die Datei öffnen und „Installieren“ wählen.", beta:true},
-  mac:   {name:"Mac", res:[/macOS-arm64\.zip$/i], hint:"Entpacken und in den Ordner „Programme“ ziehen.", beta:true}
+  win:   {name:"Windows", os:"Windows 10 oder 11", res:[/SimpleVNA-Setup-.*\.exe$/i], hint:"Nach dem Download die Datei öffnen und den Anweisungen folgen."},
+  linux: {name:"Linux",   os:"Linux (Ubuntu, Mint, Debian und Verwandte)", res:[/Linux-amd64\.deb$/i, /Linux-x86_64\.tar\.gz$/i], hint:"Nach dem Download die Datei öffnen, „Installieren“ wählen, Passwort eingeben."},
+  pi:    {name:"Raspberry Pi", os:"Raspberry Pi 4 oder 5 (64 Bit)", res:[/Linux-arm64\.deb$/i, /Linux-aarch64\.tar\.gz$/i], hint:"Nach dem Download die Datei öffnen und „Installieren“ wählen.", beta:true},
+  mac:   {name:"Mac", os:"Mac mit Apple-Chip", res:[/macOS-arm64\.zip$/i], hint:"Entpacken und in den Ordner „Programme“ ziehen.", beta:true}
 };
 function erkenne(){
   const ua = navigator.userAgent||"", pf = (navigator.userAgentData&&navigator.userAgentData.platform)||navigator.platform||"";
@@ -194,13 +211,13 @@ function erkenne(){
   }
   const mehr=document.getElementById("mehr");
   const tars=assets.filter(a=>/\.tar\.gz$/i.test(a.name));
-  if(rel) mehr.innerHTML = "Aktuelle Version: <b>"+(rel.tag_name||"").replace(/^v/,"")+"</b>"
-    + (tars.length?" · Linux ohne Debian-Paketverwaltung: "+tars.map(a=>'<a href="'+a.browser_download_url+'">'+a.name.replace(/^SimpleVNA-[\d.]+-/,"")+"</a>").join(", "):"");
+  if(rel) document.getElementById("ver").textContent = (rel.tag_name||"").replace(/^v/,"");
+  if(rel) mehr.innerHTML = (tars.length?"Linux ohne Debian-Paketverwaltung: "+tars.map(a=>'<a href="'+a.browser_download_url+'">'+a.name.replace(/^SimpleVNA-[\d.]+-/,"")+"</a>").join(", "):"");
   const id=erkenne(), s=SYS[id], knopf=document.getElementById("knopf"), e=document.getElementById("erkannt");
   if(s && find(s)){
     knopf.href=find(s).browser_download_url;
     knopf.textContent="SimpleVNA für "+s.name+" herunterladen";
-    e.innerHTML="Erkannt: "+s.name+(rel?" · Version "+(rel.tag_name||"").replace(/^v/,""):"")+(s.beta?' · <span class="beta">Beta</span>':"")+"<br>"+s.hint;
+    e.innerHTML="Erkannt: "+s.os+(s.beta?' · <span class="beta">Beta</span>':"")+"<br>"+s.hint;
     document.getElementById("k-"+id).classList.add("aktiv");
   } else if(id==="mobil"){
     e.textContent="Du bist auf einem Handy. SimpleVNA läuft auf einem Computer: Windows, Linux, Raspberry Pi oder Mac.";
